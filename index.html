@@ -191,9 +191,29 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 #como .faq summary{display:flex;gap:14px;align-items:baseline}
 #como .faq .qn{font-family:var(--serif);font-style:italic;font-weight:800;font-size:22px;color:var(--accent)}
 #como .faq b{font-family:var(--serif);font-weight:800;font-size:19px}
+#ficha{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}#ficha .fx{max-width:720px;margin:0 auto;padding:16px}
+.pitch{position:relative;width:100%;aspect-ratio:5/8;background:var(--card);border:3px solid var(--ink);margin:8px 0 6px;overflow:hidden}
+.pitch .pl{position:absolute;border:2px solid var(--ink);opacity:.55;box-sizing:border-box}
+.pitch .c{left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%}
+.pitch .m{left:0;right:0;top:50%;height:0;border-width:2px 0 0}
+.pitch .b1{left:22%;right:22%;top:0;height:14%;border-top:0}.pitch .b2{left:22%;right:22%;bottom:0;height:14%;border-bottom:0}
+.pitch .g1{left:38%;right:38%;top:0;height:5%;border-top:0}.pitch .g2{left:38%;right:38%;bottom:0;height:5%;border-bottom:0}
+.pitch .tn{position:absolute;left:2%;text-align:left;font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.pitch .t1{top:48.2%;transform:translateY(-100%)}.pitch .t2{top:51.8%}
+.pitch .pp{position:absolute;width:20%;transform:translate(-50%,-50%);text-align:center;line-height:1.1}
+.pitch .pp i{display:block;margin:0 auto;width:26px;height:26px;border-radius:50%;font-style:normal;font-weight:900;font-size:12px;line-height:26px;color:#fff;background:var(--ink);border:2px solid var(--ink)}
+.pitch .pp.a i{background:var(--accent);border-color:var(--accent)}
+.pitch .pp span{display:block;font-size:10.5px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.star{background:none;border:0;font-size:26px;line-height:1;color:var(--muted);padding:4px 6px;cursor:pointer;flex:none;font-family:inherit}
+.star.on{color:var(--accent)}
+.star.big{font-size:14px;border:2px solid var(--ink);padding:9px 16px;font-weight:800;color:var(--ink);letter-spacing:.02em}
+.star.big.on{background:var(--ink);color:var(--bg)}
+.nbtn{display:inline-block;margin:8px 8px 0 0;padding:9px 14px;border:2px solid var(--ink);background:none;color:var(--ink);font:800 13px inherit;font-family:inherit;cursor:pointer}
+.nbtn.p{background:var(--ink);color:var(--bg)}
 .lead .n.ok{color:var(--good)}.lead .n.no{color:var(--bad)}
 @media (prefers-reduced-motion:no-preference){.rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}.rv.in{opacity:1;transform:none}}
 </style>
+<script src="config.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -428,7 +448,7 @@ async function loadEspn(){
       const h=T.find(x=>x.homeAway==="home"),a=T.find(x=>x.homeAway==="away"),st=ev.status||{},ty=st.type||{};
       if(!h||!a) return null;
       return {liga:nome,casa:h.team.displayName,fora:a.team.displayName,golos_casa:+h.score||0,golos_fora:+a.score||0,
-        estado:ty.state,ht:ty.name==="STATUS_HALFTIME",relogio:st.displayClock||ty.shortDetail||"",inicio_utc:ev.date}
+        id:ev.id,slug,estado:ty.state,ht:ty.name==="STATUS_HALFTIME",relogio:st.displayClock||ty.shortDetail||"",inicio_utc:ev.date}
     }).filter(Boolean);
     ESPN_CACHE[slug]=lista;
     lista.some(g=>g.estado==="in")?ESPN_LIVE.add(slug):ESPN_LIVE.delete(slug);
@@ -456,7 +476,8 @@ function renderPlacar(PL){
     x+=`<h2>${esc(l)}</h2><div class="card">`+byL[l].map(j=>{
       const t=new Date(j.inicio_utc);
       const st=esp?(j.ht?"Intervalo":`<b style="color:var(--bad)">${esc(j.relogio)}</b>`):(j.estado==="HT"?"Intervalo":"Em jogo");
-      return `<div class="res"><div class="m"><b>${esc(short(j.casa))}</b> <span class="sc">${j.golos_casa}–${j.golos_fora}</span> <b>${esc(short(j.fora))}</b><div class="muted">${st} · começou às ${fmtHour(t)}</div></div></div>`}).join("")+`</div>`;
+      const att=esp&&j.id?` data-ev="${esc(j.id)}" data-slug="${esc(j.slug)}" style="cursor:pointer"`:"";
+      return `<div class="res"${att}><div class="m"><b>${esc(short(j.casa))}</b> <span class="sc">${j.golos_casa}–${j.golos_fora}</span> <b>${esc(short(j.fora))}</b><div class="muted">${st} · começou às ${fmtHour(t)}${att?` · <span style="color:var(--accent);font-weight:700">estatísticas ›</span>`:""}</div></div>${esp&&j.id?starBtn(j.id,j.slug,j.casa,j.fora):""}</div>`}).join("")+`</div>`;
   }
   x+=esp?renderTerminados(done,true):"";
   x+=`<div class="muted" style="margin:6px 0 14px">${esp?`Fonte: ESPN (não oficial). Atualiza sozinho de 8 em 8 segundos enquanto esta página estiver aberta.`:`Atualizado há ${age<1?"menos de 1":age} min. A lista atualiza de 10 em 10 minutos, por isso pode ter atraso.`}</div>`;
@@ -464,13 +485,92 @@ function renderPlacar(PL){
 }
 function renderTerminados(done,inner){
   if(!done.length) return "";
-  const rows=done.map(j=>`<div class="res"><div class="m"><b>${esc(short(j.casa))}</b> <span class="sc">${j.golos_casa}–${j.golos_fora}</span> <b>${esc(short(j.fora))}</b><div class="muted">${esc(j.liga)} · terminado</div></div></div>`).join("");
+  const rows=done.map(j=>{const att=j.id?` data-ev="${esc(j.id)}" data-slug="${esc(j.slug)}" style="cursor:pointer"`:"";return `<div class="res"${att}><div class="m"><b>${esc(short(j.casa))}</b> <span class="sc">${j.golos_casa}–${j.golos_fora}</span> <b>${esc(short(j.fora))}</b><div class="muted">${esc(j.liga)} · terminado${att?` · <span style="color:var(--accent);font-weight:700">estatísticas ›</span>`:""}</div></div></div>`}).join("");
   return `<h2>Terminados hoje</h2><div class="card">${rows}</div>`+(inner?"":`<div class="muted" style="margin:6px 0 14px">Fonte: ESPN (não oficial).</div>`);
 }
+
+/* ===== Notificações de golos (estrelas ★) — servidor gratuito na Cloudflare ===== */
+let STARS={};try{STARS=JSON.parse(localStorage.getItem("rg_stars")||"{}")}catch(e){}
+Object.keys(STARS).forEach(k=>{if(Date.now()-(STARS[k].t||0)>36*3600e3)delete STARS[k]});
+let NOTIF_OPEN=false,PUSH_MSG="",PUSH_SUB=null;
+const saveStars=()=>{try{localStorage.setItem("rg_stars",JSON.stringify(STARS))}catch(e){}};
+const PURL=()=>String(window.PUSH_URL||"").replace(/\/+$/,"");
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=()=>navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+const pushOk=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const u8=k=>{k=k.replace(/-/g,"+").replace(/_/g,"/");while(k.length%4)k+="=";const r=atob(k);return Uint8Array.from(r,c=>c.charCodeAt(0))};
+function starBtn(id,slug,casa,fora,big){
+  const on=!!STARS[id];
+  return `<button class="star${on?" on":""}${big?" big":""}" data-star="${esc(id)}" data-slug="${esc(slug)}" data-casa="${esc(casa)}" data-fora="${esc(fora)}" aria-pressed="${on}" aria-label="Avisos de golos deste jogo">${on?"★":"☆"}${big?(on?" A receber avisos deste jogo":" Avisar-me dos golos"):""}</button>`;
+}
+async function syncStars(){
+  if(!PUSH_SUB||!PURL()) return;
+  try{await fetch(PURL()+"/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON(),ids:Object.entries(STARS).map(([id,s])=>({id,slug:s.slug}))})})}catch(e){}
+}
+async function enablePush(){
+  if(!PURL()){PUSH_MSG="O servidor de avisos ainda não está ligado (falta o passo da Cloudflare).";return false}
+  if(!pushOk()||(isIOS&&!isStandalone())){PUSH_MSG=isIOS?"No iPhone os avisos só funcionam com o site no ecrã principal: Safari → botão Partilhar → «Adicionar ao ecrã principal», e abre o site pelo ícone novo.":"Este browser não suporta avisos.";return false}
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      if(Notification.permission==="denied"){PUSH_MSG="Os avisos estão bloqueados. Ativa-os em Definições do telemóvel → Notificações → Radar do Golo.";return false}
+      const perm=await Notification.requestPermission();
+      if(perm!=="granted"){PUSH_MSG="Sem a tua permissão não consigo avisar. Tenta outra vez e toca em «Permitir».";return false}
+      const k=(await (await fetch(PURL()+"/key")).json()).key;
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k)});
+    }
+    PUSH_SUB=sub;PUSH_MSG="";await syncStars();return true;
+  }catch(e){PUSH_MSG="Não consegui ativar os avisos: "+(e.message||e);return false}
+}
+async function initPush(){
+  try{
+    if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+    if(!PURL()||!pushOk()||Notification.permission!=="granted") return;
+    const reg=await navigator.serviceWorker.ready;PUSH_SUB=await reg.pushManager.getSubscription();
+    if(PUSH_SUB){await syncStars();rerenderNotif()}
+  }catch(e){}
+}
+function rerenderNotif(){
+  const el=document.getElementById("aovivo");if(el) el.innerHTML=renderAoVivo(DATA.L);
+  const fs=document.getElementById("fstar");if(fs&&fs.dataset.id){const d=fs.dataset;fs.innerHTML=starBtn(d.id,d.slug,d.casa,d.fora,true)}
+}
+function renderNotif(){
+  const games=Object.values(ESPN_CACHE).flat().filter(g=>g.estado!=="post").sort((a,b)=>String(a.inicio_utc).localeCompare(String(b.inicio_utc)));
+  const n=Object.keys(STARS).length;
+  let x=`<h2>🔔 Avisos de golos</h2><div class="card"><div>${n?`A seguir <b>${n}</b> ${n===1?"jogo":"jogos"} com ★. ${PUSH_SUB?"Os avisos chegam a este telemóvel: golos, intervalo e fim de jogo.":"Falta ativar os avisos neste telemóvel."}`:"Toca na ☆ ao lado de um jogo para receberes avisos de golos, intervalo e fim de jogo."}</div>`;
+  if(PUSH_MSG) x+=`<div class="muted" style="margin-top:8px;color:var(--bad)">${esc(PUSH_MSG)}</div>`;
+  x+=!PUSH_SUB?`<button class="nbtn p" id="pushOn">Ativar avisos</button>`:`<button class="nbtn" id="pushTest">Enviar aviso de teste</button><button class="nbtn" id="pushOff">Desligar</button>`;
+  if(games.length){
+    const by={};games.forEach(g=>{(by[g.liga]??=[]).push(g)});
+    x+=`<details id="notifList" style="margin-top:12px"${NOTIF_OPEN?" open":""}><summary><b>Escolher jogos</b> <span class="muted">(${games.length} hoje)</span></summary>`;
+    for(const l in by) x+=`<div class="muted" style="margin:12px 0 2px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:11px">${esc(l)}</div>`+by[l].map(g=>`<div class="res"><div class="m"><b>${esc(short(g.casa))}</b> vs <b>${esc(short(g.fora))}</b><div class="muted">${g.estado==="in"?`<b style="color:var(--bad)">${esc(g.relogio)}</b> · ${g.golos_casa}–${g.golos_fora}`:fmtHour(new Date(g.inicio_utc))}</div></div>${starBtn(g.id,g.slug,g.casa,g.fora)}</div>`).join("");
+    x+=`</details>`;
+  }
+  return x+`</div>`;
+}
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="notifList")NOTIF_OPEN=e.target.open},true);
+document.addEventListener("click",async e=>{
+  const t=e.target.closest&&e.target.closest("[data-star],#pushOn,#pushTest,#pushOff");if(!t) return;
+  if(t.dataset.star){
+    const id=t.dataset.star;
+    if(STARS[id]) delete STARS[id]; else STARS[id]={slug:t.dataset.slug,casa:t.dataset.casa,fora:t.dataset.fora,t:Date.now()};
+    saveStars();rerenderNotif();
+    if(STARS[id]&&!PUSH_SUB){await enablePush();rerenderNotif()}else{await syncStars()}
+  }else if(t.id==="pushOn"){await enablePush();rerenderNotif()}
+  else if(t.id==="pushTest"){
+    try{const r=await fetch(PURL()+"/test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON()})});const j=await r.json();PUSH_MSG=j.ok?"":"O teste falhou ("+(j.erro||j.r||r.status)+"). Tenta «Desligar» e ativar outra vez."}catch(err){PUSH_MSG="Não consegui falar com o servidor."}
+    if(!PUSH_MSG){t.textContent="Enviado! Chega em segundos";return}
+    rerenderNotif();
+  }else if(t.id==="pushOff"){
+    try{await fetch(PURL()+"/unsub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON()})});await PUSH_SUB.unsubscribe()}catch(err){}
+    PUSH_SUB=null;PUSH_MSG="";rerenderNotif();
+  }
+});
 function renderAoVivo(L){
-  const pl=renderPlacar(DATA.PL);
-  if(pl&&!L) return pl;
-  return pl+renderAoVivoMain(L);
+  const pl=renderPlacar(DATA.PL),nt=renderNotif();
+  if(pl&&!L) return nt+pl;
+  return nt+pl+renderAoVivoMain(L);
 }
 function renderAoVivoMain(L){
   if(!L) return `<div class="lead"><div class="k">Edição especial</div><div class="big"><span class="n" style="font-size:clamp(64px,19vw,120px)">Ao vivo</span></div><div class="cap">Todos os dias o grupo vota no jogo a seguir ao vivo. Quando começar, aparece aqui o resultado e as probabilidades a mudar.</div><div class="cap">Ainda não houve nenhum jogo ao vivo.</div></div>`;
@@ -490,6 +590,106 @@ function renderAoVivoMain(L){
   x+=`<div class="muted" style="margin-top:8px">Atualizado há ${age<1?"menos de 1":age} min. O site pode ter até ~5 min de atraso; o Telegram é mais rápido. Esta página atualiza sozinha.</div>`;
   return x;
 }
+
+/* ===== Ficha do jogo (ESPN summary): golos/cartões, estatísticas e onzes ===== */
+const STAT_PT=[["possessionPct","Posse de bola (%)"],["totalShots","Remates"],["shotsOnTarget","Remates à baliza"],["wonCorners","Cantos"],["foulsCommitted","Faltas"],["yellowCards","Cartões amarelos"],["redCards","Cartões vermelhos"],["offsides","Foras de jogo"],["saves","Defesas"],["accuratePasses","Passes certos"],["passPct","Precisão de passe"]];
+const EV_ICON=t=>{t=(t||"").toLowerCase();return t.includes("goal")?"⚽":t.includes("red")?"🟥":t.includes("yellow")?"🟨":t.includes("substitution")?"🔁":t.includes("penalty")?"🎯":"•"};
+let FICHA_T=null,FICHA_CUR={};
+function closeFicha(){const f=document.getElementById("ficha");if(f)f.remove();clearInterval(FICHA_T);FICHA_T=null;document.body.style.overflow=""}
+async function openFicha(slug,id){
+  closeFicha();FICHA_CUR={slug,id};
+  const f=document.createElement("div");f.id="ficha";
+  f.innerHTML=`<div class="fx"><button class="btn" id="fclose">← Voltar</button><div id="fbody"><p class="muted">A carregar estatísticas…</p></div></div>`;
+  document.body.appendChild(f);document.body.style.overflow="hidden";
+  document.getElementById("fclose").onclick=closeFicha;
+  const load=async()=>{
+    try{
+      const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${id}`);
+      if(!r.ok) throw new Error(r.status);
+      const j=await r.json(),b=document.getElementById("fbody");if(b) b.innerHTML=fichaHtml(j);
+      const live=((j.header||{}).competitions||[{}])[0].status?.type?.state==="in";
+      if(!live&&FICHA_T){clearInterval(FICHA_T);FICHA_T=null}
+    }catch(e){const b=document.getElementById("fbody");if(b) b.innerHTML=`<p class="muted">Não foi possível obter as estatísticas agora (${esc(e.message||e)}). Tenta daqui a pouco.</p>`}
+  };
+  await load();FICHA_T=setInterval(load,15000);
+}
+
+function lineRows(r){
+  // devolve [[jogadores GR],[defesas],[médios],[avançados]] a partir da formação (ex. 4-3-3) e do formationPlace
+  const st=((r&&r.roster)||[]).filter(p=>p.starter);
+  if(st.length<7) return null;
+  const ord=[...st].sort((a,b)=>(+a.formationPlace||99)-(+b.formationPlace||99));
+  const nums=String(r.formation||"").split("-").map(Number).filter(n=>n>0);
+  const tot=nums.reduce((x,y)=>x+y,0);
+  let rows;
+  if(nums.length&&tot===ord.length-1){rows=[[ord[0]]];let i=1;nums.forEach(n=>{rows.push(ord.slice(i,i+n));i+=n})}
+  else{ // sem formação fiável: agrupa por posição
+    const g=x=>((x.position||{}).abbreviation||"").toUpperCase()[0];
+    rows=[ord.filter(p=>g(p)==="G"),ord.filter(p=>g(p)==="D"),ord.filter(p=>g(p)==="M"),ord.filter(p=>!"GDM".includes(g(p)))].filter(x=>x.length);
+    if(rows.reduce((n,x)=>n+x.length,0)!==ord.length) rows=[ord.slice(0,1),ord.slice(1,5),ord.slice(5,8),ord.slice(8)];
+  }
+  return rows;
+}
+function pitchHtml(rh,ra,hn,an){
+  const H=lineRows(rh),A=lineRows(ra);
+  if(!H&&!A) return "";
+  const dot=(p,x,y,cls)=>{const n=((p.athlete||{}).shortName||(p.athlete||{}).displayName||"").split(" ").slice(-1)[0];
+    return `<div class="pp ${cls}" style="left:${x}%;top:${y}%"><i>${esc(p.jersey||"")}</i><span>${esc(n)}</span></div>`};
+  const put=(rows,home)=>{
+    if(!rows) return "";
+    let out="";const k=rows.length;
+    rows.forEach((row,ri)=>{
+      // casa: GR em cima (y≈5%), ataque perto do meio (≈45%); fora: espelhado
+      const f=k>1?ri/(k-1):0,y=home?5+f*35:95-f*35;
+      row.forEach((p,i)=>{out+=dot(p,(i+.5)/row.length*100,y,home?"h":"a")});
+    });
+    return out;
+  };
+  return `<div class="pitch"><div class="pl c"></div><div class="pl m"></div><div class="pl b1"></div><div class="pl b2"></div><div class="pl g1"></div><div class="pl g2"></div>
+    <div class="tn t1">${esc(hn)}${rh&&rh.formation?` · ${esc(rh.formation)}`:""}</div><div class="tn t2">${esc(an)}${ra&&ra.formation?` · ${esc(ra.formation)}`:""}</div>${put(H,true)}${put(A,false)}</div>`;
+}
+function suplentes(rh,ra,hn,an){
+  const col=(r,n)=>{const ps=((r&&r.roster)||[]).filter(p=>!p.starter).map(p=>`${p.jersey?`<span class="muted">${esc(p.jersey)}</span> `:""}${esc((p.athlete||{}).shortName||(p.athlete||{}).displayName||"")}`);
+    return ps.length?`<div style="flex:1"><b>${esc(n)}</b><div class="muted" style="margin-top:4px;line-height:1.55;font-size:13px">${ps.join("<br>")}</div></div>`:""};
+  const a=col(rh,hn),b=col(ra,an);
+  return a||b?`<details class="card" style="margin-top:10px"><summary><b>Suplentes</b></summary><div style="display:flex;gap:18px;margin-top:8px">${a}${b}</div></details>`:"";
+}
+function fichaHtml(j){
+  const comp=((j.header||{}).competitions||[{}])[0]||{},C=comp.competitors||[];
+  const H=C.find(x=>x.homeAway==="home")||{},A=C.find(x=>x.homeAway==="away")||{};
+  const hn=short((H.team||{}).displayName||"Casa"),an=short((A.team||{}).displayName||"Fora");
+  const st=(comp.status||{}),ty=st.type||{};
+  const estado=ty.state==="in"?(ty.name==="STATUS_HALFTIME"?"Intervalo":esc(st.displayClock||ty.shortDetail||"Em jogo")):(ty.state==="post"?"Terminado":esc(ty.shortDetail||ty.detail||""));
+  let h=`<div class="lead"><div class="k">${ty.state==="in"?`<span style="color:var(--bad)">● ${estado}</span>`:estado}</div><div class="big"><span class="n" style="font-size:clamp(80px,26vw,150px)">${esc(H.score??0)}–${esc(A.score??0)}</span></div><div class="cap serif" style="font-family:var(--serif);font-weight:800;font-size:26px;color:var(--ink)">${esc(hn)} <i style="color:var(--accent)">contra</i> ${esc(an)}</div>${ty.state==="post"||!FICHA_CUR.id?"":`<div id="fstar" style="margin-top:14px" data-id="${esc(FICHA_CUR.id)}" data-slug="${esc(FICHA_CUR.slug)}" data-casa="${esc(hn)}" data-fora="${esc(an)}">${starBtn(FICHA_CUR.id,FICHA_CUR.slug,hn,an,true)}</div>`}</div>`;
+  let got=0;
+  // eventos
+  const ev=(j.keyEvents||[]).filter(e=>e&&(e.type||{}).text&&!/kickoff|start|end|half/i.test((e.type||{}).text)||(e&&/goal|card|substitution/i.test((e.type||{}).text||"")));
+  if(ev.length){got++;h+=`<h2>Lances</h2><div class="card">`+ev.map(e=>{
+    const tid=(e.team||{}).id,side=(H.team||{}).id&&String(tid)===String(H.team.id)?"casa":"fora";
+    return `<div class="res"><div class="m"><b>${esc(((e.clock||{}).displayValue)||"")}</b> ${EV_ICON((e.type||{}).text)} ${esc(((e.shortText||e.text||"").replace(/\s*(Goal|Yellow Card|Red Card|Substitution|Penalty)\b.*$/i,"").trim())||(e.type||{}).text||"")}<div class="muted">${esc(((e.team||{}).displayName)?short(e.team.displayName):(side==="casa"?hn:an))}</div></div></div>`}).join("")+`</div>`}
+  // estatísticas
+  const T=((j.boxscore||{}).teams||[]);
+  const tid=x=>String(((x||{}).team||{}).id);
+  const TH=T.find(t=>tid(t)===String((H.team||{}).id))||T.find(t=>t.homeAway==="home"),TA=T.find(t=>tid(t)===String((A.team||{}).id))||T.find(t=>t.homeAway==="away");
+  if(TH&&TA){
+    const mp=t=>Object.fromEntries((t.statistics||[]).map(s=>[s.name,s]));
+    const a=mp(TH),b=mp(TA);
+    let rows=STAT_PT.filter(([k])=>a[k]&&b[k]).map(([k,l])=>[l,a[k].displayValue,b[k].displayValue]);
+    if(!rows.length) rows=(TH.statistics||[]).slice(0,10).map(s=>[s.label||s.name,s.displayValue,(mp(TA)[s.name]||{}).displayValue??"–"]);
+    if(rows.length){got++;h+=`<h2>Estatísticas</h2><div class="card">`+rows.map(([l,x,y])=>{
+      const nx=parseFloat(x),ny=parseFloat(y),tot=(nx||0)+(ny||0),pc=tot>0&&!isNaN(nx)&&!isNaN(ny)?Math.round(nx/tot*100):50;
+      return `<div style="padding:9px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;font-weight:800"><span>${esc(x)}</span><span class="muted" style="font-weight:600">${esc(l)}</span><span>${esc(y)}</span></div><div style="display:flex;height:6px;margin-top:6px;background:#d8d3c7"><div style="width:${pc}%;background:var(--ink)"></div><div style="flex:1;background:var(--accent)"></div></div></div>`}).join("")+`</div>`}
+  }
+  // onzes: campo desenhado com a formação
+  const R=(j.rosters||[]);
+  const rh=R.find(r=>r.homeAway==="home"),ra=R.find(r=>r.homeAway==="away");
+  const px=pitchHtml(rh,ra,hn,an);
+  if(px){got++;h+=`<h2>Onzes iniciais</h2>${px}`+suplentes(rh,ra,hn,an)}
+  if(!got) h+=`<div class="card"><p class="muted">A ESPN ainda não tem estatísticas para este jogo. Volta daqui a uns minutos.</p><details><summary class="muted">dados técnicos</summary><p class="muted" style="word-break:break-all">${esc(Object.keys(j).join(", "))}</p></details></div>`;
+  h+=`<div class="muted" style="margin:10px 0 24px">Fonte: ESPN (não oficial). Atualiza de 15 em 15 segundos enquanto o jogo decorre.</div>`;
+  return h;
+}
+document.addEventListener("click",e=>{const r=e.target.closest&&!e.target.closest("button")&&e.target.closest("[data-ev]");if(r) openFicha(r.dataset.slug,r.dataset.ev)});
 async function refreshPlacar(){
   DATA.PL=await loadPlacar();
   const el=document.getElementById("aovivo");if(el) el.innerHTML=renderAoVivo(DATA.L);
@@ -756,7 +956,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   DATA={P,K,S,E,X,G,L:await loadLive(),PL:await loadPlacar()};draw();
   setInterval(()=>{if(!document.hidden) refreshLive()},60000);
   setInterval(()=>{const el=document.getElementById("aovivo");if(!document.hidden&&el&&el.offsetParent!==null) refreshPlacar()},8000);
-  updateTeamBtn();
+  updateTeamBtn();initPush();
   let visto="";try{visto=localStorage.getItem("radar_visto")||""}catch(e){}
   if(!getTeam()&&!visto) openTeamDialog(true);
   const last=P.map(r=>r.enviado_em).filter(Boolean).sort().pop();
