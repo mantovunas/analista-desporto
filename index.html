@@ -213,7 +213,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .lead .n.ok{color:var(--good)}.lead .n.no{color:var(--bad)}
 @media (prefers-reduced-motion:no-preference){.rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}.rv.in{opacity:1;transform:none}}
 </style>
-<script src="config.js"></script>
+<script src="painel/config.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -498,7 +498,7 @@ const PURL=()=>String(window.PUSH_URL||"").replace(/\/+$/,"");
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const isStandalone=()=>navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
 const pushOk=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
-const u8=k=>{k=k.replace(/-/g,"+").replace(/_/g,"/");while(k.length%4)k+="=";const r=atob(k);return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const u8=k=>{const clean=String(k||"").trim().replace(/-/g,"+").replace(/_/g,"/");if(!clean)throw new Error("Chave pública em falta.");const pad=clean+"=".repeat((4-(clean.length%4))%4);const r=atob(pad);return Uint8Array.from(r,c=>c.charCodeAt(0))};
 function starBtn(id,slug,casa,fora,big){
   const on=!!STARS[id];
   return `<button class="star${on?" on":""}${big?" big":""}" data-star="${esc(id)}" data-slug="${esc(slug)}" data-casa="${esc(casa)}" data-fora="${esc(fora)}" aria-pressed="${on}" aria-label="Avisos de golos deste jogo">${on?"★":"☆"}${big?(on?" A receber avisos deste jogo":" Avisar-me dos golos"):""}</button>`;
@@ -517,15 +517,17 @@ async function enablePush(){
       if(Notification.permission==="denied"){PUSH_MSG="Os avisos estão bloqueados. Ativa-os em Definições do telemóvel → Notificações → Radar do Golo.";return false}
       const perm=await Notification.requestPermission();
       if(perm!=="granted"){PUSH_MSG="Sem a tua permissão não consigo avisar. Tenta outra vez e toca em «Permitir».";return false}
-      const k=(await (await fetch(PURL()+"/key")).json()).key;
-      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k)});
+      const kr=await fetch(PURL()+"/key");
+      if(!kr.ok)throw new Error("Falha ao obter chave ("+kr.status+")");
+      const kj=await kr.json();
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(kj&&kj.key)});
     }
     PUSH_SUB=sub;PUSH_MSG="";await syncStars();return true;
   }catch(e){PUSH_MSG="Não consegui ativar os avisos: "+(e.message||e);return false}
 }
 async function initPush(){
   try{
-    if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+    if("serviceWorker" in navigator) navigator.serviceWorker.register("painel/sw.js").catch(()=>{});
     if(!PURL()||!pushOk()||Notification.permission!=="granted") return;
     const reg=await navigator.serviceWorker.ready;PUSH_SUB=await reg.pushManager.getSubscription();
     if(PUSH_SUB){await syncStars();rerenderNotif()}
