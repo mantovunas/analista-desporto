@@ -306,8 +306,23 @@ function bindSearch() {
     input.addEventListener("input", () => {
         clearTimeout(debounce);
         debounce = setTimeout(() => {
+            const query = input.value.trim().toLowerCase();
+            if (query) {
+                // Limpa filtros para garantir que a equipa aparece
+                document.getElementById("dnaLiga").value = "";
+                document.getElementById("dnaEpoca").value = "";
+                document.getElementById("dnaHomeAway").value = "overall";
+            }
             filterParticles();
-            highlightSearch(input.value.trim().toLowerCase());
+            highlightSearch(query);
+            if (query) {
+                // Auto-zoom + abre painel na primeira correspondência
+                const match = particleData.find(p => p.name.toLowerCase().includes(query));
+                if (match) {
+                    zoomToParticle(match.index);
+                    showTeamPanel(match.index);
+                }
+            }
         }, 150);
     });
 }
@@ -346,6 +361,38 @@ function filterParticles() {
     });
     particles.instanceMatrix.needsUpdate = true;
     particles.instanceColor.needsUpdate = true;
+}
+
+function zoomToParticle(index) {
+    if (!particles || !particleData || index >= particleData.length) return;
+
+    // Obtém posição da partícula
+    const mat = new THREE.Matrix4();
+    particles.getMatrixAt(index, mat);
+    const pos = new THREE.Vector3();
+    pos.setFromMatrixPosition(mat);
+
+    // Anima camera para a partícula
+    const target = pos.clone();
+    const distance = 2.5;
+    const startPos = camera.position.clone();
+    const startTarget = controls.target.clone();
+    const duration = 800;
+    const startTime = performance.now();
+
+    function animateCamera(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
+
+        camera.position.lerpVectors(startPos, target.clone().add(new THREE.Vector3(0, 0, distance)), eased);
+        controls.target.lerpVectors(startTarget, target, eased);
+        controls.update();
+
+        if (t < 1) {
+            requestAnimationFrame(animateCamera);
+        }
+    }
+    requestAnimationFrame(animateCamera);
 }
 
 function highlightSearch(query) {
