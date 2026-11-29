@@ -26,8 +26,8 @@ jobs:
 
       - name: Install Python deps
         run: |
-          pip install --quiet ndarray nalgebra  # não existem no PyPI, mas o script usa só stdlib
-          # O build_dna.py usa apenas biblioteca padrão Python
+          # build_dna.py usa apenas biblioteca padrão Python — sem deps extra
+          echo "Python ready"
 
       - name: Build Team DNA
         run: |
