@@ -101,7 +101,7 @@ export async function init() {
         console.log("[DNA] Loading data...");
         await loadDNAData();
         console.log("[DNA] Data loaded, setting up scene...");
-        setupScene(container);
+        await setupScene(container);
         console.log("[DNA] Scene setup done");
         populateFilters();
         bindFilters();
@@ -134,7 +134,7 @@ async function loadDNAData() {
     console.log(`[DNA] Carregado: ${json.teams.length} equipas, ${json.feature_names.length} features`);
 }
 
-function setupScene(container) {
+async function setupScene(container) {
     console.log("[DNA] setupScene() started");
     const wrap = container.querySelector("#dnaCanvasWrap");
     if (!wrap) {
@@ -187,7 +187,7 @@ function setupScene(container) {
     scene.add(dir2);
 
     // Particles
-    createParticles();
+    await createParticles();
     console.log("[DNA] Particles created, count:", particleData?.length);
 
     // Raycaster for hover/click
@@ -211,11 +211,31 @@ function setupScene(container) {
     console.log("[DNA] setupScene() complete");
 }
 
-function createParticles() {
+async function createParticles() {
     console.log("[DNA] createParticles() started");
     if (!dnaData) {
         console.error("[DNA] No dnaData!");
         return;
+    }
+
+    // Carrega atlas de texturas (logos das equipas)
+    let atlasTexture = null;
+    let atlasUVMap = {};
+    try {
+        const [texResp, uvResp] = await Promise.all([
+            fetch("dna/atlas.png"),
+            fetch("dna/atlas.json?t=" + Date.now())
+        ]);
+        if (texResp.ok && uvResp.ok) {
+            const blob = await texResp.blob();
+            const bitmap = await createImageBitmap(blob);
+            atlasTexture = new THREE.CanvasTexture(bitmap);
+            atlasTexture.needsUpdate = true;
+            atlasUVMap = await uvResp.json();
+            console.log("[DNA] Atlas carregado:", Object.keys(atlasUVMap).length, "sprites");
+        }
+    } catch (e) {
+        console.warn("[DNA] Falha a carregar atlas, uso fallback de cor:", e);
     }
 
     const teams = dnaData.teams;
@@ -227,8 +247,8 @@ function createParticles() {
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
+    const atlasUVs = new Float32Array(count * 4); // u1, v1, u2, v2
 
-    const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
     particleData = teams.map((t, i) => {
@@ -253,6 +273,14 @@ function createParticles() {
         const baseSize = 0.015 + (t.meta?.avg_xg || 1) * 0.008;
         sizes[i] = 1.0; // size attribute = 1.0 (visible), baseSize controls actual size
 
+        // UV do atlas para esta equipa
+        const key = `${t.name}|${t.league}`;
+        const uv = atlasUVMap[key] || { u1: 0, v1: 0, u2: 0, v2: 0 };
+        atlasUVs[i * 4] = uv.u1;
+        atlasUVs[i * 4 + 1] = uv.v1;
+        atlasUVs[i * 4 + 2] = uv.u2;
+        atlasUVs[i * 4 + 3] = uv.v2;
+
         return {
             name: t.name,
             league: t.league,
@@ -261,29 +289,34 @@ function createParticles() {
             meta: t.meta,
             coords3d: t.coords3d,
             index: i,
-            baseSize: size,
+            baseSize: baseSize,
+            atlasUV: uv,
         };
     });
 
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('atlasUV', new THREE.BufferAttribute(atlasUVs, 4));
     // Atributo extra: baseSize para o shader escalar
     const baseSizes = new Float32Array(count);
     particleData.forEach((p, i) => { baseSizes[i] = p.baseSize; });
     geo.setAttribute('baseSize', new THREE.BufferAttribute(baseSizes, 1));
     console.log("[DNA] Geometry attributes set");
 
-    // Shader personalizado: partículas redondas com glow/halo
+    // Shader personalizado: partículas com logo do atlas + fallback cor + glow/halo
     const particleVertexShader = `
         attribute float size;
         attribute float baseSize;
         attribute vec3 color;
+        attribute vec4 atlasUV; // u1, v1, u2, v2
         varying vec3 vColor;
         varying float vSize;
+        varying vec4 vAtlasUV;
         void main() {
             vColor = color;
             vSize = baseSize;
+            vAtlasUV = atlasUV;
             vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
             gl_PointSize = size * (300.0 / -mvPosition.z); // sizeAttenuation manual
             gl_Position = projectionMatrix * mvPosition;
@@ -291,8 +324,11 @@ function createParticles() {
     `;
 
     const particleFragmentShader = `
+        uniform sampler2D atlasTexture;
+        uniform bool hasAtlas;
         varying vec3 vColor;
         varying float vSize;
+        varying vec4 vAtlasUV;
         void main() {
             // Coordenadas normalizadas do ponto (-1 a 1)
             vec2 uv = gl_PointCoord - 0.5;
@@ -302,19 +338,43 @@ function createParticles() {
             float circle = 1.0 - smoothstep(0.35, 0.5, dist);
             float glow = 1.0 - smoothstep(0.15, 0.5, dist);
 
-            // Cor base + glow
-            vec3 color = vColor * circle;
-            color += vColor * glow * 0.6; // halo colorido
+            vec3 color;
+            float alpha;
 
-            // Alpha combinado
-            float alpha = max(circle, glow * 0.4);
+            if (hasAtlas && vAtlasUV.z > 0.0 && vAtlasUV.w > 0.0) {
+                // Tem logo no atlas - mapear gl_PointCoord para UV do atlas
+                vec2 logoUV = vec2(
+                    mix(vAtlasUV.x, vAtlasUV.z, gl_PointCoord.x),
+                    mix(vAtlasUV.y, vAtlasUV.w, gl_PointCoord.y)
+                );
+                vec4 texColor = texture2D(atlasTexture, logoUV);
+                // Usa cor da textura se tiver alpha, senão usa cor da liga
+                if (texColor.a > 0.1) {
+                    color = texColor.rgb * circle;
+                    color += texColor.rgb * glow * 0.6;
+                    alpha = max(texColor.a * circle, texColor.a * glow * 0.4);
+                } else {
+                    // Fallback: cor da liga
+                    color = vColor * circle;
+                    color += vColor * glow * 0.6;
+                    alpha = max(circle, glow * 0.4);
+                }
+            } else {
+                // Fallback: cor da liga
+                color = vColor * circle;
+                color += vColor * glow * 0.6;
+                alpha = max(circle, glow * 0.4);
+            }
 
             gl_FragColor = vec4(color, alpha);
         }
     `;
 
     const mat = new THREE.ShaderMaterial({
-        uniforms: {},
+        uniforms: {
+            atlasTexture: { value: atlasTexture },
+            hasAtlas: { value: atlasTexture !== null },
+        },
         vertexShader: particleVertexShader,
         fragmentShader: particleFragmentShader,
         transparent: true,
@@ -325,7 +385,7 @@ function createParticles() {
 
     particles = new THREE.Points(geo, mat);
     scene.add(particles);
-    console.log("[DNA] Points added to scene (custom shader)");
+    console.log("[DNA] Points added to scene (custom shader with atlas)");
 
     // Se temos coords 3D do UMAP, anima para lá
     if (particleData.some(p => p.coords3d)) {
