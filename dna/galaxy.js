@@ -45,7 +45,12 @@ function leagueColorHex(league) {
 // ===== INIT =====
 export async function init() {
     const container = document.getElementById("dna");
-    if (!container) return;
+    if (!container) {
+        console.error("[DNA] Container #dna não encontrado");
+        return;
+    }
+
+    console.log("[DNA] init() started");
 
     // Verifica WebGL
     const canvas = document.createElement("canvas");
@@ -60,6 +65,8 @@ export async function init() {
         `;
         return;
     }
+
+    console.log("[DNA] WebGL OK");
 
     // UI inicial
     container.innerHTML = `
@@ -84,17 +91,26 @@ export async function init() {
         <div class="dna-panel" id="dnaPanel" style="display:none"></div>
     `;
 
+    console.log("[DNA] UI injected");
+
     // Carrega dados
     container.querySelector("#dnaCanvasWrap").innerHTML =
         '<div style="text-align:center;padding:40px"><div style="font-size:28px">🧬</div><div class="muted" style="margin-top:8px">A carregar dados táticos…</div></div>';
 
     try {
+        console.log("[DNA] Loading data...");
         await loadDNAData();
+        console.log("[DNA] Data loaded, setting up scene...");
         setupScene(container);
+        console.log("[DNA] Scene setup done");
         populateFilters();
         bindFilters();
         bindSearch();
         animate();
+        console.log("[DNA] init() complete");
+
+        // Expor para debug
+        window.__DNA_DEBUG = { particles, particleData, scene, camera, renderer, controls };
     } catch (e) {
         console.error("DNA init error:", e);
         container.innerHTML = `
@@ -119,10 +135,21 @@ async function loadDNAData() {
 }
 
 function setupScene(container) {
+    console.log("[DNA] setupScene() started");
     const wrap = container.querySelector("#dnaCanvasWrap");
+    if (!wrap) {
+        console.error("[DNA] #dnaCanvasWrap not found");
+        return;
+    }
     wrap.innerHTML = "";
     const width = wrap.clientWidth;
     const height = Math.max(500, window.innerHeight * 0.65);
+    console.log(`[DNA] Canvas size: ${width}x${height}`);
+
+    if (width === 0 || height === 0) {
+        console.error("[DNA] Canvas has zero size!");
+        return;
+    }
 
     // Renderer
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -130,6 +157,7 @@ function setupScene(container) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     wrap.appendChild(renderer.domElement);
+    console.log("[DNA] Renderer created");
 
     // Scene
     scene = new THREE.Scene();
@@ -158,8 +186,9 @@ function setupScene(container) {
     dir2.position.set(-2, -1, -3);
     scene.add(dir2);
 
-    // Particles (InstancedMesh)
+    // Particles
     createParticles();
+    console.log("[DNA] Particles created, count:", particleData?.length);
 
     // Raycaster for hover/click
     raycaster = new THREE.Raycaster();
@@ -179,13 +208,19 @@ function setupScene(container) {
 
     // Legend
     buildLegend();
+    console.log("[DNA] setupScene() complete");
 }
 
 function createParticles() {
-    if (!dnaData) return;
+    console.log("[DNA] createParticles() started");
+    if (!dnaData) {
+        console.error("[DNA] No dnaData!");
+        return;
+    }
 
     const teams = dnaData.teams;
     const count = teams.length;
+    console.log(`[DNA] Creating ${count} particles`);
 
     // Geometry for Points (single vertex per particle)
     const geo = new THREE.BufferGeometry();
@@ -233,6 +268,7 @@ function createParticles() {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    console.log("[DNA] Geometry attributes set");
 
     const mat = new THREE.PointsMaterial({
         size: 1,
@@ -245,11 +281,13 @@ function createParticles() {
 
     particles = new THREE.Points(geo, mat);
     scene.add(particles);
+    console.log("[DNA] Points added to scene");
 
     // Se temos coords 3D do UMAP, anima para lá
     if (particleData.some(p => p.coords3d)) {
         animateToUmap();
     }
+    console.log("[DNA] createParticles() complete");
 }
 
 function animateToUmap() {
