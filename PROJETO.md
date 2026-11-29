@@ -1911,10 +1911,22 @@ requests
 - Funções em `painel/index.html`: `lineRows` (linhas a partir da formação + `formationPlace`; se faltar, agrupa por posição G/D/M/F), `pitchHtml` (desenho), `suplentes` (lista recolhível). CSS `.pitch`.
 - Campos da ESPN (`rosters[].formation/roster[].starter/jersey/formationPlace/position.abbreviation/athlete.shortName`) NÃO verificados com dados reais; testado com dados simulados.
 
-### 8.61 Avisos de golos no telemóvel (★ + Web Push + Cloudflare Worker)
-- No site (separador Ao vivo): painel "Avisos de golos" com lista de jogos de hoje e ☆/★ ao lado de cada um (também nas linhas ao vivo e na ficha do jogo). Estrelas guardadas no browser (`rg_stars`, expiram em 36 h).
-- `painel/sw.js` (service worker, recebe `push` e mostra a notificação), `painel/config.js` (`window.PUSH_URL` = endereço do Worker), `index.html` (`starBtn`, `enablePush`, `syncStars`, `renderNotif`, `initPush`).
-- `worker/worker.js` (Cloudflare Worker gratuito): rotas `/key`, `/sub`, `/unsub`, `/test`, `/health`; cron `* * * * *` vigia a scoreboard da ESPN só das ligas dos jogos com ★ e envia: começou, golo, golo anulado, intervalo, fim. KV `RG` guarda `subs`, `state`, `vapid` (chaves geradas sozinhas). Escritas no KV só quando algo muda (limite grátis 1000/dia).
-- iPhone: só funciona com o site adicionado ao ecrã principal (iOS 16.4+) e aberto pelo ícone.
-- Testado: cifra aes128gcm decifrada por receptor independente, JWT VAPID verificado, cron simulado, remoção de subscrições 410. NÃO testado: Cloudflare real e iPhone real.
-- Limites: atraso até ~1 min + latência da ESPN; jogo que vire a meia-noite pode sair da scoreboard.
+### 8.61 Avisos de golos no telemóvel (★ + Web Push + Cloudflare Worker) — ATUALIZADO 29/11/2026
+- **Estado real:** a funcionar no **PC (Chrome/Edge/Firefox)**; **iPhone por confirmar** (precisa do site adicionado ao ecrã principal e aberto pelo ícone — iOS 16.4+).
+- No site (separador "Ao vivo"): painel "Avisos de golos" com lista de jogos de hoje e ☆/★ ao lado de cada um (também nas linhas ao vivo e na ficha do jogo). Estrelas guardadas no browser (`rg_stars`, expiram em 36 h).
+- **Ficheiros do site (raiz, NÃO há pasta `painel/`):**
+  - `sw.js` — service worker, só trata eventos `push` (showNotification) e `notificationclick`.
+  - `config.js` — `window.PUSH_URL = "https://radar-golo.mantovunascomercial.workers.dev"`.
+  - `index.html` — `starBtn`, `enablePush` (robusto: pede permissão **primeiro**, regista SW com timeout 8 s, mostra erro por passo), `syncStars`, `renderNotif`, `initPush`.
+  - `manifest.webmanifest` + ícones `maskable_icon_x180/x192/x512.png` (referenciados corretamente).
+- **Cloudflare Worker (`worker/worker.js`):** plano gratuito, KV namespace `RG`, cron `* * * * *`. Rotas: `/key` (chave pública VAPID), `/sub` (regista subscrição + jogos ★), `/unsub`, `/test`, `/health`. Vigia scoreboard ESPN só dos jogos com ★ e envia: começou, golo, golo anulado, intervalo, fim. Escritas no KV só quando muda (limite 1000/dia).
+- **Chaves VAPID (formato CORRETO — NÃO MEXER):**
+  - Variáveis de ambiente no Worker: `VAPID_PUBLIC_KEY` (base64url raw, 65 bytes = 0x04 + x + y), `VAPID_PRIVATE_KEY` (base64url raw, 32 bytes = campo `d` do JWK), `VAPID_SUBJECT` (ex.: `mailto:...` ou URL do site).
+  - O worker **não usa** biblioteca `web-push` nem importação PKCS#8 — faz a cifra Web Push (RFC 8291, aes128gcm) e a assinatura VAPID (ES256) só com `crypto.subtle` da Cloudflare.
+  - Testado: cifra decifrada por receptor independente; assinatura JWT verificada.
+- **O QUE NÃO FAZER (evita repetir erros passados):**
+  1. ❌ Não uses a biblioteca `web-push` (não existe na Cloudflare).
+  2. ❌ Não importes a chave privada como PKCS#8 (a chave é raw, não PKCS#8).
+  3. ❌ Não criem ficheiros de conversão de chaves (ex.: `converter.html` — foi apagado).
+  4. ❌ Não mudes o formato das variáveis `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` para JWK ou PEM.
+- **Limites conhecidos:** atraso até ~1 min + latência da ESPN; jogo que vire a meia-noite pode sair da scoreboard; plano gratuito do Worker = 100.000 req/dia (suficiente).

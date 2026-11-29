@@ -91,6 +91,7 @@ AF_KEY = os.getenv("APIFOOTBALL_KEY", "")
 4. **Lê o PROJETO.md** antes de propor alterações — lá está todo o contexto, decisões passadas e código atual.
 5. **Qualquer mudança no bot.py** deve ser testada localmente antes de fazer push.
 6. **O site (index.html)** lê os CSVs do histórico via `raw.githubusercontent.com` — não precisa de rebuild no Pages.
+7. **Nunca alteres `worker/worker.js` nem o formato das chaves VAPID** (raw base64url) sem eu pedir. A versão atual funciona (cifra RFC 8291 + JWT ES256 só com Web Crypto da Cloudflare); erros passados foram por usar `web-push` e PKCS#8 — não repitas.
 
 ---
 

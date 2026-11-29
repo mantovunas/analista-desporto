@@ -508,22 +508,48 @@ async function syncStars(){
   try{await fetch(PURL()+"/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON(),ids:Object.entries(STARS).map(([id,s])=>({id,slug:s.slug}))})})}catch(e){}
 }
 async function enablePush(){
-  if(!PURL()){PUSH_MSG="O servidor de avisos ainda não está ligado (falta o passo da Cloudflare).";return false}
-  if(!pushOk()||(isIOS&&!isStandalone())){PUSH_MSG=isIOS?"No iPhone os avisos só funcionam com o site no ecrã principal: Safari → botão Partilhar → «Adicionar ao ecrã principal», e abre o site pelo ícone novo.":"Este browser não suporta avisos.";return false}
+  if(!PURL()){PUSH_MSG="O servidor de avisos ainda não está ligado (falta o passo da Cloudflare).";rerenderNotif();return false}
+  if(!pushOk()||(isIOS&&!isStandalone())){PUSH_MSG=isIOS?"No iPhone os avisos só funcionam com o site no ecrã principal: Safari → botão Partilhar → «Adicionar ao ecrã principal», e abre o site pelo ícone novo.":"Este browser não suporta avisos.";rerenderNotif();return false}
+  // feedback imediato no botão
+  const btn=document.getElementById("pushOn"); if(btn) btn.textContent="A ativar…";
   try{
-    const reg=await navigator.serviceWorker.ready;
+    // 1) permissão — TEM de ser a primeira Promise do clique (iOS)
+    if(Notification.permission==="denied"){PUSH_MSG="Os avisos estão bloqueados. Ativa-os em Definições → Notificações → Radar do Golo.";rerenderNotif();return false}
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){PUSH_MSG="Sem a tua permissão não consigo avisar. Tenta outra vez e toca em «Permitir».";rerenderNotif();return false}
+
+    // 2) Service Worker — register + espera ativação com timeout 8 s
+    let reg;
+    try{
+      reg=await navigator.serviceWorker.register("sw.js");
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_,rej)=>setTimeout(()=>rej(new Error("Service Worker não ativou a tempo")),8000))
+      ]);
+    }catch(e){PUSH_MSG="Falha no Service Worker: "+e.message;rerenderNotif();return false}
+
+    // 3) subscrição existente?
     let sub=await reg.pushManager.getSubscription();
     if(!sub){
-      if(Notification.permission==="denied"){PUSH_MSG="Os avisos estão bloqueados. Ativa-os em Definições do telemóvel → Notificações → Radar do Golo.";return false}
-      const perm=await Notification.requestPermission();
-      if(perm!=="granted"){PUSH_MSG="Sem a tua permissão não consigo avisar. Tenta outra vez e toca em «Permitir».";return false}
-      const kr=await fetch(PURL()+"/key");
-      if(!kr.ok)throw new Error("Falha ao obter chave ("+kr.status+")");
-      const kj=await kr.json();
-      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(kj&&kj.key)});
+      // 4) obter chave VAPID do servidor
+      let kj;
+      try{
+        const kr=await fetch(PURL()+"/key");
+        if(!kr.ok)throw new Error("HTTP "+kr.status);
+        kj=await kr.json();
+      }catch(e){PUSH_MSG="Falha ao obter chave do servidor: "+e.message;rerenderNotif();return false}
+
+      // 5) subscrever
+      try{
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(kj&&kj.key)});
+      }catch(e){PUSH_MSG="Falha ao subscrever: "+e.message;rerenderNotif();return false}
     }
-    PUSH_SUB=sub;PUSH_MSG="";await syncStars();return true;
-  }catch(e){PUSH_MSG="Não consegui ativar os avisos: "+(e.message||e);return false}
+
+    // 6) registar no nosso servidor
+    try{
+      PUSH_SUB=sub;PUSH_MSG="";await syncStars();rerenderNotif();return true;
+    }catch(e){PUSH_MSG="Falha a registar no servidor: "+e.message;rerenderNotif();return false}
+  }catch(e){PUSH_MSG="Erro inesperado: "+(e.message||e);rerenderNotif();return false}
 }
 async function initPush(){
   try{
