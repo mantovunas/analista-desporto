@@ -416,7 +416,10 @@ function filterParticles() {
 }
 
 function zoomToParticle(index) {
-    if (!particles || !particleData || index >= particleData.length) return;
+    if (!particles || !particleData || index >= particleData.length) {
+        console.warn("[DNA] zoomToParticle: invalid index", index);
+        return;
+    }
 
     const p = particleData[index];
 
@@ -436,6 +439,15 @@ function zoomToParticle(index) {
             posAttr.getZ(index)
         );
     }
+
+    // Validação de segurança: target deve ser finito e não estar em 999,999,999
+    if (!isFinite(target.x) || !isFinite(target.y) || !isFinite(target.z) ||
+        Math.abs(target.x) > 100 || Math.abs(target.y) > 100 || Math.abs(target.z) > 100) {
+        console.warn("[DNA] zoomToParticle: target inválido", target, "para", p.name);
+        return;
+    }
+
+    console.log("[DNA] zoomToParticle:", p.name, "target:", target);
 
     // Anima camera para a partícula
     const distance = 2.5;
@@ -553,14 +565,25 @@ function updateTooltip(clientX, clientY) {
 
 // ===== TEAM PANEL =====
 function showTeamPanel(idx) {
+    console.log("[DNA] showTeamPanel:", idx);
+    if (!particleData || idx >= particleData.length) {
+        console.warn("[DNA] showTeamPanel: invalid index", idx);
+        return;
+    }
     const p = particleData[idx];
     selectedTeam = p;
     const panel = document.getElementById("dnaPanel");
+    if (!panel) {
+        console.error("[DNA] dnaPanel element not found!");
+        return;
+    }
 
     // Busca similares (via WASM se disponível, senão JS)
     findSimilar(p.name).then(similar => {
+        console.log("[DNA] Similares encontrados:", similar.length);
         panel.innerHTML = buildPanelHTML(p, similar);
         panel.style.display = "block";
+        panel.classList.add("open"); // para mobile CSS
 
         // Fecha ao clicar fora
         document.addEventListener("click", closePanelOutside, { once: true });
@@ -568,8 +591,11 @@ function showTeamPanel(idx) {
         // Botão fechar
         panel.querySelector(".dna-panel-close")?.addEventListener("click", () => {
             panel.style.display = "none";
+            panel.classList.remove("open");
             selectedTeam = null;
         });
+    }).catch(e => {
+        console.error("[DNA] showTeamPanel error:", e);
     });
 }
 
@@ -783,15 +809,21 @@ function drawRadarChart(p) {
 
 // ===== ANIMATION LOOP =====
 function animate() {
-    animationId = requestAnimationFrame(animate);
-    controls.update();
+    try {
+        animationId = requestAnimationFrame(animate);
+        controls.update();
 
-    // Auto-rotate pause on hover
-    if (controls.autoRotate && !renderer.domElement.matches(":hover")) {
-        // auto-rotate handled by controls
+        // Auto-rotate pause on hover
+        if (controls.autoRotate && !renderer.domElement.matches(":hover")) {
+            // auto-rotate handled by controls
+        }
+
+        renderer.render(scene, camera);
+    } catch (e) {
+        console.error("[DNA] Render error:", e);
+        // Continua o loop mesmo com erro
+        animationId = requestAnimationFrame(animate);
     }
-
-    renderer.render(scene, camera);
 }
 
 function onResize() {
