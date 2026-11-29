@@ -4,8 +4,8 @@
  * Carregamento lazy via dynamic import quando o separador "Team DNA" é aberto.
  */
 
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
-import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/controls/OrbitControls.js";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 let scene, camera, renderer, controls, particles, particleData;
 let tooltip, raycaster, mouse;
