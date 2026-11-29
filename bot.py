@@ -26,6 +26,11 @@ import datetime as dt
 from zoneinfo import ZoneInfo
 import requests
 
+# Validação de variáveis de ambiente obrigatórias (falha cedo com mensagem clara)
+for _var in ("FOOTBALL_DATA_KEY", "ODDS_API_KEY", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID"):
+    if _var not in os.environ:
+        sys.exit(f"❌ Variável de ambiente obrigatória não definida: {_var}")
+
 FD_KEY = os.environ["FOOTBALL_DATA_KEY"]
 ODDS_KEY = os.environ["ODDS_API_KEY"]
 TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
@@ -35,6 +40,11 @@ AF_KEY = os.getenv("APIFOOTBALL_KEY", "")  # opcional: lesões (api-football.com
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
 BOOKMAKER = os.getenv("BOOKMAKER", "betclic_fr")
 ODDS_REGIONS = os.getenv("ODDS_REGIONS", "fr")
+
+# Valida AF_KEY se presente mas inválido (evita chamadas desnecessárias)
+if AF_KEY and not AF_KEY.startswith("live_"):  # api-football keys usually start with live_
+    print(f"⚠️ APIFOOTBALL_KEY parece inválida (não começa com 'live_'), lesões desativadas", file=sys.stderr)
+    AF_KEY = ""
 
 # código football-data.org: (nome, chave The Odds API)
 LEAGUES = {
@@ -101,14 +111,14 @@ MIN_ODD, MAX_ODD = 1.40, 6.00
 MIN_ODD_TIP = 1.15     # palpites mais prováveis: odds abaixo disto não pagam quase nada
 CLEAR_FAV = 0.60       # "favorito claro" (nos testes acertou ~72-75% das vezes)
 
+# histórico
+HIST_DIR = "historico"
+
 # Constantes usadas em múltiplas funções (definidas aqui para evitar NameError)
 SPREAD_WARN = 0.07     # casas discordam >= 7 pontos num resultado: confiança desce
 DUEL_GAP = 0.08        # 'grande desacordo' modelo vs mercado (diferença máx. numa probabilidade)
 INJ_WARN = 3           # 3+ baixas numa equipa: a confiança desce um nível
 DUEL_GROUP_FILE = f"{HIST_DIR}/duelo_grupo.csv"
-
-# histórico
-HIST_DIR = "historico"
 NIGHT_FILE = os.path.join(HIST_DIR, "noite_enviada.txt")
 PICKS_FILE = f"{HIST_DIR}/sugestoes.csv"
 PREDS_FILE = f"{HIST_DIR}/previsoes.csv"
