@@ -706,9 +706,13 @@ function styleBadges(p) {
     return badges;
 }
 
-function drawRadarChart(p) {
+// Expor globalmente para setTimeout/callbacks
+window.drawRadarChart = function drawRadarChart(p) {
     const canvas = document.getElementById("dnaRadar");
-    if (!canvas) return;
+    if (!canvas) {
+        console.warn("[DNA] drawRadarChart: canvas #dnaRadar não encontrado");
+        return;
+    }
     const ctx = canvas.getContext("2d");
     const w = canvas.width, h = canvas.height;
     const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.38;
