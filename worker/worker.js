@@ -1,350 +1,199 @@
-// Radar do Golo — Cloudflare Worker para Web Push (notificações de golos)
-// Deploy em dash.cloudflare.com → Workers & Pages → Create Worker
-// Bind KV namespace "RG" em Settings → Variables → KV Namespace Bindings
-// Environment Variables: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
+// Radar do Golo — notificações de golos (Cloudflare Worker, plano gratuito)
+// Precisa de: 1 KV namespace ligado com o nome RG  +  1 Cron Trigger "* * * * *"
+// Não tem segredos para configurar: as chaves VAPID geram-se sozinhas no 1.º uso.
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+const SITE = "https://mantovunas.github.io";
+const SITE_URL = SITE + "/analista-desporto/";
+const MAX_SUBS = 300, MAX_IDS = 40;
+
+const enc = new TextEncoder();
+const b64u = (buf) => {
+  const b = new Uint8Array(buf); let s = "";
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
+const unb64u = (s) => {
+  s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+  const r = atob(s), o = new Uint8Array(r.length);
+  for (let i = 0; i < r.length; i++) o[i] = r.charCodeAt(i);
+  return o;
+};
+const cat = (...a) => { const n = a.reduce((x, y) => x + y.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length } return o };
 
-function cors(res) {
-  Object.entries(CORS_HEADERS).forEach(([k, v]) => res.headers.set(k, v));
-  return res;
-}
+const cors = (req) => ({
+  "access-control-allow-origin": req.headers.get("origin") === SITE ? SITE : SITE,
+  "access-control-allow-methods": "GET,POST,OPTIONS",
+  "access-control-allow-headers": "content-type",
+  "access-control-max-age": "86400",
+});
+const json = (req, obj, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...cors(req) } });
 
-function json(data, status = 200) {
-  return cors(new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } }));
-}
-
-// --- Web Push com Web Crypto API (compatível com Cloudflare Workers) ---
-
-// Converte chave VAPID base64url para ArrayBuffer
-function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = atob(base64);
-  return new Uint8Array([...rawData].map(c => c.charCodeAt(0)));
-}
-
-// Assina JWT para VAPID usando Web Crypto (ECDSA P-256 + SHA-256)
-async function signVapidJwt(privateKeyB64, subject, audience, expiration) {
-  const privateKey = await crypto.subtle.importKey(
-    "pkcs8",
-    urlBase64ToUint8Array(privateKeyB64).buffer,
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign"]
-  );
-
-  const header = { alg: "ES256", typ: "JWT" };
-  const payload = {
-    sub: subject,
-    aud: audience,
-    exp: expiration,
-  };
-
-  const encoder = new TextEncoder();
-  const headerB64 = btoa(JSON.stringify(header)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-  const payloadB64 = btoa(JSON.stringify(payload)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-  const unsigned = `${headerB64}.${payloadB64}`;
-
-  const signature = await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" },
-    privateKey,
-    encoder.encode(unsigned)
-  );
-
-  // Converter assinatura raw (r||s) para formato DER
-  const sig = new Uint8Array(signature);
-  const r = sig.slice(0, 32);
-  const s = sig.slice(32);
-
-  function toDer(intArray) {
-    let hex = Array.from(intArray).map(b => b.toString(16).padStart(2, "0")).join("");
-    hex = hex.replace(/^0+/, "");
-    if (hex.length % 2) hex = "0" + hex;
-    if (parseInt(hex[0], 16) >= 8) hex = "00" + hex;
-    const len = hex.length / 2;
-    return "02" + len.toString(16).padStart(2, "0") + hex;
+/* ---------- chaves VAPID (geradas 1 vez e guardadas no KV) ---------- */
+let VAPID = null;
+async function getVapid(env) {
+  if (VAPID) return VAPID;
+  // opcional: chaves tuas (variáveis VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY); se não existirem, gera sozinho
+  if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
+    const pb = unb64u(String(env.VAPID_PUBLIC_KEY).trim());
+    const jwk = { kty: "EC", crv: "P-256", x: b64u(pb.slice(1, 33)), y: b64u(pb.slice(33, 65)), d: String(env.VAPID_PRIVATE_KEY).trim(), ext: true };
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    VAPID = { pub: String(env.VAPID_PUBLIC_KEY).trim(), key };
+    return VAPID;
   }
-
-  const der = "30" + (toDer(r).length / 2 + toDer(s).length / 2 + 2).toString(16).padStart(2, "0") + toDer(r) + toDer(s);
-  const derBytes = new Uint8Array(der.match(/.{1,2}/g).map(b => parseInt(b, 16)));
-  const sigB64 = btoa(String.fromCharCode(...derBytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-
-  return `${unsigned}.${sigB64}`;
+  let st = await env.RG.get("vapid", "json");
+  if (!st) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    st = { pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk: await crypto.subtle.exportKey("jwk", kp.privateKey) };
+    await env.RG.put("vapid", JSON.stringify(st));
+  }
+  const key = await crypto.subtle.importKey("jwk", st.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  VAPID = { pub: st.pub, key };
+  return VAPID;
+}
+async function vapidHeader(env, endpoint) {
+  const v = await getVapid(env);
+  const aud = new URL(endpoint).origin;
+  const h = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const p = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.VAPID_SUBJECT || SITE_URL })));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, v.key, enc.encode(h + "." + p));
+  return `vapid t=${h}.${p}.${b64u(sig)}, k=${v.pub}`;
 }
 
-// Envia notificação push usando Web Push Protocol (RFC 8030)
-async function sendPush(env, subscription, payload) {
-  const endpoint = subscription.endpoint;
-  const p256dh = subscription.keys.p256dh;
-  const auth = subscription.keys.auth;
+/* ---------- cifra Web Push (RFC 8291, aes128gcm) ---------- */
+async function hkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8));
+}
+export async function encryptPayload(sub, text) {
+  const ua = unb64u(sub.keys.p256dh), auth = unb64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const secret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, secret, cat(enc.encode("WebPush: info\0"), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const body = cat(enc.encode(text), new Uint8Array([2]));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, body));
+  const rs = new Uint8Array([0, 0, 16, 0]); // 4096
+  return cat(salt, rs, new Uint8Array([asPub.length]), asPub, ct);
+}
+// devolve "ok" | "gone" (subscrição morta) | "err"
+async function push(env, sub, payload) {
+  try {
+    const body = await encryptPayload(sub, JSON.stringify(payload));
+    const r = await fetch(sub.endpoint, {
+      method: "POST",
+      headers: { "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "600", urgency: "high", authorization: await vapidHeader(env, sub.endpoint) },
+      body,
+    });
+    if (r.status === 404 || r.status === 410) return "gone";
+    return r.ok ? "ok" : "err";
+  } catch (e) { return "err"; }
+}
 
-  // Derivar chaves de encriptação (ECDH)
-  // generateKey para ECDH retorna CryptoKeyPair { privateKey, publicKey }
-  const keyPair = await crypto.subtle.generateKey(
-    { name: "ECDH", namedCurve: "P-256" },
-    false,
-    ["deriveBits"]
-  );
+/* ---------- subscrições ---------- */
+async function getSubs(env) { return (await env.RG.get("subs", "json")) || {}; }
+const validSub = (s) => s && typeof s.endpoint === "string" && s.endpoint.startsWith("https://") && s.keys && s.keys.p256dh && s.keys.auth;
 
-  const publicKey = await crypto.subtle.exportKey("raw", keyPair.publicKey);
-  const publicKeyB64 = btoa(String.fromCharCode(...new Uint8Array(publicKey)))
-    .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-
-  const peerPublicKey = await crypto.subtle.importKey(
-    "raw",
-    urlBase64ToUint8Array(p256dh),
-    { name: "ECDH", namedCurve: "P-256" },
-    false,
-    []
-  );
-
-  const sharedSecret = await crypto.subtle.deriveBits(
-    { name: "ECDH", public: peerPublicKey },
-    keyPair.privateKey,
-    256
-  );
-
-  // HKDF para derivar chaves de encriptação (RFC 8188)
-  // 1. HKDF-Extract: PRK = HMAC-SHA256(salt=auth, IKM=sharedSecret)
-  const authKey = urlBase64ToUint8Array(auth);
-  const ikm = new Uint8Array(sharedSecret);
-
-  const prkKey = await crypto.subtle.importKey(
-    "raw",
-    authKey,
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const prk = await crypto.subtle.sign("HMAC", prkKey, ikm);
-
-  // 2. HKDF-Expand: key = HMAC-SHA256(PRK, info || 0x01) truncated to 16 bytes
-  const info = new TextEncoder().encode("Content-Encoding: auth\0");
-  const infoWithCounter = new Uint8Array(info.length + 1);
-  infoWithCounter.set(info);
-  infoWithCounter[info.length] = 1;
-
-  const prkImported = await crypto.subtle.importKey(
-    "raw",
-    prk,
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const keyMaterial = await crypto.subtle.sign("HMAC", prkImported, infoWithCounter);
-  const aesKeyRaw = new Uint8Array(keyMaterial).slice(0, 16); // 128 bits para AES-GCM
-
-  // Importar chave AES-GCM
-  const aesKey = await crypto.subtle.importKey(
-    "raw",
-    aesKeyRaw,
-    { name: "AES-GCM" },
-    false,
-    ["encrypt"]
-  );
-
-  // Encriptar payload
-  const payloadBytes = new TextEncoder().encode(JSON.stringify(payload));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    aesKey,
-    payloadBytes
-  );
-
-  // Headers para Web Push
-  const vapidToken = await signVapidJwt(
-    env.VAPID_PRIVATE_KEY,
-    env.VAPID_SUBJECT,
-    new URL(endpoint).origin,
-    Math.floor(Date.now() / 1000) + 86400 // 24h
-  );
-
-  const pushHeaders = {
-    "Content-Encoding": "aesgcm",
-    "Content-Type": "application/octet-stream",
-    "TTL": "86400",
-    "Authorization": `vapid t=${vapidToken},k=${env.VAPID_PUBLIC_KEY}`,
-    "Crypto-Key": `dh=${publicKeyB64};p256ecdsa=${env.VAPID_PUBLIC_KEY}`,
-  };
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: pushHeaders,
-    body: encrypted,
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Push falhou: ${response.status} ${text}`);
+async function handle(req, env) {
+  const url = new URL(req.url);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
+  if (url.pathname === "/key") return json(req, { key: (await getVapid(env)).pub });
+  if (url.pathname === "/health") { const s = await getSubs(env); return json(req, { ok: true, subs: Object.keys(s).length }); }
+  if (req.method !== "POST") return json(req, { erro: "método" }, 405);
+  let b; try { b = await req.json() } catch (e) { return json(req, { erro: "json" }, 400) }
+  if (!validSub(b.sub)) return json(req, { erro: "subscrição inválida" }, 400);
+  const subs = await getSubs(env), ep = b.sub.endpoint;
+  if (url.pathname === "/sub") {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).slice(0, MAX_IDS)
+      .filter((x) => x && /^\d{3,12}$/.test(String(x.id)) && /^[a-z0-9.]{3,30}$/.test(String(x.slug)))
+      .map((x) => ({ id: String(x.id), slug: String(x.slug) }));
+    if (!subs[ep] && Object.keys(subs).length >= MAX_SUBS) return json(req, { erro: "cheio" }, 507);
+    subs[ep] = { sub: { endpoint: ep, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } }, ids, t: Date.now() };
+    await env.RG.put("subs", JSON.stringify(subs));
+    return json(req, { ok: true, ids: ids.length });
   }
+  if (url.pathname === "/unsub") {
+    if (subs[ep]) { delete subs[ep]; await env.RG.put("subs", JSON.stringify(subs)) }
+    return json(req, { ok: true });
+  }
+  if (url.pathname === "/test") {
+    if (!subs[ep]) return json(req, { erro: "não registado" }, 404);
+    const r = await push(env, subs[ep].sub, { title: "⚽ Radar do Golo", body: "Está tudo a funcionar! Vais receber aqui os golos dos jogos com ★.", tag: "teste", url: SITE_URL });
+    return json(req, { ok: r === "ok", r });
+  }
+  return json(req, { erro: "rota" }, 404);
+}
+
+/* ---------- vigilância dos jogos (cron de 1 em 1 minuto) ---------- */
+const nm = (s) => String(s || "").replace(/\b(FC|SC|CF|AFC|SL|FK|SK)\b\.?/g, "").replace(/\s+/g, " ").trim();
+async function scoreboard(slug) {
+  const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`);
+  if (!r.ok) return [];
+  const j = await r.json();
+  return (j.events || []).map((ev) => {
+    const c = (ev.competitions || [])[0] || {}, T = c.competitors || [];
+    const h = T.find((x) => x.homeAway === "home"), a = T.find((x) => x.homeAway === "away"), st = ev.status || {}, ty = st.type || {};
+    if (!h || !a) return null;
+    return { id: String(ev.id), casa: nm(h.team.displayName), fora: nm(a.team.displayName), h: +h.score || 0, a: +a.score || 0, s: ty.state, ht: ty.name === "STATUS_HALFTIME", clock: st.displayClock || "" };
+  }).filter(Boolean);
+}
+export async function tick(env) {
+  const subs = await getSubs(env);
+  const eps = Object.keys(subs);
+  const want = {}; // id -> slug
+  for (const ep of eps) for (const x of subs[ep].ids) want[x.id] = x.slug;
+  if (!Object.keys(want).length) return { n: 0 };
+  const slugs = [...new Set(Object.values(want))];
+  const lists = await Promise.allSettled(slugs.map(scoreboard));
+  const games = {};
+  lists.forEach((l) => { if (l.status === "fulfilled") l.value.forEach((g) => { if (want[g.id]) games[g.id] = g }) });
+  const state = (await env.RG.get("state", "json")) || {};
+  const msgs = []; // {id,payload}
+  let changed = false;
+  for (const id in games) {
+    const g = games[id], o = state[id], now = { h: g.h, a: g.a, s: g.s, ht: g.ht };
+    if (!o) { state[id] = now; changed = true; continue; } // 1.ª vez: guarda, sem avisar
+    const sc = `${g.casa} ${g.h}–${g.a} ${g.fora}`, tag = id;
+    if (o.s === "pre" && g.s === "in") msgs.push({ id, payload: { title: "▶️ Começou!", body: `${g.casa} vs ${g.fora}`, tag: tag + "-ko", url: SITE_URL } });
+    if (g.s === "in" || g.s === "post") {
+      if (g.h > o.h || g.a > o.a) {
+        const quem = g.h > o.h ? g.casa : g.fora;
+        msgs.push({ id, payload: { title: `⚽ GOLO! ${sc}`, body: `Golo do ${quem}${g.clock && g.s === "in" ? " · " + g.clock : ""}`, tag: `${tag}-${g.h}-${g.a}`, url: SITE_URL } });
+      } else if (g.h < o.h || g.a < o.a) {
+        msgs.push({ id, payload: { title: `🚫 Golo anulado? ${sc}`, body: "O resultado desceu (provável VAR).", tag: `${tag}-v${g.h}-${g.a}`, url: SITE_URL } });
+      }
+    }
+    if (g.s === "in" && g.ht && !o.ht) msgs.push({ id, payload: { title: `⏸️ Intervalo: ${sc}`, body: "", tag: tag + "-ht", url: SITE_URL } });
+    if (o.s !== "post" && g.s === "post") msgs.push({ id, payload: { title: `🏁 Fim de jogo: ${sc}`, body: "", tag: tag + "-ft", url: SITE_URL, fim: true } });
+    if (o.h !== now.h || o.a !== now.a || o.s !== now.s || o.ht !== now.ht) { state[id] = now; changed = true }
+  }
+  const dead = new Set(); let sent = 0;
+  const finished = new Set(msgs.filter((m) => m.payload.fim).map((m) => m.id));
+  for (const m of msgs) {
+    for (const ep of eps) {
+      if (!subs[ep].ids.some((x) => x.id === m.id) || dead.has(ep)) continue;
+      if (sent >= 40) break; // limite de pedidos por minuto do plano gratuito
+      sent++;
+      const r = await push(env, subs[ep].sub, m.payload);
+      if (r === "gone") dead.add(ep);
+    }
+  }
+  let subsChanged = false;
+  for (const ep of dead) { delete subs[ep]; subsChanged = true }
+  if (finished.size) for (const ep of Object.keys(subs)) { const n = subs[ep].ids.filter((x) => !finished.has(x.id)); if (n.length !== subs[ep].ids.length) { subs[ep].ids = n; subsChanged = true } }
+  if (subsChanged) await env.RG.put("subs", JSON.stringify(subs));
+  // limpa estados de jogos que já ninguém segue
+  for (const id of Object.keys(state)) if (!want[id]) { delete state[id]; changed = true }
+  if (changed) await env.RG.put("state", JSON.stringify(state));
+  return { n: msgs.length, sent };
 }
 
 export default {
-  async fetch(req, env) {
-    const url = new URL(req.url);
-
-    if (req.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
-
-    // GET /key → devolve a chave pública VAPID (base64url)
-    if (url.pathname === "/key" && req.method === "GET") {
-      return json({ key: env.VAPID_PUBLIC_KEY });
-    }
-
-    // POST /sub → guarda subscrição + jogos com estrela no KV
-    if (url.pathname === "/sub" && req.method === "POST") {
-      try {
-        const { sub, ids } = await req.json();
-        if (!sub || !sub.endpoint) return json({ erro: "sub inválida" }, 400);
-        const key = `sub:${sub.endpoint}`;
-        await env.RG.put(key, JSON.stringify({ sub, ids: ids || [], updated: Date.now() }));
-        return json({ ok: true });
-      } catch (e) {
-        return json({ erro: "JSON inválido" }, 400);
-      }
-    }
-
-    // POST /unsub → remove subscrição
-    if (url.pathname === "/unsub" && req.method === "POST") {
-      try {
-        const { sub } = await req.json();
-        if (!sub || !sub.endpoint) return json({ erro: "sub inválida" }, 400);
-        await env.RG.delete(`sub:${sub.endpoint}`);
-        return json({ ok: true });
-      } catch (e) {
-        return json({ erro: "JSON inválido" }, 400);
-      }
-    }
-
-    // POST /test → envia notificação de teste para a subscrição atual
-    if (url.pathname === "/test" && req.method === "POST") {
-      try {
-        const { sub } = await req.json();
-        if (!sub || !sub.endpoint) return json({ erro: "sub inválida" }, 400);
-        await sendPush(env, sub, {
-          title: "Radar do Golo",
-          body: "✅ Avisos de golos ativados! Vais receber notificações de golos, intervalo e fim de jogo.",
-          tag: "test",
-          url: "./",
-        });
-        return json({ ok: true });
-      } catch (e) {
-        return json({ erro: String(e) }, 500);
-      }
-    }
-
-    // GET /health → health check
-    if (url.pathname === "/health" && req.method === "GET") {
-      return json({ ok: true, time: new Date().toISOString() });
-    }
-
-    // Cron: a cada minuto, verifica jogos com estrela na ESPN e envia notificações
-    // Configurado em Settings → Triggers → Cron: "* * * * *"
-    if (url.pathname === "/cron" && req.method === "GET") {
-      try {
-        await cronTick(env);
-        return json({ ok: true });
-      } catch (e) {
-        return json({ erro: String(e) }, 500);
-      }
-    }
-
-    return json({ erro: "Não encontrado" }, 404);
-  },
-
-  // Scheduled handler para o cron trigger
-  async scheduled(event, env, ctx) {
-    if (event.cron === "* * * * *") {
-      ctx.waitUntil(cronTick(env));
-    }
-  },
+  fetch: (req, env) => handle(req, env).catch((e) => json(req, { erro: String(e) }, 500)),
+  scheduled: (ev, env, ctx) => ctx.waitUntil(tick(env)),
 };
-
-async function cronTick(env) {
-  // 1. Buscar scoreboard da ESPN (todas as ligas que o Radar acompanha)
-  const leagues = [
-    "por.1", "eng.1", "eng.2", "esp.1", "ita.1",
-    "ger.1", "fra.1", "ned.1", "bra.1",
-    "uefa.champions", "uefa.europa"
-  ];
-
-  let allEvents = [];
-  for (const slug of leagues) {
-    try {
-      const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`);
-      if (!r.ok) continue;
-      const j = await r.json();
-      const events = (j.events || []).map(ev => ({ ...ev, leagueSlug: slug }));
-      allEvents.push(...events);
-    } catch (e) {
-      console.error(`ESPN ${slug}:`, e);
-    }
-  }
-
-  // 2. Ler todas as subscrições ativas do KV
-  const subs = [];
-  for await (const key of env.RG.list({ prefix: "sub:" })) {
-    try {
-      const val = await env.RG.get(key.name);
-      if (val) subs.push(JSON.parse(val));
-    } catch (e) {}
-  }
-
-  if (!subs.length) return;
-
-  // 3. Para cada subscrição, verifica se há jogos com estrela que mudaram de estado
-  for (const { sub, ids } of subs) {
-    if (!ids.length) continue;
-
-    // ids = [{id, slug}, ...] — id = event ID da ESPN, slug = league slug
-    for (const { id, slug } of ids) {
-      const ev = allEvents.find(e => String(e.id) === String(id) && e.leagueSlug === slug);
-      if (!ev) continue;
-
-      const comp = (ev.competitions || [])[0] || {};
-      const status = comp.status || {};
-      const type = status.type || {};
-      const state = type.state; // "pre" | "in" | "post"
-      const clock = status.displayClock || type.shortDetail || "";
-      const competitors = comp.competitors || [];
-      const home = competitors.find(c => c.homeAway === "home") || {};
-      const away = competitors.find(c => c.homeAway === "away") || {};
-      const hScore = +home.score || 0;
-      const aScore = +away.score || 0;
-      const hName = home.team?.displayName || "Casa";
-      const aName = away.team?.displayName || "Fora";
-
-      // Estado anterior guardado no KV
-      const stateKey = `state:${sub.endpoint}:${id}`;
-      const prev = await env.RG.get(stateKey);
-      let prevState = prev ? JSON.parse(prev) : { state: "pre", hScore: 0, aScore: 0, clock: "" };
-
-      // Detectar mudanças que merecem notificação
-      let notification = null;
-
-      if (prevState.state === "pre" && state === "in") {
-        notification = { title: "⚽ Começou!", body: `${hName} ${hScore}–${aScore} ${aName} — Início do jogo` };
-      } else if (prevState.state === "in" && state === "in" && (hScore !== prevState.hScore || aScore !== prevState.aScore)) {
-        // Golo
-        const scorer = hScore > prevState.hScore ? hName : aName;
-        notification = { title: "⚽ GOLO!", body: `${hName} ${hScore}–${aScore} ${aName} — Golo de ${scorer} (${clock})` };
-      } else if (prevState.state === "in" && state === "post") {
-        notification = { title: "🏁 Fim de jogo", body: `${hName} ${hScore}–${aScore} ${aName} — Resultado final` };
-      } else if (prevState.state === "in" && type.name === "STATUS_HALFTIME") {
-        notification = { title: "⏸️ Intervalo", body: `${hName} ${hScore}–${aScore} ${aName} — Intervalo` };
-      }
-
-      // Atualizar estado guardado
-      await env.RG.put(stateKey, JSON.stringify({ state, hScore, aScore, clock }));
-
-      if (notification) {
-        await sendPush(env, sub, { ...notification, tag: `game-${id}`, url: "./" });
-      }
-    }
-  }
-}
