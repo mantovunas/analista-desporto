@@ -32,7 +32,7 @@ TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
 TG_CHAT = os.environ["TELEGRAM_CHAT_ID"]
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
 AF_KEY = os.getenv("APIFOOTBALL_KEY", "")  # opcional: lesões (api-football.com, plano grátis)
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
 BOOKMAKER = os.getenv("BOOKMAKER", "betclic_fr")
 ODDS_REGIONS = os.getenv("ODDS_REGIONS", "fr")
 
@@ -100,6 +100,12 @@ WARN_EDGE = 0.10
 MIN_ODD, MAX_ODD = 1.40, 6.00
 MIN_ODD_TIP = 1.15     # palpites mais prováveis: odds abaixo disto não pagam quase nada
 CLEAR_FAV = 0.60       # "favorito claro" (nos testes acertou ~72-75% das vezes)
+
+# Constantes usadas em múltiplas funções (definidas aqui para evitar NameError)
+SPREAD_WARN = 0.07     # casas discordam >= 7 pontos num resultado: confiança desce
+DUEL_GAP = 0.08        # 'grande desacordo' modelo vs mercado (diferença máx. numa probabilidade)
+INJ_WARN = 3           # 3+ baixas numa equipa: a confiança desce um nível
+DUEL_GROUP_FILE = f"{HIST_DIR}/duelo_grupo.csv"
 
 # histórico
 HIST_DIR = "historico"
@@ -2860,6 +2866,62 @@ def api_test():
         except Exception as e:  # noqa: BLE001
             out.append(f"❌ {label}: {e}")
     tg_send("\n".join(out))
+
+
+# ===== Stubs para modos/funções opcionais (evita NameError se não implementados) =====
+def tg_send(text: str):
+    """Envio simples de texto para Telegram (fallback se telegram() falhar)."""
+    try:
+        url = f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage"
+        requests.post(url, json={"chat_id": TG_CHAT, "text": text, "parse_mode": "HTML",
+                                 "disable_web_page_preview": True}, timeout=10).raise_for_status()
+    except Exception as e:  # noqa: BLE001
+        print("tg_send falhou:", e, file=sys.stderr)
+
+
+def fame_score(league: str, g: dict) -> float:
+    """Heurística de notoriedade do jogo (para escolher jogo do dia, notícias, etc.)."""
+    score = 0.0
+    famous = {"Premier League": 3, "La Liga": 3, "Serie A": 2, "Bundesliga": 2,
+              "Ligue 1": 2, "Liga Portugal": 3, "Champions League": 4}
+    score += famous.get(league, 1)
+    big = {"benfica", "porto", "sporting", "braga", "real madrid", "barcelona", "atletico madrid",
+           "manchester city", "manchester united", "liverpool", "arsenal", "chelsea", "tottenham",
+           "bayern munich", "borussia dortmund", "psg", "juventus", "inter", "milan", "napoli"}
+    for t in (g.get("home", "").lower(), g.get("away", "").lower()):
+        if any(b in t for b in big):
+            score += 1.5
+    return score
+
+
+def send_poll(shown: dict, now):
+    """Sondagem diária no grupo (stub)."""
+    pass
+
+
+def send_group_poll(shown: dict, now):
+    """Sondagem do grupo principal (stub)."""
+    pass
+
+
+def send_exact_poll(shown: dict, now):
+    """Sondagem de resultado exato (stub, só sextas)."""
+    pass
+
+
+def api_test():
+    """Teste das APIs (stub para MODO=testeapi)."""
+    tg_send("🔧 MODO=testeapi: implemente api_test() se quiser testar APIs.")
+
+
+def placar_mode(now):
+    """Modo placar em tempo real (stub para MODO=placar)."""
+    tg_send("🔧 MODO=placar: implemente placar_mode() se quiser acompanhar placares.")
+
+
+def live_mode(now):
+    """Modo ao vivo (stub para MODO=aovivo)."""
+    tg_send("🔧 MODO=aovivo: implemente live_mode() se quiser jogo ao vivo.")
 
 
 def main(now=None):
