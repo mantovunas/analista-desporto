@@ -187,17 +187,11 @@ function createParticles() {
     const teams = dnaData.teams;
     const count = teams.length;
 
-    // Geometria base (quad para billboard)
-    const geo = new THREE.PlaneGeometry(1, 1);
-    const mat = new THREE.MeshBasicMaterial({
-        transparent: true,
-        depthWrite: false,
-        sizeAttenuation: true,
-    });
-
-    particles = new THREE.InstancedMesh(geo, mat, count);
-    particles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    particles.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+    // Geometry for Points (single vertex per particle)
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
 
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
@@ -212,11 +206,17 @@ function createParticles() {
         const y = r * Math.sin(phi) * Math.sin(theta);
         const z = r * Math.cos(phi);
 
-        dummy.position.set(x, y, z);
-        dummy.scale.setScalar(0.015 + (t.meta?.avg_xg || 1) * 0.008); // tamanho ~ xG
-        dummy.updateMatrix();
-        particles.setMatrixAt(i, dummy.matrix);
-        particles.setColorAt(i, c);
+        positions[i * 3] = x;
+        positions[i * 3 + 1] = y;
+        positions[i * 3 + 2] = z;
+
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+
+        // Tamanho baseado no xG médio
+        const size = 0.015 + (t.meta?.avg_xg || 1) * 0.008;
+        sizes[i] = size * 100; // PointsMaterial size is in pixels (scaled by sizeAttenuation)
 
         return {
             name: t.name,
@@ -224,11 +224,26 @@ function createParticles() {
             season: t.season,
             home_away: t.home_away,
             meta: t.meta,
-            coords3d: t.coords3d, // pode ser null se UMAP não rodou
+            coords3d: t.coords3d,
             index: i,
+            baseSize: size,
         };
     });
 
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+    const mat = new THREE.PointsMaterial({
+        size: 1,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        sizeAttenuation: true,
+        alphaTest: 0.01,
+    });
+
+    particles = new THREE.Points(geo, mat);
     scene.add(particles);
 
     // Se temos coords 3D do UMAP, anima para lá
@@ -240,7 +255,7 @@ function createParticles() {
 function animateToUmap() {
     const duration = 1500;
     const start = performance.now();
-    const dummy = new THREE.Object3D();
+    const posAttr = particles.geometry.attributes.position;
 
     function animateFrame(now) {
         const t = Math.min(1, (now - start) / duration);
@@ -252,22 +267,20 @@ function animateToUmap() {
                 const targetY = p.coords3d[1] * 1.5;
                 const targetZ = p.coords3d[2] * 1.5;
 
-                // Interpola da posição atual para target
-                const curr = new THREE.Vector3();
-                const mat = new THREE.Matrix4();
-                particles.getMatrixAt(i, mat);
-                curr.setFromMatrixPosition(mat);
+                // Posição atual
+                const currX = posAttr.getX(i);
+                const currY = posAttr.getY(i);
+                const currZ = posAttr.getZ(i);
 
-                const nx = curr.x + (targetX - curr.x) * eased;
-                const ny = curr.y + (targetY - curr.y) * eased;
-                const nz = curr.z + (targetZ - curr.z) * eased;
+                // Interpola
+                const nx = currX + (targetX - currX) * eased;
+                const ny = currY + (targetY - currY) * eased;
+                const nz = currZ + (targetZ - currZ) * eased;
 
-                dummy.position.set(nx, ny, nz);
-                dummy.updateMatrix();
-                particles.setMatrixAt(i, dummy.matrix);
+                posAttr.setXYZ(i, nx, ny, nz);
             }
         });
-        particles.instanceMatrix.needsUpdate = true;
+        posAttr.needsUpdate = true;
 
         if (t < 1) {
             requestAnimationFrame(animateFrame);
@@ -334,7 +347,9 @@ function filterParticles() {
     const epoca = document.getElementById("dnaEpoca").value;
     const ha = document.getElementById("dnaHomeAway").value;
 
-    const dummy = new THREE.Object3D();
+    const posAttr = particles.geometry.attributes.position;
+    const colorAttr = particles.geometry.attributes.color;
+    const sizeAttr = particles.geometry.attributes.size;
     const color = new THREE.Color();
 
     particleData.forEach((p, i) => {
@@ -346,31 +361,32 @@ function filterParticles() {
         if (show) {
             // Posiciona normalmente
             if (p.coords3d) {
-                dummy.position.set(p.coords3d[0] * 1.5, p.coords3d[1] * 1.5, p.coords3d[2] * 1.5);
+                posAttr.setXYZ(i, p.coords3d[0] * 1.5, p.coords3d[1] * 1.5, p.coords3d[2] * 1.5);
             }
-            dummy.scale.setScalar(0.015 + (p.meta?.avg_xg || 1) * 0.008);
-            dummy.updateMatrix();
-            particles.setMatrixAt(i, dummy.matrix);
-            particles.setColorAt(i, color.set(leagueColorHex(p.league)));
+            sizeAttr.setX(i, p.baseSize * 100);
+            color.setHex(leagueColorHex(p.league));
+            colorAttr.setXYZ(i, color.r, color.g, color.b);
         } else {
             // Esconde (move para longe)
-            dummy.position.set(999, 999, 999);
-            dummy.updateMatrix();
-            particles.setMatrixAt(i, dummy.matrix);
+            posAttr.setXYZ(i, 999, 999, 999);
+            sizeAttr.setX(i, 0);
         }
     });
-    particles.instanceMatrix.needsUpdate = true;
-    particles.instanceColor.needsUpdate = true;
+    posAttr.needsUpdate = true;
+    colorAttr.needsUpdate = true;
+    sizeAttr.needsUpdate = true;
 }
 
 function zoomToParticle(index) {
     if (!particles || !particleData || index >= particleData.length) return;
 
-    // Obtém posição da partícula
-    const mat = new THREE.Matrix4();
-    particles.getMatrixAt(index, mat);
-    const pos = new THREE.Vector3();
-    pos.setFromMatrixPosition(mat);
+    // Obtém posição da partícula do BufferGeometry
+    const posAttr = particles.geometry.attributes.position;
+    const pos = new THREE.Vector3(
+        posAttr.getX(index),
+        posAttr.getY(index),
+        posAttr.getZ(index)
+    );
 
     // Anima camera para a partícula
     const target = pos.clone();
@@ -398,17 +414,19 @@ function zoomToParticle(index) {
 function highlightSearch(query) {
     if (!particles || !particleData) return;
 
+    const colorAttr = particles.geometry.attributes.color;
     const color = new THREE.Color();
+
     particleData.forEach((p, i) => {
         const matches = query && p.name.toLowerCase().includes(query);
         if (matches) {
             color.setHex(0xFFD700); // dourado
         } else {
-            color.set(leagueColorHex(p.league));
+            color.setHex(leagueColorHex(p.league));
         }
-        particles.setColorAt(i, color);
+        colorAttr.setXYZ(i, color.r, color.g, color.b);
     });
-    particles.instanceColor.needsUpdate = true;
+    colorAttr.needsUpdate = true;
 }
 
 function buildLegend() {
@@ -459,7 +477,7 @@ function pickParticle() {
     raycaster.setFromCamera(mouse, camera);
     const intersects = raycaster.intersectObject(particles);
     if (intersects.length > 0) {
-        const idx = intersects[0].instanceId;
+        const idx = intersects[0].index; // Points usa .index, não .instanceId
         showTeamPanel(idx);
     }
 }
@@ -468,7 +486,7 @@ function updateTooltip(clientX, clientY) {
     raycaster.setFromCamera(mouse, camera);
     const intersects = raycaster.intersectObject(particles);
     if (intersects.length > 0) {
-        const idx = intersects[0].instanceId;
+        const idx = intersects[0].index;
         const p = particleData[idx];
         tooltip.innerHTML = `
             <strong>${p.name}</strong><br>
