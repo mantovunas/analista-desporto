@@ -84,13 +84,14 @@ async function sendPush(env, subscription, payload) {
   const auth = subscription.keys.auth;
 
   // Derivar chaves de encriptação (ECDH)
-  const privateKey = await crypto.subtle.generateKey(
+  // generateKey para ECDH retorna CryptoKeyPair { privateKey, publicKey }
+  const keyPair = await crypto.subtle.generateKey(
     { name: "ECDH", namedCurve: "P-256" },
     false,
     ["deriveBits"]
   );
 
-  const publicKey = await crypto.subtle.exportKey("raw", privateKey);
+  const publicKey = await crypto.subtle.exportKey("raw", keyPair.publicKey);
   const publicKeyB64 = btoa(String.fromCharCode(...new Uint8Array(publicKey)))
     .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 
@@ -104,7 +105,7 @@ async function sendPush(env, subscription, payload) {
 
   const sharedSecret = await crypto.subtle.deriveBits(
     { name: "ECDH", public: peerPublicKey },
-    privateKey,
+    keyPair.privateKey,
     256
   );
 
