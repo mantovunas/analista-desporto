@@ -1,0 +1,369 @@
+/* ===== dna/style.css — Estilos do separador Team DNA ===== */
+
+/* Toolbar */
+.dna-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    padding: 12px 0 8px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 8px;
+}
+
+.dna-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+    flex: 1;
+    min-width: 280px;
+}
+
+.dna-filters label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+    display: block;
+}
+
+.dna-filters select,
+.dna-filters input {
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    min-width: 140px;
+}
+
+.dna-filters input {
+    flex: 1;
+    min-width: 180px;
+}
+
+.dna-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.dna-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line);
+}
+
+.dna-legend span::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+}
+
+/* Canvas wrap */
+.dna-canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--line);
+}
+
+.dna-canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Tooltip */
+.dna-tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1000;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    max-width: 220px;
+}
+
+.dna-tooltip strong {
+    display: block;
+    margin-bottom: 2px;
+}
+
+/* Panel lateral */
+.dna-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 380px;
+    max-width: 100vw;
+    background: var(--card);
+    border-left: 1px solid var(--line);
+    box-shadow: -4px 0 24px rgba(0,0,0,0.1);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+.dna-panel-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    z-index: 1;
+}
+
+.dna-panel-close {
+    flex: 0 0 auto;
+    background: none;
+    border: none;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 8px;
+}
+
+.dna-panel-close:hover {
+    background: var(--line);
+    color: var(--ink);
+}
+
+.dna-panel-header h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    font-family: var(--serif);
+    flex: 1;
+}
+
+.dna-panel-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.dna-panel-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 16px;
+    flex: 1;
+    overflow: auto;
+}
+
+.dna-panel-left,
+.dna-panel-right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dna-panel-left h3,
+.dna-panel-right h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+#dnaRadar {
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+.dna-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dna-badges .badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--line);
+    color: var(--ink);
+    border: 1px solid var(--line);
+}
+
+.dna-similar-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dna-similar-list li {
+    display: grid;
+    grid-template-columns: 24px 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.dna-similar-list li:hover {
+    transform: translateX(4px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.sim-rank {
+    font-weight: 800;
+    color: var(--accent);
+    text-align: center;
+    width: 20px;
+}
+
+.sim-name {
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sim-league {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.sim-score {
+    font-family: var(--serif);
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--good);
+}
+
+/* Mobile adjustments */
+@media (max-width: 760px) {
+    .dna-panel {
+        width: 100vw;
+        right: -100vw;
+        transition: right 0.3s ease;
+    }
+    .dna-panel.open {
+        right: 0;
+    }
+    .dna-panel-body {
+        grid-template-columns: 1fr;
+    }
+    .dna-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .dna-filters {
+        width: 100%;
+    }
+    .dna-legend {
+        margin-left: 0;
+        justify-content: center;
+    }
+    .dna-filters input {
+        width: 100%;
+    }
+}
+
+/* Loading skeleton */
+.dna-skeleton {
+    padding: 40px;
+    text-align: center;
+}
+
+.dna-skeleton .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Error state */
+.dna-error {
+    padding: 24px;
+    text-align: center;
+}
+
+.dna-error .btn {
+    margin-top: 12px;
+}
+
+/* Prefers reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .dna-panel {
+        animation: none;
+    }
+    .dna-similar-list li {
+        transition: none;
+    }
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+    .dna-tooltip {
+        box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+    .dna-similar-list li {
+        background: var(--card);
+    }
+    .dna-similar-list li:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+}

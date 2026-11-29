@@ -213,6 +213,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .lead .n.ok{color:var(--good)}.lead .n.no{color:var(--bad)}
 @media (prefers-reduced-motion:no-preference){.rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}.rv.in{opacity:1;transform:none}}
 </style>
+<link rel="stylesheet" href="dna/style.css">
 <script src="config.js"></script>
 </head>
 <body>
@@ -232,6 +233,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="banca">Banca</button>
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
   <button role="tab" aria-selected="false" data-t="jogos">Jogos</button>
+  <button role="tab" aria-selected="false" data-t="dna">Team DNA</button>
   <button role="tab" aria-selected="false" data-t="como">Como funciona</button>
 </nav>
 
@@ -242,6 +244,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="banca"></section>
 <section id="epoca"></section>
 <section id="jogos"></section>
+<section id="dna"></section>
 <section id="como"></section>
 <dialog id="dlg"></dialog>
 
@@ -973,11 +976,27 @@ function draw(){
   if(b) b.onchange=()=>{renderEpoca.st.met=b.value;draw()};
   if(c) c.onchange=()=>{renderJogos.st.liga=c.value;draw()};
 }
+// Lazy load DNA tab
+let dnaLoaded=false;
+async function loadDNA(){
+  if(dnaLoaded) return;
+  dnaLoaded=true;
+  const el=document.getElementById("dna");
+  if(!el) return;
+  el.innerHTML='<div class="card" style="text-align:center;padding:40px"><div style="font-size:24px">🧬</div><div class="muted" style="margin-top:8px">A carregar Team DNA…</div></div>';
+  try{
+    const mod=await import("./dna/galaxy.js");
+    if(mod.init) await mod.init();
+  }catch(e){
+    el.innerHTML='<div class="card"><div class="muted" style="color:var(--bad)">Erro a carregar Team DNA: '+esc(e.message||e)+'</div><button class="btn sec" onclick="loadDNA()">Tentar novamente</button></div>';
+  }
+}
 document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b===btn));
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===btn.dataset.t));
   try{history.replaceState(null,"","#"+btn.dataset.t)}catch(e){}
   window.scrollTo(0,0);
+  if(btn.dataset.t==="dna") loadDNA();
 });
 (async()=>{
   const [P,K,S,E,X,G]=await Promise.all([load("previsoes.csv"),load("sugestoes.csv"),load("simulacao.csv"),load("equipas.csv"),load("outras_ligas.csv"),load("duelo_grupo.csv")]);

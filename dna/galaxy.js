@@ -1,0 +1,729 @@
+/**
+ * dna/galaxy.js — Team DNA Galaxy View (Three.js)
+ * Esfera 3D interativa onde cada equipa é uma partícula posicionada por similaridade tática (UMAP 3D).
+ * Carregamento lazy via dynamic import quando o separador "Team DNA" é aberto.
+ */
+
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js";
+import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/controls/OrbitControls.js";
+
+let scene, camera, renderer, controls, particles, particleData;
+let tooltip, raycaster, mouse;
+let isMobile = /Mobi|Android/i.test(navigator.userAgent);
+let prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let dnaData = null;
+let selectedTeam = null;
+let animationId = null;
+
+// Cores por liga (acessíveis, colorblind-safe)
+const LEAGUE_COLORS = {
+    "Premier League": 0x3772FF,
+    "Championship": 0xE6B800,
+    "La Liga": 0xEE252A,
+    "La Liga 2": 0xF5A623,
+    "Serie A": 0x0098DB,
+    "Serie B": 0x6FCF97,
+    "Bundesliga": 0xD0091B,
+    "Bundesliga 2": 0x0066CC,
+    "Ligue 1": 0x0033A0,
+    "Ligue 2": 0x86C8FA,
+    "Liga Portugal": 0x006847,
+    "Eredivisie": 0xFF6C00,
+    "Liga Bélgica": 0xFDDA24,
+    "Liga Escócia": 0x0065BD,
+    "Liga Turquia": 0xE30613,
+};
+
+function leagueColor(league) {
+    return new THREE.Color(LEAGUE_COLORS[league] || 0x888888);
+}
+
+function leagueColorHex(league) {
+    return LEAGUE_COLORS[league] || 0x888888;
+}
+
+// ===== INIT =====
+export async function init() {
+    const container = document.getElementById("dna");
+    if (!container) return;
+
+    // Verifica WebGL
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    if (!gl) {
+        container.innerHTML = `
+            <div class="card">
+                <h2>🧬 Team DNA</h2>
+                <p class="muted">O seu browser não suporta WebGL — necessário para a visualização 3D.</p>
+                <p class="muted">Tente num browser moderno (Chrome, Firefox, Safari, Edge).</p>
+            </div>
+        `;
+        return;
+    }
+
+    // UI inicial
+    container.innerHTML = `
+        <div class="dna-toolbar">
+            <div class="dna-filters">
+                <label for="dnaLiga">Liga</label>
+                <select id="dnaLiga"><option value="">Todas</option></select>
+                <label for="dnaEpoca">Época</label>
+                <select id="dnaEpoca"><option value="">Todas</option></select>
+                <label for="dnaHomeAway">Casa/Fora</label>
+                <select id="dnaHomeAway">
+                    <option value="overall">Geral</option>
+                    <option value="home">Casa</option>
+                    <option value="away">Fora</option>
+                </select>
+                <label for="dnaSearch">Procurar equipa</label>
+                <input type="text" id="dnaSearch" placeholder="Ex: Benfica, Bayern, Arsenal…" autocomplete="off">
+            </div>
+            <div class="dna-legend" id="dnaLegend"></div>
+        </div>
+        <div class="dna-canvas-wrap" id="dnaCanvasWrap"></div>
+        <div class="dna-panel" id="dnaPanel" style="display:none"></div>
+    `;
+
+    // Carrega dados
+    container.querySelector("#dnaCanvasWrap").innerHTML =
+        '<div style="text-align:center;padding:40px"><div style="font-size:28px">🧬</div><div class="muted" style="margin-top:8px">A carregar dados táticos…</div></div>';
+
+    try {
+        await loadDNAData();
+        setupScene(container);
+        populateFilters();
+        bindFilters();
+        bindSearch();
+        animate();
+    } catch (e) {
+        console.error("DNA init error:", e);
+        container.innerHTML = `
+            <div class="card">
+                <h2>🧬 Team DNA</h2>
+                <p class="muted" style="color:var(--bad)">Erro: ${e.message}</p>
+                <button class="btn sec" onclick="location.reload()">Recarregar</button>
+            </div>
+        `;
+    }
+}
+
+async function loadDNAData() {
+    const base = /github\.io$/.test(location.hostname)
+        ? `https://raw.githubusercontent.com/mantovunas/analista-desporto/main/historico/`
+        : "historico/";
+    const resp = await fetch(base + "team_dna.json?t=" + Date.now());
+    if (!resp.ok) throw new Error("Não foi possível carregar team_dna.json");
+    const json = await resp.json();
+    dnaData = json;
+    console.log(`[DNA] Carregado: ${json.teams.length} equipas, ${json.feature_names.length} features`);
+}
+
+function setupScene(container) {
+    const wrap = container.querySelector("#dnaCanvasWrap");
+    wrap.innerHTML = "";
+    const width = wrap.clientWidth;
+    const height = Math.max(500, window.innerHeight * 0.65);
+
+    // Renderer
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    wrap.appendChild(renderer.domElement);
+
+    // Scene
+    scene = new THREE.Scene();
+
+    // Camera
+    camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+    camera.position.set(0, 0, 3.5);
+
+    // Controls
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enablePan = true;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 8;
+    controls.autoRotate = !prefersReducedMotion;
+    controls.autoRotateSpeed = 0.3;
+
+    // Lights
+    const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambient);
+    const dir1 = new THREE.DirectionalLight(0xffffff, 0.5);
+    dir1.position.set(2, 3, 4);
+    scene.add(dir1);
+    const dir2 = new THREE.DirectionalLight(0xffffff, 0.3);
+    dir2.position.set(-2, -1, -3);
+    scene.add(dir2);
+
+    // Particles (InstancedMesh)
+    createParticles();
+
+    // Raycaster for hover/click
+    raycaster = new THREE.Raycaster();
+    mouse = new THREE.Vector2();
+
+    // Tooltip
+    tooltip = document.createElement("div");
+    tooltip.className = "dna-tooltip";
+    document.body.appendChild(tooltip);
+
+    // Events
+    renderer.domElement.addEventListener("mousemove", onMouseMove);
+    renderer.domElement.addEventListener("click", onClick);
+    renderer.domElement.addEventListener("touchstart", onTouchStart, { passive: true });
+    renderer.domElement.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("resize", onResize);
+
+    // Legend
+    buildLegend();
+}
+
+function createParticles() {
+    if (!dnaData) return;
+
+    const teams = dnaData.teams;
+    const count = teams.length;
+
+    // Geometria base (quad para billboard)
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const mat = new THREE.MeshBasicMaterial({
+        transparent: true,
+        depthWrite: false,
+        sizeAttenuation: true,
+    });
+
+    particles = new THREE.InstancedMesh(geo, mat, count);
+    particles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    particles.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+
+    particleData = teams.map((t, i) => {
+        const c = leagueColor(t.league);
+        // Posição inicial (esfera) — será atualizada com coords 3D se existirem
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const r = 1.2 + Math.random() * 0.3;
+        const x = r * Math.sin(phi) * Math.cos(theta);
+        const y = r * Math.sin(phi) * Math.sin(theta);
+        const z = r * Math.cos(phi);
+
+        dummy.position.set(x, y, z);
+        dummy.scale.setScalar(0.015 + (t.meta?.avg_xg || 1) * 0.008); // tamanho ~ xG
+        dummy.updateMatrix();
+        particles.setMatrixAt(i, dummy.matrix);
+        particles.setColorAt(i, c);
+
+        return {
+            name: t.name,
+            league: t.league,
+            season: t.season,
+            home_away: t.home_away,
+            meta: t.meta,
+            coords3d: t.coords3d, // pode ser null se UMAP não rodou
+            index: i,
+        };
+    });
+
+    scene.add(particles);
+
+    // Se temos coords 3D do UMAP, anima para lá
+    if (particleData.some(p => p.coords3d)) {
+        animateToUmap();
+    }
+}
+
+function animateToUmap() {
+    const duration = 1500;
+    const start = performance.now();
+    const dummy = new THREE.Object3D();
+
+    function animateFrame(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
+
+        particleData.forEach((p, i) => {
+            if (p.coords3d) {
+                const targetX = p.coords3d[0] * 1.5;
+                const targetY = p.coords3d[1] * 1.5;
+                const targetZ = p.coords3d[2] * 1.5;
+
+                // Interpola da posição atual para target
+                const curr = new THREE.Vector3();
+                const mat = new THREE.Matrix4();
+                particles.getMatrixAt(i, mat);
+                curr.setFromMatrixPosition(mat);
+
+                const nx = curr.x + (targetX - curr.x) * eased;
+                const ny = curr.y + (targetY - curr.y) * eased;
+                const nz = curr.z + (targetZ - curr.z) * eased;
+
+                dummy.position.set(nx, ny, nz);
+                dummy.updateMatrix();
+                particles.setMatrixAt(i, dummy.matrix);
+            }
+        });
+        particles.instanceMatrix.needsUpdate = true;
+
+        if (t < 1) {
+            requestAnimationFrame(animateFrame);
+        }
+    }
+    requestAnimationFrame(animateFrame);
+}
+
+function populateFilters() {
+    if (!dnaData) return;
+    const teams = dnaData.teams;
+
+    const ligas = [...new Set(teams.map(t => t.league))].sort();
+    const epocas = [...new Set(teams.map(t => t.season))].sort((a, b) => b.localeCompare(a));
+
+    const ligaSel = document.getElementById("dnaLiga");
+    const epocaSel = document.getElementById("dnaEpoca");
+
+    ligas.forEach(l => ligaSel.add(new Option(l, l)));
+    epocas.forEach(e => epocaSel.add(new Option(e, e)));
+}
+
+function bindFilters() {
+    const ligaSel = document.getElementById("dnaLiga");
+    const epocaSel = document.getElementById("dnaEpoca");
+    const haSel = document.getElementById("dnaHomeAway");
+
+    [ligaSel, epocaSel, haSel].forEach(sel => {
+        sel.addEventListener("change", filterParticles);
+    });
+}
+
+function bindSearch() {
+    const input = document.getElementById("dnaSearch");
+    let debounce;
+    input.addEventListener("input", () => {
+        clearTimeout(debounce);
+        debounce = setTimeout(() => {
+            filterParticles();
+            highlightSearch(input.value.trim().toLowerCase());
+        }, 150);
+    });
+}
+
+function filterParticles() {
+    if (!particles || !particleData) return;
+
+    const liga = document.getElementById("dnaLiga").value;
+    const epoca = document.getElementById("dnaEpoca").value;
+    const ha = document.getElementById("dnaHomeAway").value;
+
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+
+    particleData.forEach((p, i) => {
+        let show = true;
+        if (liga && p.league !== liga) show = false;
+        if (epoca && p.season !== epoca) show = false;
+        if (ha && p.home_away !== ha) show = false;
+
+        if (show) {
+            // Posiciona normalmente
+            if (p.coords3d) {
+                dummy.position.set(p.coords3d[0] * 1.5, p.coords3d[1] * 1.5, p.coords3d[2] * 1.5);
+            }
+            dummy.scale.setScalar(0.015 + (p.meta?.avg_xg || 1) * 0.008);
+            dummy.updateMatrix();
+            particles.setMatrixAt(i, dummy.matrix);
+            particles.setColorAt(i, color.set(leagueColorHex(p.league)));
+        } else {
+            // Esconde (move para longe)
+            dummy.position.set(999, 999, 999);
+            dummy.updateMatrix();
+            particles.setMatrixAt(i, dummy.matrix);
+        }
+    });
+    particles.instanceMatrix.needsUpdate = true;
+    particles.instanceColor.needsUpdate = true;
+}
+
+function highlightSearch(query) {
+    if (!particles || !particleData) return;
+
+    const color = new THREE.Color();
+    particleData.forEach((p, i) => {
+        const matches = query && p.name.toLowerCase().includes(query);
+        if (matches) {
+            color.setHex(0xFFD700); // dourado
+        } else {
+            color.set(leagueColorHex(p.league));
+        }
+        particles.setColorAt(i, color);
+    });
+    particles.instanceColor.needsUpdate = true;
+}
+
+function buildLegend() {
+    if (!dnaData) return;
+    const teams = dnaData.teams;
+    const ligas = [...new Set(teams.map(t => t.league))].sort();
+    const legend = document.getElementById("dnaLegend");
+    legend.innerHTML = ligas.map(l =>
+        `<span style="--c:#${leagueColorHex(l).toString(16).padStart(6,'0')}">${l}</span>`
+    ).join("");
+}
+
+// ===== INTERACTION =====
+function onMouseMove(event) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    updateTooltip(event.clientX, event.clientY);
+}
+
+function onTouchStart(event) {
+    if (event.touches.length === 1) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((event.touches[0].clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.touches[0].clientY - rect.top) / rect.height) * 2 + 1;
+        updateTooltip(event.touches[0].clientX, event.touches[0].clientY);
+    }
+}
+
+function onTouchMove(event) {
+    if (event.touches.length === 1) {
+        event.preventDefault(); // permite orbit controls
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((event.touches[0].clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.touches[0].clientY - rect.top) / rect.height) * 2 + 1;
+        updateTooltip(event.touches[0].clientX, event.touches[0].clientY);
+    }
+}
+
+function onClick(event) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    pickParticle();
+}
+
+function pickParticle() {
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObject(particles);
+    if (intersects.length > 0) {
+        const idx = intersects[0].instanceId;
+        showTeamPanel(idx);
+    }
+}
+
+function updateTooltip(clientX, clientY) {
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObject(particles);
+    if (intersects.length > 0) {
+        const idx = intersects[0].instanceId;
+        const p = particleData[idx];
+        tooltip.innerHTML = `
+            <strong>${p.name}</strong><br>
+            <span style="color:#${leagueColorHex(p.league).toString(16).padStart(6,'0')}">${p.league}</span>
+            ${p.season !== "current" ? ` · ${p.season}` : ""}
+            ${p.home_away !== "overall" ? ` · ${p.home_away}` : ""}
+            <br><small>${p.meta?.games || "?"} jogos · xG ${p.meta?.avg_xg?.toFixed(2) || "?"}</small>
+        `;
+        tooltip.style.left = (clientX + 16) + "px";
+        tooltip.style.top = (clientY - 16) + "px";
+        tooltip.style.opacity = "1";
+    } else {
+        tooltip.style.opacity = "0";
+    }
+}
+
+// ===== TEAM PANEL =====
+function showTeamPanel(idx) {
+    const p = particleData[idx];
+    selectedTeam = p;
+    const panel = document.getElementById("dnaPanel");
+
+    // Busca similares (via WASM se disponível, senão JS)
+    findSimilar(p.name).then(similar => {
+        panel.innerHTML = buildPanelHTML(p, similar);
+        panel.style.display = "block";
+
+        // Fecha ao clicar fora
+        document.addEventListener("click", closePanelOutside, { once: true });
+
+        // Botão fechar
+        panel.querySelector(".dna-panel-close")?.addEventListener("click", () => {
+            panel.style.display = "none";
+            selectedTeam = null;
+        });
+    });
+}
+
+function closePanelOutside(e) {
+    const panel = document.getElementById("dnaPanel");
+    if (panel.style.display !== "none" && !panel.contains(e.target)) {
+        panel.style.display = "none";
+        selectedTeam = null;
+    }
+}
+
+async function findSimilar(teamName) {
+    // Tenta WASM primeiro
+    if (window.dnaWasm && window.dnaWasm.knn_similarity) {
+        try {
+            const input = { teams: dnaData.teams, query_name: teamName, k: 10 };
+            const result = await window.dnaWasm.knn_similarity(input);
+            return result.similar;
+        } catch (e) {
+            console.warn("WASM knn falhou, usando JS:", e);
+        }
+    }
+    // Fallback JS
+    return findSimilarJS(teamName);
+}
+
+function findSimilarJS(teamName) {
+    const teams = dnaData.teams;
+    const query = teams.find(t => t.name === teamName);
+    if (!query) return [];
+
+    const results = teams
+        .filter(t => t.name !== teamName)
+        .map(t => ({
+            name: t.name,
+            league: t.league,
+            similarity: cosineSimilarity(query.features, t.features),
+        }))
+        .sort((a, b) => b.similarity - a.similarity)
+        .slice(0, 10);
+    return results;
+}
+
+function cosineSimilarity(a, b) {
+    if (a.length !== b.length) return 0;
+    let dot = 0, na = 0, nb = 0;
+    for (let i = 0; i < a.length; i++) {
+        dot += a[i] * b[i];
+        na += a[i] * a[i];
+        nb += b[i] * b[i];
+    }
+    return na && nb ? dot / Math.sqrt(na * nb) : 0;
+}
+
+function buildPanelHTML(p, similar) {
+    const top5 = similar.slice(0, 5);
+    const badges = styleBadges(p);
+
+    return `
+        <div class="dna-panel-header">
+            <button class="dna-panel-close" aria-label="Fechar">✕</button>
+            <h2>${p.name}</h2>
+            <div class="dna-panel-meta">
+                <span style="color:#${leagueColorHex(p.league).toString(16).padStart(6,'0')}">${p.league}</span>
+                ${p.season !== "current" ? ` · ${p.season}` : ""}
+                ${p.home_away !== "overall" ? ` · ${p.home_away === "home" ? "🏠 Casa" : "✈️ Fora"}` : ""}
+            </div>
+        </div>
+        <div class="dna-panel-body">
+            <div class="dna-panel-left">
+                <h3>Perfil Tático</h3>
+                <canvas id="dnaRadar" width="300" height="300"></canvas>
+                <div class="dna-badges">${badges.map(b => `<span class="badge">${b}</span>`).join("")}</div>
+            </div>
+            <div class="dna-panel-right">
+                <h3>Gémeos Táticos (outras ligas)</h3>
+                <ul class="dna-similar-list">
+                    ${top5.map((s, i) => `
+                        <li>
+                            <span class="sim-rank">${i + 1}</span>
+                            <span class="sim-name">${s.name}</span>
+                            <span class="sim-league" style="color:#${leagueColorHex(s.league).toString(16).padStart(6,'0')}">${s.league}</span>
+                            <span class="sim-score">${(s.similarity * 100).toFixed(0)}%</span>
+                        </li>
+                    `).join("")}
+                </ul>
+                <p class="muted" style="font-size:12px;margin-top:8px">
+                    Baseado em ${dnaData.feature_names.length} features táticas normalizadas por liga.
+                    Similaridade = cosseno entre vetores de features (1.0 = idêntico).
+                </p>
+            </div>
+        </div>
+    `;
+
+    // Desenha radar chart
+    setTimeout(() => drawRadarChart(p), 0);
+}
+
+function styleBadges(p) {
+    // Heurísticas simples baseadas nas features (índices conhecidos do FEATURE_NAMES)
+    const f = p.meta ? {} : {}; // não temos features brutas aqui facilmente
+    // Para já, badges genéricos baseados na liga/força
+    const badges = [];
+    const xg = p.meta?.avg_xg || 0;
+    if (xg > 1.8) badges.push("⚔️ Ataque forte");
+    if (xg < 1.0) badges.push("🛡️ Baixo xG");
+    badges.push("📊 Perfil tático único");
+    return badges;
+}
+
+function drawRadarChart(p) {
+    const canvas = document.getElementById("dnaRadar");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.38;
+
+    // Features para radar (subconjunto legível)
+    const radarFeatures = [
+        { idx: 0, label: "Posse", max: 3 },      // possession_pct (normalizado ~ -2 a +2)
+        { idx: 2, label: "Prog. Passes", max: 3 },
+        { idx: 4, label: "Pressing (PPDA)", max: 3, invert: true },
+        { idx: 7, label: "Entradas 1/3", max: 3 },
+        { idx: 10, label: "xG/Shot", max: 3 },
+        { idx: 13, label: "Contra-ataques", max: 3 },
+        { idx: 15, label: "Bola Parada", max: 3 },
+        { idx: 17, label: "Intercepções", max: 3 },
+        { idx: 21, label: "Disciplina", max: 3, invert: true },
+    ];
+
+    // Encontra features desta equipa
+    const team = dnaData.teams.find(t => t.name === p.name && t.league === p.league && t.season === p.season && t.home_away === p.home_away);
+    if (!team) return;
+    const feats = team.features;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Grid
+    for (let level = 1; level <= 3; level++) {
+        ctx.beginPath();
+        for (let i = 0; i < radarFeatures.length; i++) {
+            const angle = (i / radarFeatures.length) * Math.PI * 2 - Math.PI / 2;
+            const rr = (level / 3) * r;
+            const x = Math.cos(angle) * rr;
+            const y = Math.sin(angle) * rr;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = "var(--line)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    // Eixos
+    radarFeatures.forEach((rf, i) => {
+        const angle = (i / radarFeatures.length) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        ctx.strokeStyle = "var(--line)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Label
+        const lx = Math.cos(angle) * (r + 20);
+        const ly = Math.sin(angle) * (r + 20);
+        ctx.fillStyle = "var(--ink)";
+        ctx.font = "11px var(--sans)";
+        ctx.textAlign = lx > 0 ? "left" : "right";
+        ctx.textBaseline = ly > 0 ? "top" : "bottom";
+        ctx.fillText(rf.label, lx, ly);
+    });
+
+    // Dados da equipa
+    ctx.beginPath();
+    radarFeatures.forEach((rf, i) => {
+        let val = feats[rf.idx] || 0;
+        val = Math.max(-rf.max, Math.min(rf.max, val)) / rf.max; // -1 a 1
+        if (rf.invert) val = -val;
+        const rr = Math.max(0, val) * r; // só positivo para visual
+        const angle = (i / radarFeatures.length) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.cos(angle) * rr;
+        const y = Math.sin(angle) * rr;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = "rgba(228, 55, 44, 0.25)";
+    ctx.fill();
+    ctx.strokeStyle = "#e4372c";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Média da liga (placeholder: 0)
+    ctx.beginPath();
+    radarFeatures.forEach((rf, i) => {
+        const angle = (i / radarFeatures.length) * Math.PI * 2 - Math.PI / 2;
+        const x = 0, y = 0;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.strokeStyle = "var(--muted)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+}
+
+// ===== ANIMATION LOOP =====
+function animate() {
+    animationId = requestAnimationFrame(animate);
+    controls.update();
+
+    // Auto-rotate pause on hover
+    if (controls.autoRotate && !renderer.domElement.matches(":hover")) {
+        // auto-rotate handled by controls
+    }
+
+    renderer.render(scene, camera);
+}
+
+function onResize() {
+    const wrap = document.getElementById("dnaCanvasWrap");
+    if (!wrap || !renderer || !camera) return;
+    const width = wrap.clientWidth;
+    const height = Math.max(500, window.innerHeight * 0.65);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+}
+
+// ===== CLEANUP =====
+export function destroy() {
+    if (animationId) cancelAnimationFrame(animationId);
+    if (renderer) renderer.dispose();
+    if (particles) {
+        particles.geometry.dispose();
+        particles.material.dispose();
+    }
+    if (tooltip) tooltip.remove();
+    window.removeEventListener("resize", onResize);
+    const canvas = document.querySelector("#dnaCanvasWrap canvas");
+    if (canvas) {
+        canvas.removeEventListener("mousemove", onMouseMove);
+        canvas.removeEventListener("click", onClick);
+        canvas.removeEventListener("touchstart", onTouchStart);
+        canvas.removeEventListener("touchmove", onTouchMove);
+    }
+}
+
+// ===== WASM LOADER =====
+export async function loadWasm() {
+    if (window.dnaWasm) return window.dnaWasm;
+    try {
+        const mod = await import("./wasm/dna_wasm.js");
+        await mod.default();
+        window.dnaWasm = mod;
+        console.log("[DNA] WASM carregado");
+        return mod;
+    } catch (e) {
+        console.warn("[DNA] WASM não disponível, usando JS fallback:", e);
+        return null;
+    }
+}
+
+// Auto-load WASM when module loads
+loadWasm();
