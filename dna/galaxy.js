@@ -380,16 +380,26 @@ function filterParticles() {
 function zoomToParticle(index) {
     if (!particles || !particleData || index >= particleData.length) return;
 
-    // Obtém posição da partícula do BufferGeometry
-    const posAttr = particles.geometry.attributes.position;
-    const pos = new THREE.Vector3(
-        posAttr.getX(index),
-        posAttr.getY(index),
-        posAttr.getZ(index)
-    );
+    const p = particleData[index];
+
+    // Usa coords3d se existir, senão posição atual do buffer
+    let target;
+    if (p.coords3d) {
+        target = new THREE.Vector3(
+            p.coords3d[0] * 1.5,
+            p.coords3d[1] * 1.5,
+            p.coords3d[2] * 1.5
+        );
+    } else {
+        const posAttr = particles.geometry.attributes.position;
+        target = new THREE.Vector3(
+            posAttr.getX(index),
+            posAttr.getY(index),
+            posAttr.getZ(index)
+        );
+    }
 
     // Anima camera para a partícula
-    const target = pos.clone();
     const distance = 2.5;
     const startPos = camera.position.clone();
     const startTarget = controls.target.clone();
