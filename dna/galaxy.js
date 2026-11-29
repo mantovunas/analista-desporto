@@ -249,9 +249,9 @@ function createParticles() {
         colors[i * 3 + 1] = c.g;
         colors[i * 3 + 2] = c.b;
 
-        // Tamanho baseado no xG médio
-        const size = 0.015 + (t.meta?.avg_xg || 1) * 0.008;
-        sizes[i] = size * 100; // PointsMaterial size is in pixels (scaled by sizeAttenuation)
+        // Tamanho baseado no xG médio (para baseSize attribute)
+        const baseSize = 0.015 + (t.meta?.avg_xg || 1) * 0.008;
+        sizes[i] = 1.0; // size attribute = 1.0 (visible), baseSize controls actual size
 
         return {
             name: t.name,
@@ -268,20 +268,64 @@ function createParticles() {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    // Atributo extra: baseSize para o shader escalar
+    const baseSizes = new Float32Array(count);
+    particleData.forEach((p, i) => { baseSizes[i] = p.baseSize; });
+    geo.setAttribute('baseSize', new THREE.BufferAttribute(baseSizes, 1));
     console.log("[DNA] Geometry attributes set");
 
-    const mat = new THREE.PointsMaterial({
-        size: 1,
-        vertexColors: true,
+    // Shader personalizado: partículas redondas com glow/halo
+    const particleVertexShader = `
+        attribute float size;
+        attribute float baseSize;
+        attribute vec3 color;
+        varying vec3 vColor;
+        varying float vSize;
+        void main() {
+            vColor = color;
+            vSize = baseSize;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = size * (300.0 / -mvPosition.z); // sizeAttenuation manual
+            gl_Position = projectionMatrix * mvPosition;
+        }
+    `;
+
+    const particleFragmentShader = `
+        varying vec3 vColor;
+        varying float vSize;
+        void main() {
+            // Coordenadas normalizadas do ponto (-1 a 1)
+            vec2 uv = gl_PointCoord - 0.5;
+            float dist = length(uv) * 2.0; // 0 no centro, 1 na borda
+
+            // Círculo suave com glow
+            float circle = 1.0 - smoothstep(0.35, 0.5, dist);
+            float glow = 1.0 - smoothstep(0.15, 0.5, dist);
+
+            // Cor base + glow
+            vec3 color = vColor * circle;
+            color += vColor * glow * 0.6; // halo colorido
+
+            // Alpha combinado
+            float alpha = max(circle, glow * 0.4);
+
+            gl_FragColor = vec4(color, alpha);
+        }
+    `;
+
+    const mat = new THREE.ShaderMaterial({
+        uniforms: {},
+        vertexShader: particleVertexShader,
+        fragmentShader: particleFragmentShader,
         transparent: true,
         depthWrite: false,
-        sizeAttenuation: true,
-        alphaTest: 0.01,
+        vertexColors: true,
+        blending: THREE.AdditiveBlending, // brilho aditivo para glow
     });
 
     particles = new THREE.Points(geo, mat);
     scene.add(particles);
-    console.log("[DNA] Points added to scene");
+    console.log("[DNA] Points added to scene (custom shader)");
 
     // Se temos coords 3D do UMAP, anima para lá
     if (particleData.some(p => p.coords3d)) {
@@ -388,6 +432,7 @@ function filterParticles() {
     const posAttr = particles.geometry.attributes.position;
     const colorAttr = particles.geometry.attributes.color;
     const sizeAttr = particles.geometry.attributes.size;
+    const baseSizeAttr = particles.geometry.attributes.baseSize;
     const color = new THREE.Color();
 
     particleData.forEach((p, i) => {
@@ -401,18 +446,22 @@ function filterParticles() {
             if (p.coords3d) {
                 posAttr.setXYZ(i, p.coords3d[0] * 1.5, p.coords3d[1] * 1.5, p.coords3d[2] * 1.5);
             }
-            sizeAttr.setX(i, p.baseSize * 100);
+            // baseSize controla o tamanho real no shader
+            baseSizeAttr.setX(i, p.baseSize);
+            // size = 1 (visível) ou 0 (escondido) - multiplicador no vertex shader
+            sizeAttr.setX(i, 1.0);
             color.setHex(leagueColorHex(p.league));
             colorAttr.setXYZ(i, color.r, color.g, color.b);
         } else {
-            // Esconde (move para longe)
+            // Esconde (move para longe + size 0)
             posAttr.setXYZ(i, 999, 999, 999);
-            sizeAttr.setX(i, 0);
+            sizeAttr.setX(i, 0.0);
         }
     });
     posAttr.needsUpdate = true;
     colorAttr.needsUpdate = true;
     sizeAttr.needsUpdate = true;
+    baseSizeAttr.needsUpdate = true;
 }
 
 function zoomToParticle(index) {
