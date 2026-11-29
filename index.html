@@ -213,7 +213,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .lead .n.ok{color:var(--good)}.lead .n.no{color:var(--bad)}
 @media (prefers-reduced-motion:no-preference){.rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}.rv.in{opacity:1;transform:none}}
 </style>
-<script src="painel/config.js"></script>
+<script src="config.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -527,7 +527,7 @@ async function enablePush(){
 }
 async function initPush(){
   try{
-    if("serviceWorker" in navigator) navigator.serviceWorker.register("painel/sw.js").catch(()=>{});
+    if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
     if(!PURL()||!pushOk()||Notification.permission!=="granted") return;
     const reg=await navigator.serviceWorker.ready;PUSH_SUB=await reg.pushManager.getSubscription();
     if(PUSH_SUB){await syncStars();rerenderNotif()}
