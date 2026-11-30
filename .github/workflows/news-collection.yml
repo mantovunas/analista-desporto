@@ -42,5 +42,3 @@ jobs:
             # Não falha o workflow - n8n pode estar offline (PC desligado)
             exit 0
           fi
-        env:
-          N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
