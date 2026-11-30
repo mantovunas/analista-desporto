@@ -298,6 +298,44 @@ const pct=x=>Math.round(x*100)+"%";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ALIAS={"sporting lisbon":"Sporting","sporting cp":"Sporting","sporting clube de portugal":"Sporting","sl benfica":"Benfica","sporting braga":"Braga","sc braga":"Braga","vitoria guimaraes":"Vitória SC","vitória sc":"Vitória SC","bayern munich":"Bayern de Munique","inter milan":"Inter","ac milan":"Milan","atletico madrid":"Atlético de Madrid","atlético madrid":"Atlético de Madrid","paris saint germain":"PSG","paris saint-germain":"PSG","manchester united":"Man. United","manchester city":"Man. City"};
 const short=t=>{const c=t.replace(/^1\.\s*/,"").replace(/\b(FC|CF|AFC|SAD|AC|SC|CD|AS|RC|RCD|OGC|SS|SSC|US|TSG|VfB|VfL|SV|RB)\b\.?/g," ").replace(/\s+/g," ").trim()||t;return ALIAS[t.toLowerCase().trim()]||ALIAS[c.toLowerCase()]||c};
+
+/* ---------- Ícones dos clubes (PNG em /icons/clubs/) ---------- */
+const ICON_CACHE = {};
+const ICON_BASE = "icons/clubs/";
+
+function iconFileName(teamName) {
+  // Normaliza para nome de ficheiro: remove acentos, chars inválidos, apara espaços
+  return teamName.trim()
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[/\\:*?"<>|]/g, "")
+    .replace(/\s+/g, " ") + ".png";
+}
+
+function clubIconUrl(teamName) {
+  const key = teamName.trim();
+  if (ICON_CACHE[key] !== undefined) return ICON_CACHE[key];
+  const url = ICON_BASE + encodeURIComponent(iconFileName(key));
+  // Testa se existe (HEAD) — assíncrono, guarda no cache
+  fetch(url, { method: "HEAD", cache: "no-store" })
+    .then(r => { ICON_CACHE[key] = r.ok ? url : null; })
+    .catch(() => { ICON_CACHE[key] = null; });
+  return null; // primeira chamada devolve null; nas seguintes já tem cache
+}
+
+function clubIconImg(teamName, size = 20) {
+  const url = clubIconUrl(teamName);
+  if (!url) return "";
+  return `<img src="${url}" class="club-icon" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.15);background:var(--card);border:1px solid var(--line);vertical-align:middle">`;
+}
+
+// Pré-carrega ícones de uma lista de equipas (chama ao carregar a página)
+function preloadClubIcons(teams) {
+  const seen = new Set();
+  teams.forEach(t => {
+    const k = t.trim();
+    if (!seen.has(k)) { seen.add(k); clubIconUrl(k); }
+  });
+}
 const fmtDay=d=>new Intl.DateTimeFormat("pt-PT",{weekday:"long",day:"numeric",month:"long",timeZone:TZ}).format(d);
 const fmtHour=d=>new Intl.DateTimeFormat("pt-PT",{hour:"2-digit",minute:"2-digit",timeZone:TZ}).format(d);
 const dayKey=d=>new Intl.DateTimeFormat("sv-SE",{timeZone:TZ}).format(d);
@@ -352,9 +390,12 @@ function gameCard(r){
   const m=tri(r,"mH","mD","mA"), p=tri(r,"pH","pD","pA");
   const conf={alta:"🟢 confiança alta",média:"🟡 confiança média",baixa:"🔴 confiança baixa"}[r.confianca]||"";
   const bx=num(r.baixas_casa),by=num(r.baixas_fora);
+  // Ícones dos clubes (20px)
+  const iconHome = clubIconImg(r.casa, 20);
+  const iconAway = clubIconImg(r.fora, 20);
   return `<div class="card game">
     <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
-    <div class="teams">${esc(short(r.casa))} <span class="muted">vs</span> ${esc(short(r.fora))}</div>
+    <div class="teams">${iconHome}${esc(short(r.casa))} <span class="muted">vs</span> ${esc(short(r.fora))}${iconAway}</div>
     <div class="bar" role="img" aria-label="probabilidades casa, empate, fora"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>
     <div class="probs"><span>🏠 ${pct(f[0])}</span><span>🤝 ${pct(f[1])}</span><span>✈️ ${pct(f[2])}</span></div>
     <div class="chips">
@@ -373,10 +414,13 @@ const sameTeam=(a,b)=>{a=nrm(a);b=nrm(b);return a.length>2&&b.length>2&&(a===b||
 function heroCard(r,tag){
   const f=fin(r),k=new Date(r.inicio_utc),i=f.indexOf(Math.max(...f));
   const win=i===0?esc(short(r.casa))+" ganha":i===2?esc(short(r.fora))+" ganha":"Empate";
+  // Ícones maiores (36px) para o destaque
+  const iconHome = clubIconImg(r.casa, 36);
+  const iconAway = clubIconImg(r.fora, 36);
   return `<div class="cover"><span class="tag">${tag||"O jogo do dia"} · ${esc(r.liga)}</span>
     <div class="big"><span class="n">${Math.round(f[i]*100)}</span><span class="p">%</span></div>
     <div class="win">${win}</div>
-    <div class="vs">${esc(short(r.casa))} <i>contra</i> ${esc(short(r.fora))}</div>
+    <div class="vs">${iconHome}${esc(short(r.casa))} <i>contra</i> ${esc(short(r.fora))}${iconAway}</div>
     <div class="bar"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>
     <div class="lab"><span>Casa ${Math.round(f[0]*100)}</span><span style="color:var(--accent)">Empate ${Math.round(f[1]*100)}</span><span style="color:var(--muted)">Fora ${Math.round(f[2]*100)}</span></div>
     <div class="meta">${fmtDay(k)} às ${fmtHour(k)}${num(r.xg_casa)?` · golos esperados ${num(r.xg_casa).toFixed(1)}–${num(r.xg_fora).toFixed(1)}`:""}</div></div>`;
@@ -898,7 +942,9 @@ function extraFor(team){
 }
 function extraCard(r){
   const k=new Date(r.data);
-  return `<div class="card game"><div class="top"><span>🕗 ${fmtDay(k)} · ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div><div class="teams">${esc(short(r.casa))} <span class="muted">vs</span> ${esc(short(r.fora))}</div><div class="muted">Só resultados: nesta liga o bot não faz previsões.</div></div>`;
+  const iconHome = clubIconImg(r.casa, 20);
+  const iconAway = clubIconImg(r.fora, 20);
+  return `<div class="card game"><div class="top"><span>🕗 ${fmtDay(k)} · ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div><div class="teams">${iconHome}${esc(short(r.casa))} <span class="muted">vs</span> ${esc(short(r.fora))}${iconAway}</div><div class="muted">Só resultados: nesta liga o bot não faz previsões.</div></div>`;
 }
 function botVsTeam(team){
   const R=(DATA.P||[]).filter(r=>r.estado==="resolvida"&&fin(r)&&(sameTeam(r.casa,team)||sameTeam(r.fora,team)));
@@ -916,7 +962,11 @@ function teamPanel(team){
     h+=`<h2>Próximo jogo</h2>`+(X.next?extraCard(X.next):empty("Sem jogos agendados para já."));
     if(X.last.length){
       const form=X.last.map(r=>{const home=sameTeam(r.casa,team),a=+r.golos_casa,b=+r.golos_fora;return a===b?"🟨":((home?a>b:b>a)?"🟩":"🟥")}).join(" ");
-      h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda.</div>`+X.last.map(r=>`<div class="res"><div class="m"><b>${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}</b><div class="muted">${new Date(r.data).toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ})} · ${esc(r.liga)}</div></div></div>`).join("")+`</div>`;
+      h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda.</div>`+X.last.map(r=>{
+        const iconHome = clubIconImg(r.casa, 20);
+        const iconAway = clubIconImg(r.fora, 20);
+        return `<div class="res"><div class="m"><b>${iconHome}${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}${iconAway}</b><div class="muted">${new Date(r.data).toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ})} · ${esc(r.liga)}</div></div></div>`;
+      }).join("")+`</div>`;
     }
     return h;
   }
@@ -924,7 +974,11 @@ function teamPanel(team){
   const L=lastGames(team);
   if(L.length){
     const form=L.map(r=>{const home=sameTeam(r.casa,team),i=resIdx(r);const w=(home&&i===0)||(!home&&i===2);return i===1?"🟨":(w?"🟩":"🟥")}).join(" ");
-    h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda. Só jogos analisados pelo bot.</div>`+L.map(r=>`<div class="res"><div class="m"><b>${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}</b></div></div>`).join("")+`</div>`;
+    h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda. Só jogos analisados pelo bot.</div>`+L.map(r=>{
+      const iconHome = clubIconImg(r.casa, 20);
+      const iconAway = clubIconImg(r.fora, 20);
+      return `<div class="res"><div class="m"><b>${iconHome}${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}${iconAway}</b></div></div>`;
+    }).join("")+`</div>`;
   }
   h+=botVsTeam(team);
   const S=teamSim(team);
@@ -937,7 +991,8 @@ function teamColor(t){const k=short(t).toLowerCase();for(const n in TEAMCOL){if(
 function inkOn(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?"#141210":"#ffffff"}
 function teamBanner(team){
   const c=teamColor(team)||"#141210",ink=inkOn(c);
-  return `<div class="tbanner" style="background:${c};color:${ink}"><div class="tk">A tua equipa</div><div class="tn">${esc(short(team))}</div><button class="btn sec" id="pick" style="color:${ink};border-color:${ink}">Mudar</button></div>`;
+  const icon = clubIconImg(team, 36);
+  return `<div class="tbanner" style="background:${c};color:${ink}"><div class="tk">A tua equipa</div><div class="tn">${icon}${esc(short(team))}</div><button class="btn sec" id="pick" style="color:${ink};border-color:${ink}">Mudar</button></div>`;
 }
 function renderEquipa(){
   const team=getTeam();
@@ -1008,7 +1063,21 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
 });
 (async()=>{
   const [P,K,S,E,X,G]=await Promise.all([load("previsoes.csv"),load("sugestoes.csv"),load("simulacao.csv"),load("equipas.csv"),load("outras_ligas.csv"),load("duelo_grupo.csv")]);
-  DATA={P,K,S,E,X,G,L:await loadLive(),PL:await loadPlacar()};draw();
+  DATA={P,K,S,E,X,G,L:await loadLive(),PL:await loadPlacar()};
+
+  // Pré-carrega ícones de todas as equipas conhecidas
+  const allTeams = new Set();
+  [P,K,S,E,X].forEach(arr => {
+    if (!arr) return;
+    arr.forEach(r => {
+      if (r.casa) allTeams.add(r.casa);
+      if (r.fora) allTeams.add(r.fora);
+      if (r.equipa) allTeams.add(r.equipa);
+    });
+  });
+  preloadClubIcons(allTeams);
+
+  draw();
   setInterval(()=>{if(!document.hidden) refreshLive()},60000);
   setInterval(()=>{const el=document.getElementById("aovivo");if(!document.hidden&&el&&el.offsetParent!==null) refreshPlacar()},8000);
   updateTeamBtn();initPush();

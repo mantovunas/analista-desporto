@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificar Ícones dos Clubes</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#15191f}
+  h1{font-size:1.8rem;border-bottom:2px solid #6d4aff;padding-bottom:.5rem}
+  h2{font-size:1.3rem;margin-top:2rem;color:#6d4aff}
+  .stats{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0}
+  .stat{background:#f5f6f8;border:1px solid #e3e6ea;border-radius:12px;padding:1rem 1.5rem;min-width:140px}
+  .stat .v{font-size:2rem;font-weight:700;color:#6d4aff}
+  .stat .l{font-size:.85rem;color:#5d6672;text-transform:uppercase;letter-spacing:.05em}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:.5rem}
+  th,td{padding:.5rem .75rem;text-align:left;border-bottom:1px solid #e3e6ea}
+  th{background:#f5f6f8;color:#5d6672;font-weight:600;position:sticky;top:0}
+  tr:hover{background:#fafbfc}
+  .missing{color:#c9372c;font-weight:600}
+  .orphan{color:#d9a300}
+  .case{color:#2f6fd6}
+  .ok{color:#2e9e4f}
+  .filename{font-family:monospace;font-size:.85rem;background:#f0f0f0;padding:.1rem .3rem;border-radius:4px}
+  .section{margin-top:2rem}
+  .legend{display:flex;gap:1rem;font-size:.85rem;color:#5d6672;margin-bottom:1rem}
+  .legend span{display:flex;align-items:center;gap:.3rem}
+  .legend .dot{width:10px;height:10px;border-radius:3px}
+  input[type=file]{display:block;margin:1rem 0}
+  button{background:#6d4aff;color:#fff;border:0;padding:.75rem 1.5rem;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+  button:hover{background:#5a3de0}
+  .hidden{display:none}
+  .progress{height:6px;background:#e3e6ea;border-radius:3px;overflow:hidden;margin:.5rem 0}
+  .progress>div{height:100%;background:#6d4aff;transition:width .3s}
+</style>
+</head>
+<body>
+<h1>🔍 Verificar Ícones dos Clubes</h1>
+<p>Esta página lê os CSVs do histórico (via GitHub raw) e compara com os ficheiros PNG na pasta <code>icons/clubs/</code>.</p>
+
+<div class="legend">
+  <span><span class="dot" style="background:#2e9e4f"></span> Encontrado (OK)</span>
+  <span><span class="dot" style="background:#c9372c"></span> Em falta</span>
+  <span><span class="dot" style="background:#d9a300"></span> Órfão (ficheiro extra)</span>
+  <span><span class="dot" style="background:#2f6fd6"></span> Caso diferente</span>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="v" id="statTotal">—</div><div class="l">Equipas nos CSVs</div></div>
+  <div class="stat"><div class="v" id="statFiles">—</div><div class="l">Ficheiros PNG</div></div>
+  <div class="stat"><div class="v ok" id="statOk">—</div><div class="l">Encontrados</div></div>
+  <div class="stat"><div class="v missing" id="statMissing">—</div><div class="l">Em falta</div></div>
+  <div class="stat"><div class="v case" id="statCase">—</div><div class="l">Caso diferente</div></div>
+  <div class="stat"><div class="v orphan" id="statOrphan">—</div><div class="l">Órfãos</div></div>
+</div>
+
+<div class="progress" id="progressBar" class="hidden"><div id="progressFill" style="width:0%"></div></div>
+
+<h2>❌ Equipas sem ícone</h2>
+<table id="tblMissing"><thead><tr><th>Equipa</th><th>Liga</th><th>Nome de ficheiro esperado</th></tr></thead><tbody></tbody></table>
+
+<h2>⚠️ Caso diferente (maiúsculas/minúsculas)</h2>
+<table id="tblCase"><thead><tr><th>Equipa</th><th>Liga</th><th>Esperado</th><th>Actual</th></tr></thead><tbody></tbody></table>
+
+<h2>🗑️ Ficheiros órfãos</h2>
+<table id="tblOrphan"><thead><tr><th>Ficheiro</th><th>Possível equipa (sugestão)</th></tr></thead><tbody></tbody></table>
+
+<h2>📊 Resumo por liga</h2>
+<table id="tblByLeague"><thead><tr><th>Liga</th><th>Total</th><th>Com ícone</th><th>%</th></tr></thead><tbody></tbody></table>
+
+<script>
+// Normalização igual ao index.html
+function iconFileName(teamName) {
+  return teamName.trim()
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[/\\:*?"<>|]/g, "")
+    .replace(/\s+/g, " ") + ".png";
+}
+
+const REPO = "mantovunas/analista-desporto";
+const BASE = `https://raw.githubusercontent.com/${REPO}/main/historico/`;
+const ICONS_BASE = "icons/clubs/"; // relativa ao site (GitHub Pages)
+
+async function fetchCSV(name) {
+  try {
+    const r = await fetch(BASE + name + "?t=" + Date.now());
+    if (!r.ok) return [];
+    const text = await r.text();
+    return parseCSV(text);
+  } catch (e) {
+    console.warn("Falha a ler", name, e);
+    return [];
+  }
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',');
+  return lines.slice(1).map(line => {
+    const vals = line.split(',');
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (vals[i] || '').trim());
+    return obj;
+  });
+}
+
+// Lista ficheiros na pasta icons/clubs/ via GitHub API (precisa de estar no Pages)
+// Como alternativa, pedimos ao utilizador para seleccionar a pasta local
+async function listIconFilesLocal() {
+  return new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.webkitdirectory = true;
+    input.multiple = true;
+    input.accept = '.png';
+    input.onchange = e => {
+      const files = Array.from(e.target.files).filter(f => f.name.toLowerCase().endsWith('.png'));
+      resolve(files.map(f => ({ name: f.name, path: f.webkitRelativePath })));
+    };
+    input.click();
+  });
+}
+
+// Ou usa a lista do GitHub (se o site estiver no Pages)
+async function listIconFilesGitHub() {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/icons/clubs`);
+    if (!r.ok) return [];
+    const items = await r.json();
+    return items.filter(i => i.name.toLowerCase().endsWith('.png')).map(i => ({ name: i.name, path: i.path }));
+  } catch (e) {
+    return [];
+  }
+}
+
+async function runCheck() {
+  document.getElementById('progressBar').classList.remove('hidden');
+
+  // 1. Carrega CSVs
+  const [equipas, previsoes, sugestoes, outras, simulacao] = await Promise.all([
+    fetchCSV("equipas.csv"),
+    fetchCSV("previsoes.csv"),
+    fetchCSV("sugestoes.csv"),
+    fetchCSV("outras_ligas.csv"),
+    fetchCSV("simulacao.csv")
+  ]);
+  updateProgress(20);
+
+  // 2. Coleta nomes únicos
+  const teamMap = new Map(); // team -> {name, league}
+  const addTeam = (name, league) => {
+    if (!name) return;
+    const key = name.trim();
+    if (!teamMap.has(key)) teamMap.set(key, { name: key, league: league || '' });
+  };
+
+  equipas.forEach(r => addTeam(r.equipa, r.liga));
+  previsoes.forEach(r => { addTeam(r.casa); addTeam(r.fora); });
+  sugestoes.forEach(r => { addTeam(r.casa); addTeam(r.fora); });
+  outras.forEach(r => { addTeam(r.casa); addTeam(r.fora); });
+  simulacao.forEach(r => addTeam(r.equipa));
+
+  const allTeams = Array.from(teamMap.values()).sort((a,b) => a.name.localeCompare(b.name, 'pt'));
+  updateProgress(40);
+
+  // 3. Lista ficheiros PNG
+  let iconFiles = await listIconFilesGitHub();
+  if (iconFiles.length === 0) {
+    // Fallback: pede ao utilizador para seleccionar a pasta local
+    alert("Não consegui ler a pasta icons/clubs/ via GitHub API.\nVou pedir para selecionares a pasta local.");
+    iconFiles = await listIconFilesLocal();
+  }
+  updateProgress(60);
+
+  const iconMap = new Map();
+  iconFiles.forEach(f => iconMap.set(f.name.toLowerCase(), f.name));
+
+  // 4. Verifica cada equipa
+  const found = [], missing = [], caseMismatch = [];
+  allTeams.forEach(({name, league}) => {
+    const expected = iconFileName(name);
+    const expectedLower = expected.toLowerCase();
+    const actual = iconMap.get(expectedLower);
+    if (actual) {
+      if (actual !== expected) caseMismatch.push({name, league, expected, actual});
+      else found.push({name, league, file: expected});
+    } else {
+      missing.push({name, league, expected});
+    }
+  });
+
+  // 5. Órfãos
+  const expectedSet = new Set(allTeams.map(t => iconFileName(t.name).toLowerCase()));
+  const orphaned = iconFiles.filter(f => !expectedSet.has(f.name.toLowerCase()));
+
+  updateProgress(80);
+  renderResults(found, missing, caseMismatch, orphaned, allTeams, teamMap);
+  updateProgress(100);
+  setTimeout(() => document.getElementById('progressBar').classList.add('hidden'), 500);
+}
+
+function updateProgress(pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function renderResults(found, missing, caseMismatch, orphaned, allTeams, teamMap) {
+  // Stats
+  document.getElementById('statTotal').textContent = allTeams.length;
+  document.getElementById('statFiles').textContent = found.length + missing.length + caseMismatch.length + orphaned.length;
+  document.getElementById('statOk').textContent = found.length;
+  document.getElementById('statMissing').textContent = missing.length;
+  document.getElementById('statCase').textContent = caseMismatch.length;
+  document.getElementById('statOrphan').textContent = orphaned.length;
+
+  // Tabela em falta
+  const tbodyM = document.querySelector('#tblMissing tbody');
+  tbodyM.innerHTML = missing.map(m => `
+    <tr><td class="missing">${escapeHtml(m.name)}</td><td>${escapeHtml(m.league)}</td><td><span class="filename">${escapeHtml(m.expected)}</span></td></tr>
+  `).join('') || '<tr><td colspan="3" style="color:#2e9e4f">Todas as equipas têm ícone! 🎉</td></tr>';
+
+  // Tabela caso diferente
+  const tbodyC = document.querySelector('#tblCase tbody');
+  tbodyC.innerHTML = caseMismatch.map(m => `
+    <tr><td class="case">${escapeHtml(m.name)}</td><td>${escapeHtml(m.league)}</td>
+      <td><span class="filename">${escapeHtml(m.expected)}</span></td>
+      <td><span class="filename">${escapeHtml(m.actual)}</span></td></tr>
+  `).join('') || '<tr><td colspan="4" style="color:#2e9e4f">Sem diferenças de maiúsculas/minúsculas.</td></tr>';
+
+  // Tabela órfãos
+  const tbodyO = document.querySelector('#tblOrphan tbody');
+  tbodyO.innerHTML = orphaned.map(o => {
+    // Sugere equipa mais parecida
+    let suggestion = '';
+    const lower = o.name.toLowerCase().replace('.png','');
+    allTeams.forEach(t => {
+      const tLower = iconFileName(t.name).toLowerCase().replace('.png','');
+      if (tLower.includes(lower) || lower.includes(tLower)) suggestion = t.name;
+    });
+    return `<tr><td class="orphan"><span class="filename">${escapeHtml(o.name)}</span></td><td>${escapeHtml(suggestion || '—')}</td></tr>`;
+  }).join('') || '<tr><td colspan="2" style="color:#2e9e4f">Sem ficheiros órfãos.</td></tr>';
+
+  // Resumo por liga
+  const byLeague = {};
+  allTeams.forEach(({name, league}) => {
+    if (!league) return;
+    const has = found.some(f => f.name === name);
+    byLeague[league] = byLeague[league] || { total: 0, ok: 0 };
+    byLeague[league].total++;
+    if (has) byLeague[league].ok++;
+  });
+  const tbodyL = document.querySelector('#tblByLeague tbody');
+  tbodyL.innerHTML = Object.entries(byLeague).sort(([a],[b]) => a.localeCompare(b)).map(([liga, s]) => {
+    const pct = s.total ? Math.round(s.ok / s.total * 100) : 0;
+    return `<tr><td>${escapeHtml(liga)}</td><td>${s.total}</td><td class="ok">${s.ok}</td><td>${pct}%</td></tr>`;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+}
+
+// Auto-run
+runCheck();
+</script>
+</body>
+</html>
