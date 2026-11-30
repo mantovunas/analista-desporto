@@ -1,0 +1,168 @@
+# ============================================
+# .gitignore - analista-desporto
+# ============================================
+
+# ============================================
+# ENVIRONMENT & SECRETS (NUNCA COMMITAR!)
+# ============================================
+.env
+.env.local
+.env.*.local
+*.env
+*.env.*
+
+# ============================================
+# N8N DATA (persistência local)
+# ============================================
+n8n/
+n8n-data/
+.n8n/
+data/
+*.sqlite
+*.sqlite3
+*.db
+
+# ============================================
+# DOCKER
+# ============================================
+docker-compose.override.yml
+docker-compose.local.yml
+.docker/
+
+# ============================================
+# LOGS & TEMP
+# ============================================
+*.log
+*.log.*
+logs/
+*.pid
+*.pid.lock
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+
+# ============================================
+# IDE & EDITOR
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.~*
+
+# ============================================
+# PYTHON
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.manifest
+*.spec
+*.pyc
+*.pyo
+*.pyd
+
+# ============================================
+# VIRTUAL ENVIRONMENTS
+# ============================================
+venv/
+env/
+ENV/
+.env/
+venv/
+.venv/
+
+# ============================================
+# TESTS & COVERAGE
+# ============================================
+.coverage
+coverage/
+htmlcov/
+.pytest_cache/
+.tox/
+nox/
+.hypothesis/
+
+# ============================================
+# DOCKER
+# ============================================
+.docker/
+docker-compose.override.yml
+docker-compose.local.yml
+
+# ============================================
+# NODE / NPM (se aplicável)
+# ============================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ============================================
+# OS
+# ============================================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ============================================
+# BACKUP & TEMP
+# ============================================
+backups/
+*.bak
+*.backup
+*.old
+*.orig
+
+# ============================================
+# N8N SPECIFIC
+# ============================================
+n8n/
+.n8n/
+n8n-data/
+*.sqlite
+*.sqlite3
+
+# ============================================
+# IDE
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ============================================
+# KEEP THESE (DO NOT IGNORE)
+# ============================================
+# !.env.example
+# !.gitignore
+# !docker-compose.yml
+# !docker-compose.yml
+# !requirements.txt
+# !README.md
+# !PROJETO.md
+# !CLAUDE.md
+# !*.md

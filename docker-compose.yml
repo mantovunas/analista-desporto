@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: analista-n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"  # Apenas localhost - não exposto à Internet
+    environment:
+      # Timezone Lisboa
+      - GENERIC_TIMEZONE=Europe/Lisbon
+      - TZ=Europe/Lisbon
+
+      # n8n Configuration
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+
+      # Security - Chave de encriptação para credenciais (GERAR: openssl rand -hex 32)
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+
+      # Timezone
+      - GENERIC_TIMEZONE=Europe/Lisbon
+      - TZ=Europe/Lisbon
+
+      # Database
+      - DB_TYPE=sqlite
+      - DB_SQLITE_DATABASE=/home/node/.n8n/database.sqlite
+
+      # Execution
+      - EXECUTIONS_PROCESS=main
+      - EXECUTIONS_TIMEOUT=3600
+      - EXECUTIONS_TIMEOUT_MAX=7200
+
+      # Executions history
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168  # 7 dias
+      - EXECUTIONS_DATA_PRUNE_MAX_COUNT=10000
+
+      # Security
+      - N8N_SECURE_COOKIE=false
+      - N8N_COOKIE_SAME_SITE_POLICY=lax
+
+      # Editor
+      - N8N_EDITOR_BASE_URL=http://localhost:5678/
+
+      # Disable telemetry
+      - N8N_DIAGNOSTICS_ENABLED=false
+
+      # Version updates
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=true
+
+    volumes:
+      # Persistência de dados, workflows, credenciais
+      - n8n_data:/home/node/.n8n
+
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:5678/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    # Recursos
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+
+volumes:
+  n8n_data:
+    driver: local
+    driver_opts:
+      type: none
+      device: ${PWD}/n8n-data
+      o: bind
+
+networks:
+  default:
+    name: analista-network

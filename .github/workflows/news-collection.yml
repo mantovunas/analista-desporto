@@ -1,0 +1,46 @@
+name: News Collection Trigger
+
+on:
+  schedule:
+    # A cada 30 minutos (ajustar conforme necessário)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:  # Botão para correr manualmente
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-n8n:
+    name: Trigger n8n News Collection
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Trigger n8n local webhook
+        env:
+          N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
+        run: |
+          if [ -z "$N8N_WEBHOOK_URL" ]; then
+            echo "⚠️ N8N_WEBHOOK_URL não configurado - a saltar trigger n8n"
+            exit 0
+          fi
+
+          echo "🚀 A disparar n8n webhook..."
+          response=$(curl -s -w "\n%{http_code}" -X POST "$N8N_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d '{"trigger": "github-actions", "source": "github-actions-schedule"}')
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n -1)
+
+          if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
+            echo "✅ n8n triggered successfully (HTTP $http_code)"
+            echo "$body"
+          else
+            echo "❌ Falha ao disparar n8n (HTTP $http_code)"
+            echo "$body"
+            # Não falha o workflow - n8n pode estar offline (PC desligado)
+            exit 0
+          fi
+        env:
+          N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
