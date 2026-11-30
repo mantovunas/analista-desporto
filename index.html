@@ -112,6 +112,31 @@ details[open] summary{margin-bottom:0}
 footer{margin-top:26px;color:var(--muted);font-size:12.5px}
 footer a{color:var(--accent)}
 .warn{font-size:12.5px;color:var(--muted);border-left:3px solid var(--draw);padding-left:10px;margin:10px 0}
+
+/* ---------- Ícones dos clubes ---------- */
+.team-with-icon{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.team-name{font-weight:600;line-height:1}
+.vs-sep{display:inline-flex;align-items:center;color:var(--muted);font-weight:500}
+.game .teams{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;margin:4px 0 8px;flex-wrap:wrap}
+.cover .vs{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.cover .team-with-icon{flex-direction:column;gap:4px;text-align:center}
+.cover .team-name{font-size:18px;font-weight:700;line-height:1.1}
+.tbanner .team-with-icon{flex-direction:column;gap:6px;text-align:center}
+.tbanner .team-name{font-size:20px;font-weight:800;line-height:1.1}
+.res .m{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.res .m .team-with-icon{flex-direction:row;gap:6px}
+.res .m .team-name{font-weight:600}
+
+/* Animação suave ao carregar ícones */
+.club-icon{transition:opacity .15s ease,transform .15s ease}
+.club-icon[style*="display: none"]{opacity:0}
+
+/* Dark mode adjustments for icon backgrounds */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .club-icon{background:var(--card);border-color:var(--line)}
+}
+:root[data-theme="dark"] .club-icon{background:var(--card);border-color:var(--line)}
+
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -316,9 +341,11 @@ function clubIconUrl(teamName) {
   return ICON_BASE + encodeURIComponent(iconFileName(teamName.trim()));
 }
 
-function clubIconImg(teamName, size = 20) {
+function clubIconImg(teamName, size = 28) {
   const url = clubIconUrl(teamName);
-  return `<img src="${url}" class="club-icon" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.15);background:var(--card);border:1px solid var(--line);vertical-align:middle" onerror="this.style.display='none'">`;
+  // object-fit: contain + fundo da cor do card evita recorte; border-radius suave (não 50%)
+  // display:inline-flex alinha verticalmente com o texto
+  return `<span class="club-icon-wrap" style="display:inline-flex;align-items:center;vertical-align:middle;line-height:0" onerror="this.style.display='none'"><img src="${url}" class="club-icon" alt="" style="width:${size}px;height:${size}px;border-radius:6px;object-fit:contain;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.08)" onerror="this.parentElement.style.display='none'"></span>`;
 }
 
 // Pré-carrega ícones (opcional: aquece cache do browser)
@@ -384,11 +411,11 @@ function gameCard(r){
   const conf={alta:"🟢 confiança alta",média:"🟡 confiança média",baixa:"🔴 confiança baixa"}[r.confianca]||"";
   const bx=num(r.baixas_casa),by=num(r.baixas_fora);
   // Ícones dos clubes (20px)
-  const iconHome = clubIconImg(r.casa, 20);
-  const iconAway = clubIconImg(r.fora, 20);
+  const iconHome = clubIconImg(r.casa, 28);
+  const iconAway = clubIconImg(r.fora, 28);
   return `<div class="card game">
     <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
-    <div class="teams">${iconHome}${esc(short(r.casa))} <span class="muted">vs</span> ${esc(short(r.fora))}${iconAway}</div>
+    <div class="teams"><span class="team-with-icon">${iconHome}<span class="team-name">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-with-icon">${esc(short(r.fora))}${iconAway}</span></div>
     <div class="bar" role="img" aria-label="probabilidades casa, empate, fora"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>
     <div class="probs"><span>🏠 ${pct(f[0])}</span><span>🤝 ${pct(f[1])}</span><span>✈️ ${pct(f[2])}</span></div>
     <div class="chips">
@@ -408,12 +435,12 @@ function heroCard(r,tag){
   const f=fin(r),k=new Date(r.inicio_utc),i=f.indexOf(Math.max(...f));
   const win=i===0?esc(short(r.casa))+" ganha":i===2?esc(short(r.fora))+" ganha":"Empate";
   // Ícones maiores (36px) para o destaque
-  const iconHome = clubIconImg(r.casa, 36);
-  const iconAway = clubIconImg(r.fora, 36);
+  const iconHome = clubIconImg(r.casa, 48);
+  const iconAway = clubIconImg(r.fora, 48);
   return `<div class="cover"><span class="tag">${tag||"O jogo do dia"} · ${esc(r.liga)}</span>
     <div class="big"><span class="n">${Math.round(f[i]*100)}</span><span class="p">%</span></div>
     <div class="win">${win}</div>
-    <div class="vs">${iconHome}${esc(short(r.casa))} <i>contra</i> ${esc(short(r.fora))}${iconAway}</div>
+    <div class="vs"><span class="team-with-icon">${iconHome}<span class="team-name">${esc(short(r.casa))}</span></span> <i>contra</i> <span class="team-with-icon">${esc(short(r.fora))}${iconAway}</span></div>
     <div class="bar"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>
     <div class="lab"><span>Casa ${Math.round(f[0]*100)}</span><span style="color:var(--accent)">Empate ${Math.round(f[1]*100)}</span><span style="color:var(--muted)">Fora ${Math.round(f[2]*100)}</span></div>
     <div class="meta">${fmtDay(k)} às ${fmtHour(k)}${num(r.xg_casa)?` · golos esperados ${num(r.xg_casa).toFixed(1)}–${num(r.xg_fora).toFixed(1)}`:""}</div></div>`;
@@ -935,9 +962,9 @@ function extraFor(team){
 }
 function extraCard(r){
   const k=new Date(r.data);
-  const iconHome = clubIconImg(r.casa, 20);
-  const iconAway = clubIconImg(r.fora, 20);
-  return `<div class="card game"><div class="top"><span>🕗 ${fmtDay(k)} · ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div><div class="teams">${iconHome}${esc(short(r.casa))} <span class="muted">vs</span> ${esc(short(r.fora))}${iconAway}</div><div class="muted">Só resultados: nesta liga o bot não faz previsões.</div></div>`;
+  const iconHome = clubIconImg(r.casa, 28);
+  const iconAway = clubIconImg(r.fora, 28);
+  return `<div class="card game"><div class="top"><span>🕗 ${fmtDay(k)} · ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div><div class="teams"><span class="team-with-icon">${iconHome}<span class="team-name">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-with-icon">${esc(short(r.fora))}${iconAway}</span></div><div class="muted">Só resultados: nesta liga o bot não faz previsões.</div></div>`;
 }
 function botVsTeam(team){
   const R=(DATA.P||[]).filter(r=>r.estado==="resolvida"&&fin(r)&&(sameTeam(r.casa,team)||sameTeam(r.fora,team)));
@@ -956,9 +983,9 @@ function teamPanel(team){
     if(X.last.length){
       const form=X.last.map(r=>{const home=sameTeam(r.casa,team),a=+r.golos_casa,b=+r.golos_fora;return a===b?"🟨":((home?a>b:b>a)?"🟩":"🟥")}).join(" ");
       h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda.</div>`+X.last.map(r=>{
-        const iconHome = clubIconImg(r.casa, 20);
-        const iconAway = clubIconImg(r.fora, 20);
-        return `<div class="res"><div class="m"><b>${iconHome}${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}${iconAway}</b><div class="muted">${new Date(r.data).toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ})} · ${esc(r.liga)}</div></div></div>`;
+        const iconHome = clubIconImg(r.casa, 28);
+        const iconAway = clubIconImg(r.fora, 28);
+        return `<div class="res"><div class="m"><span class="team-with-icon">${iconHome}<span class="team-name"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-with-icon"><span class="team-name"><b>${esc(short(r.fora))}</b></span>${iconAway}</span><div class="muted">${new Date(r.data).toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ})} · ${esc(r.liga)}</div></div></div>`;
       }).join("")+`</div>`;
     }
     return h;
@@ -968,9 +995,9 @@ function teamPanel(team){
   if(L.length){
     const form=L.map(r=>{const home=sameTeam(r.casa,team),i=resIdx(r);const w=(home&&i===0)||(!home&&i===2);return i===1?"🟨":(w?"🟩":"🟥")}).join(" ");
     h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda. Só jogos analisados pelo bot.</div>`+L.map(r=>{
-      const iconHome = clubIconImg(r.casa, 20);
-      const iconAway = clubIconImg(r.fora, 20);
-      return `<div class="res"><div class="m"><b>${iconHome}${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}${iconAway}</b></div></div>`;
+      const iconHome = clubIconImg(r.casa, 28);
+      const iconAway = clubIconImg(r.fora, 28);
+      return `<div class="res"><div class="m"><span class="team-with-icon">${iconHome}<span class="team-name"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-with-icon"><span class="team-name"><b>${esc(short(r.fora))}</b></span>${iconAway}</span></div></div>`;
     }).join("")+`</div>`;
   }
   h+=botVsTeam(team);
@@ -984,8 +1011,8 @@ function teamColor(t){const k=short(t).toLowerCase();for(const n in TEAMCOL){if(
 function inkOn(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?"#141210":"#ffffff"}
 function teamBanner(team){
   const c=teamColor(team)||"#141210",ink=inkOn(c);
-  const icon = clubIconImg(team, 36);
-  return `<div class="tbanner" style="background:${c};color:${ink}"><div class="tk">A tua equipa</div><div class="tn">${icon}${esc(short(team))}</div><button class="btn sec" id="pick" style="color:${ink};border-color:${ink}">Mudar</button></div>`;
+  const icon = clubIconImg(team, 56);
+  return `<div class="tbanner" style="background:${c};color:${ink}"><div class="tk">A tua equipa</div><div class="tn"><span class="team-with-icon">${icon}<span class="team-name">${esc(short(team))}</span></span></div><button class="btn sec" id="pick" style="color:${ink};border-color:${ink}">Mudar</button></div>`;
 }
 function renderEquipa(){
   const team=getTeam();
