@@ -53,12 +53,16 @@ jobs:
       - name: Check if news.json changed
         id: check_news
         run: |
-          if git diff --quiet site/data/news.json; then
+          # git status --porcelain mostra ficheiros novos (??), modificados (M), eliminados (D)
+          if git status --porcelain site/data/news.json | grep -q "^??"; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "📰 Ficheiro novo: site/data/news.json"
+          elif git diff --quiet site/data/news.json; then
             echo "changed=false" >> $GITHUB_OUTPUT
-            echo "ℹ️ Nenhuma notícia nova em news.json"
+            echo "ℹ️ Nenhuma mudança em news.json"
           else
             echo "changed=true" >> $GITHUB_OUTPUT
-            echo "📰 Novas notícias em news.json"
+            echo "📰 news.json modificado"
           fi
 
       - name: Process News (IA) - only if news changed
@@ -70,12 +74,15 @@ jobs:
       - name: Check if processed changed
         id: check_processed
         run: |
-          if git diff --quiet site/data/news_processed.json; then
+          if git status --porcelain site/data/news_processed.json | grep -q "^??"; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "📝 Ficheiro novo: site/data/news_processed.json"
+          elif git diff --quiet site/data/news_processed.json; then
             echo "changed=false" >> $GITHUB_OUTPUT
             echo "ℹ️ news_processed.json inalterado"
           else
             echo "changed=true" >> $GITHUB_OUTPUT
-            echo "📝 news_processed.json atualizado"
+            echo "📝 news_processed.json modificado"
           fi
 
       - name: Publish News (generate final JSON) - only if processed changed
@@ -87,12 +94,15 @@ jobs:
       - name: Check if final changed
         id: check_final
         run: |
-          if git diff --quiet site/data/news_final.json; then
+          if git status --porcelain site/data/news_final.json | grep -q "^??"; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "📄 Ficheiro novo: site/data/news_final.json"
+          elif git diff --quiet site/data/news_final.json; then
             echo "changed=false" >> $GITHUB_OUTPUT
             echo "ℹ️ news_final.json inalterado"
           else
             echo "changed=true" >> $GITHUB_OUTPUT
-            echo "📄 news_final.json atualizado"
+            echo "📄 news_final.json modificado"
           fi
 
       - name: Commit and Push changes
