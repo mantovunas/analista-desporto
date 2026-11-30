@@ -179,21 +179,6 @@ function main() {
     'sunderland': 'sunderland',
     'swansea city': 'swansea city',
     'watford': 'watford',
-    'coventry': 'coventry',
-    'hull': 'hull',
-    'leeds': 'leeds',
-    'lincoln city': 'lincoln city',
-    'middlesbrough': 'middlesbrough',
-    'norwich city': 'norwich city',
-    'oxford': 'oxford',
-    'plymouth': 'plymouth',
-    'portsmouth': 'portsmouth',
-    'preston north end': 'preston north end',
-    'queens park rangers': 'queens park rangers',
-    'stoke city': 'stoke city',
-    'sunderland': 'sunderland',
-    'swansea city': 'swansea city',
-    'watford': 'watford',
   })) {
     const wrongFile = path.join(__dirname, 'icons', 'clubs', wrong + '.png');
     const correctFile = path.join(__dirname, 'icons', 'clubs', correct + '.png');
@@ -235,7 +220,7 @@ function main() {
     'chapecoense af', 'clube do remo', 'coritiba fbc', 'cruzeiro ec', 'ec bahia',
     'ec vitoria', 'fluminense fc', 'gremio fbpa', 'mirassol fc', 'rb bragantino',
     'sc corinthians paulista', 'se palmeiras', 'santos fc', 'sao paulo fc'
-  ]);
+  ];
 
   const fileNorms = new Set();
   for (const f of fs.readdirSync('icons/clubs')) {
