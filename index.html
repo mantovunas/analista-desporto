@@ -220,30 +220,58 @@ th{font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .lead .cap{font-size:15px;margin-top:6px;color:var(--muted)}
 .tbanner{position:relative;padding:22px 18px 20px;margin:14px 0 6px;overflow:hidden}
 .tbanner .tk{font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
-.tbanner .tn-banner{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
-.tbanner .team-logo-large{display:flex;align-items:center;justify-content:center}
-.tbanner .team-logo-large .club-icon{
-  width:140px;height:140px;border-radius:12px;
-  box-shadow:0 8px 24px rgba(0,0,0,.3);
-  background:rgba(255,255,255,.1);
-  padding:8px;
-  transition:transform .2s ease;
+.tbanner .tn-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  padding:16px 0;
 }
-.tbanner .team-logo-large .club-icon:hover{transform:scale(1.05)}
+.tbanner .team-info-left{
+  flex:1;
+  text-align:left;
+  min-width:0;
+}
 .tbanner .team-name-large{
   font-family:var(--serif);font-weight:800;
-  font-size:clamp(28px,5vw,48px);line-height:1.1;
-  text-shadow:0 2px 8px rgba(0,0,0,.3);
+  font-size:clamp(28px,5vw,52px);line-height:1.05;
   letter-spacing:-.02em;
+  text-shadow:0 2px 8px rgba(0,0,0,.25);
 }
-.tbanner .btn.sec{background:transparent}
+.tbanner .team-logo-right{
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+}
+.tbanner .team-logo-right .club-icon{
+  width:160px;height:160px;
+  border-radius:16px;
+  object-fit:contain;
+  filter:drop-shadow(0 8px 20px rgba(0,0,0,.35));
+  transition:transform .25s ease, filter .25s ease;
+}
+.tbanner .team-logo-right .club-icon:hover{
+  transform:scale(1.03);
+  filter:drop-shadow(0 12px 28px rgba(0,0,0,.4));
+}
+.tbanner .btn.sec{background:transparent;margin-top:8px}
+
 @media (max-width: 480px){
-  .tbanner .team-logo-large .club-icon{width:100px;height:100px}
-  .tbanner .team-name-large{font-size:clamp(22px,4.5vw,36px)}
+  .tbanner .tn-banner{
+    flex-direction:column;
+    text-align:center;
+    gap:12px;
+  }
+  .tbanner .team-info-left{text-align:center}
+  .tbanner .team-logo-right{justify-content:center}
+  .tbanner .team-logo-right .club-icon{width:110px;height:110px}
+  .tbanner .team-name-large{font-size:clamp(24px,5vw,38px)}
 }
+
 @media (display-mode: standalone){
-  .tbanner .team-logo-large .club-icon{width:120px;height:120px}
-  .tbanner .team-name-large{font-size:clamp(26px,5vw,42px)}
+  .tbanner .team-logo-right .club-icon{width:130px;height:130px}
+  .tbanner .team-name-large{font-size:clamp(26px,5vw,44px)}
 }
 .score{font-family:var(--serif);font-weight:800;font-size:clamp(70px,22vw,150px);line-height:1;letter-spacing:-.04em;font-variant-numeric:lining-nums}
 #ticker{position:fixed;left:0;right:0;bottom:0;height:40px;background:var(--ink);color:var(--bg);overflow:hidden;display:none;align-items:center;z-index:20}
