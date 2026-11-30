@@ -1,0 +1,111 @@
+name: News Pipeline
+
+on:
+  schedule:
+    # A cada 3 horas (UTC) - Lisboa no inverno = UTC+0, verão = UTC+1
+    - cron: "0 */3 * * *"
+  workflow_dispatch:  # Botão para correr manualmente
+
+permissions:
+  contents: write  # Para fazer commit/push dos ficheiros JSON
+
+concurrency:
+  group: news-pipeline
+  cancel-in-progress: true
+
+jobs:
+  news-pipeline:
+    name: Recolher, Processar e Publicar Notícias
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: google/gemma-2-9b-it:free
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install feedparser requests
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch News (RSS)
+        run: |
+          echo "📡 A recolher notícias RSS..."
+          python scripts/fetch-news.py
+
+      - name: Check if news.json changed
+        id: check_news
+        run: |
+          if git diff --quiet site/data/news.json; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "ℹ️ Nenhuma notícia nova em news.json"
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "📰 Novas notícias em news.json"
+          fi
+
+      - name: Process News (IA) - only if news changed
+        if: steps.check_news.outputs.changed == 'true'
+        run: |
+          echo "🤖 A processar notícias com OpenRouter..."
+          python scripts/process-news.py
+
+      - name: Check if processed changed
+        id: check_processed
+        run: |
+          if git diff --quiet site/data/news_processed.json; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "ℹ️ news_processed.json inalterado"
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "📝 news_processed.json atualizado"
+          fi
+
+      - name: Publish News (generate final JSON) - only if processed changed
+        if: steps.check_processed.outputs.changed == 'true'
+        run: |
+          echo "📦 A gerar news_final.json..."
+          python scripts/publish-news.py
+
+      - name: Check if final changed
+        id: check_final
+        run: |
+          if git diff --quiet site/data/news_final.json; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "ℹ️ news_final.json inalterado"
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "📄 news_final.json atualizado"
+          fi
+
+      - name: Commit and Push changes
+        if: steps.check_final.outputs.changed == 'true'
+        run: |
+          echo "💾 A fazer commit das alterações..."
+          git add site/data/news.json site/data/news_processed.json site/data/news_final.json site/data/openrouter_usage.json
+          git commit -m "📰 Atualização automática de notícias ($(date -u +'%Y-%m-%d %H:%M'))"
+          git pull --rebase --autostash
+          git push
+          echo "✅ Push concluído"
+
+      - name: No changes to commit
+        if: steps.check_final.outputs.changed == 'false'
+        run: |
+          echo "ℹ️ Nenhuma alteração para commit"

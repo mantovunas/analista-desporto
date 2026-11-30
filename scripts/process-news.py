@@ -9,7 +9,7 @@ import json
 import requests
 import time
 import logging
-from datetime import datetime
+from datetime import datetime, date
 from typing import Dict, List, Optional
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -20,7 +20,6 @@ logger = logging.getLogger(__name__)
 # ============================================
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "google/gemma-2-9b-it:free")
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 # Limites
 MAX_TOKENS = 2000
@@ -28,8 +27,50 @@ TEMPERATURE = 0.3
 MAX_RETRIES = 3
 RETRY_DELAY = 5
 
+# Limites diários
+MAX_DAILY_REQUESTS = 30
+MAX_PER_RUN = 5
+
 INPUT_FILE = "site/data/news.json"
 OUTPUT_FILE = "site/data/news_processed.json"
+USAGE_FILE = "site/data/openrouter_usage.json"
+
+# ============================================
+# CONTADOR DIÁRIO
+# ============================================
+def load_usage() -> dict:
+    """Carrega contador de uso do OpenRouter"""
+    if os.path.exists(USAGE_FILE):
+        try:
+            with open(USAGE_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"date": "", "count": 0}
+
+def save_usage(usage: dict):
+    """Guarda contador de uso"""
+    os.makedirs(os.path.dirname(USAGE_FILE), exist_ok=True)
+    with open(USAGE_FILE, "w", encoding="utf-8") as f:
+        json.dump(usage, f, ensure_ascii=False, indent=2)
+
+def check_and_increment_usage(n: int = 1) -> bool:
+    """Verifica se pode fazer n pedidos, incrementa contador. Retorna True se OK."""
+    today = date.today().isoformat()
+    usage = load_usage()
+
+    # Reset se novo dia
+    if usage.get("date") != today:
+        usage = {"date": today, "count": 0}
+
+    if usage["count"] + n > MAX_DAILY_REQUESTS:
+        logger.warning(f"⚠️ Limite diário atingido: {usage['count']}/{MAX_DAILY_REQUESTS} (novo dia = reset)")
+        return False
+
+    usage["count"] += n
+    save_usage(usage)
+    logger.info(f"📊 Uso OpenRouter hoje: {usage['count']}/{MAX_DAILY_REQUESTS}")
+    return True
 
 # ============================================
 # PROMPT EDITORIAL
@@ -43,10 +84,10 @@ REGRAS FUNDAMENTAIS:
 3. NUNCA afirmes que uma notícia está confirmada sem evidência clara na fonte.
 4. NUNCA inventes citações ou atribuições.
 5. Distingue SEMPRE: factos confirmados vs rumores vs especulação.
-5. Se a fonte não fornecer informação suficiente, gera apenas um pequeno resumo e indica a fonte original.
-6. Identifica SEMPRE a fonte original em cada notícia.
-7. Não apresentes a avaliação automática como verificação jornalística humana.
-8. Quando existirem fontes contraditórias, assinala a divergência.
+6. Se a fonte não fornecer informação suficiente, gera apenas um pequeno resumo e indica a fonte original.
+7. Identifica SEMPRE a fonte original em cada notícia.
+8. Não apresentes a avaliação automática como verificação jornalística humana.
+9. Quando existirem fontes contraditórias, assinala a divergência.
 
 FORMATO DE SAÍDA (JSON):
 {
@@ -62,7 +103,6 @@ FORMATO DE SAÍDA (JSON):
   "tags": ["tag1", "tag2"],
   "reliability": "alta|media|baixa",
   "news_type": "confirmado|rumor|especulacao|oficial",
-  "tags": ["tag1", "tag2"],
   "reliability_score": 0.0-1.0,
   "source_credibility": "alta|media|baixa",
   "image_url": "url_da_imagem_se_disponivel",
@@ -82,7 +122,6 @@ CATEGORIAS VÁLIDAS:
 - "bundesliga"
 - "selecoes"
 - "futebol_feminino"
-- "transferencias"
 
 TIPOS DE NOTÍCIA VÁLIDOS:
 - "confirmado" - facto verificado, oficial
@@ -112,29 +151,21 @@ REGRAS:
 7. Clubs: lista de clubes mencionados
 8. Players: lista de jogadores mencionados
 9. Tags: 3-5 tags relevantes
-9. Reliability: alta/media/baixa
-9. News_type: confirmado/rumor/especulacao/oficial
-10. Tags: 3-5 tags
-10. Reliability_score: 0.0-1.0
-11. Source_credibility: alta/media/baixa
-11. Image_url: "" (vazio por agora)
-12. Related_news_ids: []
+10. Reliability: alta/media/baixa
+11. News_type: confirmado/rumor/especulacao/oficial
+12. Reliability_score: 0.0-1.0
+13. Source_credibility: alta/media/baixa
+14. Image_url: "" (vazio por agora)
+15. Related_news_ids: []
 
 DEVOLVE APENAS JSON VÁLIDO, SEM TEXTO ADICIONAL."""
 
 
-def call_openrouter(prompt: str, max_retries=3) -> Optional[dict]:
+def call_openrouter(prompt: dict) -> Optional[dict]:
     """Chama OpenRouter API com retry"""
     if not os.getenv("OPENROUTER_API_KEY"):
         logger.warning("⚠️ OPENROUTER_API_KEY não definida - a saltar IA")
         return None
-
-    headers = {
-        "Authorization": f"Bearer {os.getenv('OPENROUTER_API_KEY')}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/mantovunas/analista-desporto",
-        "X-Title": "Analista Desporto News Processor"
-    }
 
     payload = {
         "model": os.getenv("OPENROUTER_MODEL", "google/gemma-2-9b-it:free"),
@@ -200,38 +231,38 @@ def process_news(news_item: dict) -> dict:
     """Processa uma notícia com IA"""
     # Prepara prompt
     prompt_data = {
-        "title": news.get("title", ""),
-        "summary": news.get("summary", ""),
-        "source": news.get("source", ""),
-        "url": news.get("url", ""),
-        "published_at": news.get("published_at", ""),
-        "leagues": news.get("leagues", []),
-        "country": news.get("source_country", "")
+        "title": news_item.get("title", ""),
+        "summary": news_item.get("summary", ""),
+        "source": news_item.get("source", ""),
+        "url": news_item.get("url", ""),
+        "published_at": news_item.get("published_at", ""),
+        "leagues": news_item.get("leagues", []),
+        "country": news_item.get("source_country", "")
     }
 
     # Chama IA
-    result = call_openrouter(news)
+    result = call_openrouter(prompt_data)
 
     if result:
         # Merge com dados originais
-        processed = {**news, **result}
+        processed = {**news_item, **result}
         processed["processed_at"] = datetime.now().isoformat()
         processed["processed_by"] = "openrouter"
         return processed
     else:
         # Fallback: dados básicos sem IA
-        logger.warning(f"IA falhou para: {news.get('title', '')[:50]}")
+        logger.warning(f"IA falhou para: {news_item.get('title', '')[:50]}")
         fallback = {
-            **news,
+            **news_item,
             "processed_at": datetime.now().isoformat(),
             "processed_by": "fallback",
-            "title": news.get("title", ""),
-            "subtitle": news.get("summary", "")[:100],
-            "summary": news.get("summary", "")[:200],
+            "title": news_item.get("title", ""),
+            "subtitle": news_item.get("summary", "")[:100],
+            "summary": news_item.get("summary", "")[:200],
             "content": "",
-            "category": categorize_news(news),
-            "league": extract_league(news),
-            "clubs": extract_clubs(news),
+            "category": categorize_news(news_item),
+            "league": extract_league(news_item),
+            "clubs": extract_clubs(news_item),
             "players": [],
             "tags": [],
             "reliability": "baixa",
@@ -248,28 +279,26 @@ def categorize_news(news: dict) -> str:
     """Categoriza notícia baseada em keywords"""
     text = f"{news.get('title', '')} {news.get('summary', '')}".lower()
 
-    if any(k in text.lower() for k in ["transferência", "transfer", "mercado", "contratação", "empréstimo", "contrataç"]):
+    if any(k in text for k in ["transferência", "transfer", "mercado", "contratação", "empréstimo", "contrataç"]):
         return "transferencias"
-    elif any(k in news.get("leagues", []) for k in ["champions league", "champions league"]):
+    elif any("champions league" in l.lower() for l in news.get("leagues", [])):
         return "champions_league"
-    elif any(k in news.get("leagues", []) for k in ["europa league"]):
+    elif any("europa league" in l.lower() for l in news.get("leagues", [])):
         return "europa_league"
-    elif any(k in news.get("leagues", []) for k in ["premier league"]):
+    elif any("premier league" in l.lower() for l in news.get("leagues", [])):
         return "premier_league"
-    elif any(k in news.get("leagues", []) for k in ["la liga", "laliga"]):
+    elif any("la liga" in l.lower() or "laliga" in l.lower() for l in news.get("leagues", [])):
         return "la_liga"
-    elif any(k in news.get("leagues", []) for k in ["serie a"]):
+    elif any("serie a" in l.lower() for l in news.get("leagues", [])):
         return "serie_a"
-    elif any(k in news.get("leagues", []) for k in ["bundesliga"]):
+    elif any("bundesliga" in l.lower() for l in news.get("leagues", [])):
         return "bundesliga"
-    elif any(k in news.get("leagues", []) for k in ["liga portugal", "primeira liga"]):
+    elif any("liga portugal" in l.lower() or "primeira liga" in l.lower() for l in news.get("leagues", [])):
         return "portugal"
-    elif any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup", "euro"]):
+    elif any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup"]):
         return "selecoes"
     elif "feminino" in text or "feminina" in text:
         return "futebol_feminino"
-    elif any(k in text for k in ["transferência", "transfer", "mercado", "contratação", "empréstimo"]):
-        return "transferencias"
     else:
         return "ultimas_noticias"
 
@@ -290,13 +319,14 @@ def extract_clubs(news: dict) -> list:
         "braga": "Braga", "guimaraes": "Vitória SC", "boavista": "Boavista",
         "arsenal": "Arsenal", "chelsea": "Chelsea", "liverpool": "Liverpool",
         "manchester city": "Manchester City", "manchester united": "Manchester United",
-        "tottenham": "Tottenham", "newcastle": "Newcastle", "liverpool": "Liverpool",
+        "tottenham": "Tottenham", "newcastle": "Newcastle",
         "real madrid": "Real Madrid", "barcelona": "Barcelona", "atletico": "Atlético",
-        "bayern": "Bayern", "dortmund": "Dortmund", "psg": "PSG", "psg": "PSG",
-        "psg": "PSG", "psg": "PSG"
+        "bayern": "Bayern", "dortmund": "Dortmund", "psg": "PSG",
+        "inter": "Inter", "milan": "Milan", "juventus": "Juventus", "napoli": "Napoli",
+        "roma": "Roma", "lazio": "Lazio", "atalanta": "Atalanta"
     }
     for key, name in club_keywords.items():
-        if key in text.lower():
+        if key in text:
             clubs.append(name)
     return list(set(clubs))
 
@@ -309,16 +339,53 @@ def process_all_news(input_file: str, output_file: str):
         data = json.load(f)
 
     news_list = data.get("news", [])
-    logger.info(f"📰 A processar {len(news_list)} notícias...")
+    logger.info(f"📰 Notícias disponíveis: {len(news_list)}")
 
-    processed = []
-    for i, news in enumerate(news_list):
-        logger.info(f"📰 [{i+1}/{len(news_list)}] {news.get('title', '')[:60]}")
-        processed_news = process_news(news)
-        processed.append(processed_news)
+    # Limita a MAX_PER_RUN notícias por execução
+    news_to_process = news_list[:MAX_PER_RUN]
+    logger.info(f"📰 A processar {len(news_to_process)} notícias (máx {MAX_PER_RUN} por run)")
 
-        # Rate limiting
-        time.sleep(1)
+    # Verifica se pode fazer os pedidos
+    if not check_and_increment_usage(len(news_to_process)):
+        logger.error("❌ Limite diário excedido. A saltar processamento.")
+        # Guarda as não processadas para próxima run
+        remaining = news_list[MAX_PER_RUN:]
+        if remaining:
+            logger.info(f"⏳ {len(remaining)} notícias ficam para próxima execução")
+        # Escreve ficheiro vazio ou só com fallback
+        processed = []
+        for news in news_to_process:
+            fallback = {
+                **news,
+                "processed_at": datetime.now().isoformat(),
+                "processed_by": "fallback_quota",
+                "title": news.get("title", ""),
+                "subtitle": news.get("summary", "")[:100],
+                "summary": news.get("summary", "")[:200],
+                "content": "",
+                "category": categorize_news(news),
+                "league": extract_league(news),
+                "clubs": extract_clubs(news),
+                "players": [],
+                "tags": [],
+                "reliability": "baixa",
+                "news_type": "especulacao",
+                "reliability_score": 0.3,
+                "source_credibility": "media",
+                "tags": [],
+                "related_news_ids": []
+            }
+            processed.append(fallback)
+    else:
+        # Processa com IA
+        processed = []
+        for i, news in enumerate(news_to_process):
+            logger.info(f"📰 [{i+1}/{len(news_to_process)}] {news.get('title', '')[:60]}")
+            processed_news = process_news(news)
+            processed.append(processed_news)
+
+            # Rate limiting entre pedidos
+            time.sleep(2)
 
     # Guarda resultado
     output = {
@@ -327,6 +394,7 @@ def process_all_news(input_file: str, output_file: str):
         "news": processed
     }
 
+    os.makedirs(os.path.dirname(output_file), exist_ok=True)
     with open(output_file, "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
 

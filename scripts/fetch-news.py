@@ -26,27 +26,6 @@ logger = logging.getLogger(__name__)
 # ============================================
 NEWS_SOURCES = {
     # Portugal
-    "record": {
-        "name": "Record",
-        "url": "https://www.record.pt/rss.xml",
-        "type": "rss",
-        "leagues": ["Liga Portugal", "Champions League", "Europa League"],
-        "country": "PT"
-    },
-    "abola": {
-        "name": "A Bola",
-        "url": "https://www.abola.pt/rss",
-        "type": "rss",
-        "leagues": ["Liga Portugal", "Champions League", "Europa League"],
-        "country": "PT"
-    },
-    "ojogo": {
-        "name": "O Jogo",
-        "url": "https://www.ojogo.pt/rss.xml",
-        "type": "rss",
-        "leagues": ["Liga Portugal", "Champions League", "Europa League"],
-        "country": "PT"
-    },
 
     # Inglaterra
     "bbc_sport": {
@@ -79,13 +58,6 @@ NEWS_SOURCES = {
         "leagues": ["La Liga", "Champions League", "Copa del Rey"],
         "country": "ES"
     },
-    "as": {
-        "name": "AS",
-        "url": "https://as.com/rss/tags/ultimas_noticias.xml",
-        "type": "rss",
-        "leagues": ["La Liga", "Champions League", "Copa del Rey"],
-        "country": "ES"
-    },
     "mundodeportivo": {
         "name": "Mundo Deportivo",
         "url": "https://www.mundodeportivo.com/rss/portada.xml",
@@ -102,63 +74,10 @@ NEWS_SOURCES = {
         "leagues": ["Serie A", "Champions League", "Coppa Italia"],
         "country": "IT"
     },
-    "corrieredellosport": {
-        "name": "Corriere dello Sport",
-        "url": "https://www.corrieredellosport.it/rss",
-        "type": "rss",
-        "leagues": ["Serie A", "Champions League", "Coppa Italia"],
-        "country": "IT"
-    },
-    "tuttosport": {
-        "name": "Tuttosport",
-        "url": "https://www.tuttosport.com/rss",
-        "type": "rss",
-        "leagues": ["Serie A", "Champions League", "Coppa Italia"],
-        "country": "IT"
-    },
-
-    # Alemanha
-    "kicker": {
-        "name": "Kicker",
-        "url": "https://www.kicker.de/news/fussball/rss/rss.xml",
-        "type": "rss",
-        "leagues": ["Bundesliga", "2. Bundesliga", "DFB-Pokal", "Champions League"],
-        "country": "DE"
-    },
-
-    # França
-    "lequipe": {
-        "name": "L'Équipe",
-        "url": "https://www.lequipe.fr/rss/actu_football.xml",
-        "type": "rss",
-        "leagues": ["Ligue 1", "Ligue 2", "Coupe de France", "Champions League"],
-        "country": "FR"
-    },
 
     # Internacionais
-    "uefa": {
-        "name": "UEFA",
-        "url": "https://www.uefa.com/rssfeed/news/",
-        "type": "rss",
-        "leagues": ["Champions League", "Europa League", "Conference League", "Nations League"],
-        "country": "EU"
-    },
-    "fifa": {
-        "name": "FIFA",
-        "url": "https://www.fifa.com/rss-feeds/news/",
-        "type": "rss",
-        "leagues": ["World Cup", "Seleções", "Internacional"],
-        "country": "INT"
-    },
 
     # Brasil
-    "globoesporte": {
-        "name": "Globo Esporte",
-        "url": "https://ge.globo.com/rss/ultimas/",
-        "type": "rss",
-        "leagues": ["Brasileirão", "Copa do Brasil", "Libertadores", "Seleção"],
-        "country": "BR"
-    },
     "espn_br": {
         "name": "ESPN Brasil",
         "url": "https://www.espn.com.br/espn/rss",
