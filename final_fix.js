@@ -62,9 +62,6 @@ function main() {
   console.log('Fim');
 }
 
-const fs = require('fs');
-const path = require('path');
-
 function norm(s) {
   return s.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
     .replace(/[\/\\:*?"<>|]/g, "").replace(/[._-]/g, " ")
