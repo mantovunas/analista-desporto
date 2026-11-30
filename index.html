@@ -1120,12 +1120,14 @@ function teamColor(t){const k=short(t).toLowerCase();for(const n in TEAMCOL){if(
 function inkOn(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?"#141210":"#ffffff"}
 function teamBanner(team){
   const c=teamColor(team)||"#141210",ink=inkOn(c);
-  const icon = clubIconImg(team, 140);
+  const icon = clubIconImg(team, 160);
   return `<div class="tbanner" style="background:${c};color:${ink}">
     <div class="tk">A tua equipa</div>
     <div class="tn-banner">
-      <div class="team-logo-large">${icon}</div>
-      <div class="team-name-large">${esc(short(team))}</div>
+      <div class="team-info-left">
+        <div class="team-name-large">${esc(short(team))}</div>
+      </div>
+      <div class="team-logo-right">${icon}</div>
     </div>
     <button class="btn sec" id="pick" style="color:${ink};border-color:${ink}">Mudar</button>
   </div>`;
