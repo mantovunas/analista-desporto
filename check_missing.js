@@ -14,15 +14,19 @@ const teams = lines.slice(1).map(line => {
   return { liga: liga.trim(), equipa: equipa.trim() };
 });
 
-// Lê TEAMCOL do index.html - parser mais robusto
+// Lê TEAMCOL do index.html - lê a linha completa
 const htmlContent = fs.readFileSync(INDEX_HTML, 'utf-8');
-const teamColMatch = htmlContent.match(/const TEAMCOL=(\{[\s\S]*?\});/);
-if (!teamColMatch) {
+const htmlLines = htmlContent.split('\n');
+const teamColLine = htmlLines.find(l => l.trim().startsWith('const TEAMCOL='));
+if (!teamColLine) {
   console.log('TEAMCOL não encontrado');
   process.exit(1);
 }
 
-const teamColStr = teamColMatch[1];
+// Extrai o objeto entre { e };
+const start = teamColLine.indexOf('{');
+const end = teamColLine.lastIndexOf('}');
+const teamColStr = teamColLine.substring(start, end + 1);
 
 // Parser manual para evitar problemas com eval
 const TEAMCOL = {};
