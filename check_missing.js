@@ -14,18 +14,24 @@ const teams = lines.slice(1).map(line => {
   return { liga: liga.trim(), equipa: equipa.trim() };
 });
 
-// Lê TEAMCOL do index.html
+// Lê TEAMCOL do index.html - parser mais robusto
 const htmlContent = fs.readFileSync(INDEX_HTML, 'utf-8');
-const teamColMatch = htmlContent.match(/const TEAMCOL=(\{.*?\});/s);
+const teamColMatch = htmlContent.match(/const TEAMCOL=(\{[\s\S]*?\});/);
 if (!teamColMatch) {
   console.log('TEAMCOL não encontrado');
   process.exit(1);
 }
 
 const teamColStr = teamColMatch[1];
-// Adiciona aspas nas chaves que não têm (para eval funcionar)
-const teamColStrFixed = teamColStr.replace(/([a-zA-Z0-9_][a-zA-Z0-9_ '&\.]*?):/g, '"$1":');
-const TEAMCOL = eval('(' + teamColStrFixed + ')');
+
+// Parser manual para evitar problemas com eval
+const TEAMCOL = {};
+const pairs = teamColStr.matchAll(/"([^"]+)"\s*:\s*"([^"]+)"/g);
+for (const match of pairs) {
+  TEAMCOL[match[1]] = match[2];
+}
+
+console.log(`TEAMCOL carregado: ${Object.keys(TEAMCOL).length} entradas`);
 
 // Normalização igual à do index.html
 function normalizeForMatch(name) {
@@ -107,32 +113,8 @@ if (missingLogos.length > 0) {
   console.log('');
 }
 
-// Gera código para adicionar ao TEAMCOL (cores padrão por liga)
 console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-console.log('💡 SUGESTÃO DE CORES PARA ADICIONAR AO TEAMCOL:');
-console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
-
-const leagueDefaultColors = {
-  'Liga Portugal': '#1a7a3a',
-  'Premier League': '#37003c',
-  'La Liga': '#ee252a',
-  'Championship': '#e6b800',
-  'Eredivisie': '#ff6c00',
-  'Serie A': '#0098db',
-  'Bundesliga': '#d0091b',
-  'Ligue 1': '#0033a0',
-  'Brasileirão': '#009b3a'
-};
-
-const suggestions = {};
-missingColors.forEach(({ equipa, liga, normalized }) => {
-  const color = leagueDefaultColors[liga] || '#333333';
-  if (!suggestions[normalized]) {
-    suggestions[normalized] = { equipa, liga, color };
-  }
-});
-
-console.log('Copia e adiciona ao TEAMCOL no index.html:\n');
-Object.entries(suggestions).forEach(([key, { equipa, liga, color }]) => {
-  console.log(`  "${key}": "${color}",  // ${equipa} (${liga})`);
-});
+console.log('✅ RESUMO FINAL:');
+console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+console.log(`Cores: ${foundColors.length}/${teams.length} OK (${((foundColors.length/teams.length)*100).toFixed(1)}%)`);
+console.log(`Logos: ${foundLogos.length}/${teams.length} OK (${((foundLogos.length/teams.length)*100).toFixed(1)}%)`);
