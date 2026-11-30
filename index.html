@@ -456,11 +456,15 @@ const short=t=>{const c=t.replace(/^1\.\s*/,"").replace(/\b(FC|CF|AFC|SAD|AC|SC|
 const ICON_BASE = "icons/clubs/";
 
 function iconFileName(teamName) {
-  // Normaliza para nome de ficheiro: remove acentos, chars inválidos, apara espaços
+  // Normaliza para nome de ficheiro: mesmo algoritmo do check_missing.js
   return teamName.trim()
     .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
     .replace(/[/\\:*?"<>|]/g, "")
-    .replace(/\s+/g, " ") + ".png";
+    .replace(/[._-]/g, " ")
+    .replace(/\b(fc|cf|sc|cd|afc|sad|club|clube|de|futebol|ac|ud|rc|rcd|ca|sl|gd|cp|and|fk|sk|bk|if|ff|gf|id|ik|tb|tv|vs|sv|tsg|vfb|vfl|rb|sv)\b\.?/g, " ")
+    .replace(/\s+/g, " ")
+    .trim() + ".png";
 }
 
 function clubIconUrl(teamName) {
