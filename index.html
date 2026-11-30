@@ -114,18 +114,24 @@ footer a{color:var(--accent)}
 .warn{font-size:12.5px;color:var(--muted);border-left:3px solid var(--draw);padding-left:10px;margin:10px 0}
 
 /* ---------- Ícones dos clubes ---------- */
-.team-with-icon{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.team-name{font-weight:600;line-height:1}
-.vs-sep{display:inline-flex;align-items:center;color:var(--muted);font-weight:500}
-.game .teams{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;margin:4px 0 8px;flex-wrap:wrap}
-.cover .vs{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-.cover .team-with-icon{flex-direction:column;gap:4px;text-align:center}
-.cover .team-name{font-size:18px;font-weight:700;line-height:1.1}
-.tbanner .team-with-icon{flex-direction:column;gap:6px;text-align:center}
-.tbanner .team-name{font-size:20px;font-weight:800;line-height:1.1}
-.res .m{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.res .m .team-with-icon{flex-direction:row;gap:6px}
-.res .m .team-name{font-weight:600}
+.team-block{display:inline-flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.team-icon{flex-shrink:0}
+.team-label{font-weight:700;line-height:1.1;white-space:nowrap}
+.vs-sep{display:inline-flex;align-items:center;color:var(--muted);font-weight:500;font-size:14px}
+
+.game .teams{display:flex;align-items:center;justify-content:center;gap:16px;font-weight:600;margin:8px 0 12px;flex-wrap:wrap}
+.game .teams .team-block{flex-direction:row;gap:10px;align-items:center;justify-content:center;text-align:center}
+
+.cover .vs{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;margin-top:28px}
+.cover .team-block{flex-direction:column;gap:10px;align-items:center;text-align:center}
+.cover .team-label{font-size:clamp(20px,2.5vw,28px);font-weight:800;line-height:1.1}
+
+.tbanner .team-block{flex-direction:column;gap:12px;align-items:center;text-align:center}
+.tbanner .team-label{font-size:clamp(24px,3vw,36px);font-weight:800;line-height:1.1}
+
+.res .m{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.res .m .team-block{flex-direction:row;gap:6px;align-items:center;justify-content:center;text-align:center}
+.res .m .team-label{font-weight:600}
 
 /* Animação suave ao carregar ícones */
 .club-icon{transition:opacity .15s ease,transform .15s ease}
@@ -184,8 +190,8 @@ th{font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .cover .big .n{font-size:clamp(110px,32vw,220px);line-height:1;letter-spacing:-.04em;padding:.04em 0 .1em;font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
 .cover .big .p{font-size:clamp(40px,11vw,80px);line-height:1;color:var(--accent);margin-top:.35em;margin-left:6px}
 .cover .win{font-size:12px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;margin-top:16px;position:relative}
-.cover .vs{font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,60px);line-height:1.15;margin-top:22px;font-variant-ligatures:none;font-feature-settings:"liga" 0}
-.cover .vs i{color:var(--accent);font-weight:800}
+.cover .vs{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;margin-top:28px}
+.cover .vs-sep{font-family:var(--serif);font-weight:800;font-size:clamp(32px,3.5vw,56px);color:var(--accent);white-space:nowrap;letter-spacing:.02em}
 .cover .bar{height:16px;margin:18px auto 0;max-width:520px;background:rgba(127,127,127,.2)}
 .cover .lab{display:flex;justify-content:space-between;max-width:520px;margin:8px auto 0;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
 .cover .meta{font-size:13px;color:var(--muted);margin-top:12px}
@@ -242,8 +248,9 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   .cover .big .p{font-size:clamp(32px,10vw,56px);margin-top:.25em;margin-left:4px}
   .cover .win{font-size:11px;margin-top:12px}
   .cover .vs{font-size:clamp(22px,7vw,40px);margin-top:16px;line-height:1.1}
-  .cover .team-with-icon{gap:4px}
-  .cover .team-name{font-size:16px;font-weight:700}
+  .cover .vs-sep{font-size:clamp(20px,5vw,32px)}
+  .cover .team-block{gap:6px}
+  .cover .team-label{font-size:16px;font-weight:700}
   .cover .bar{height:12px;margin:14px auto 0;max-width:90vw}
   .cover .lab{font-size:11px;max-width:90vw;margin:6px auto 0}
   .cover .meta{font-size:12px;margin-top:10px}
@@ -254,9 +261,10 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   .cover .big .n{font-size:clamp(70px,25vw,130px)}
   .cover .big .p{font-size:clamp(28px,9vw,50px)}
   .cover .vs{font-size:clamp(20px,6.5vw,36px)}
-  .cover .team-name{font-size:15px}
+  .cover .vs-sep{font-size:clamp(18px,4.5vw,28px)}
+  .cover .team-label{font-size:15px}
   .tbanner .tn{font-size:clamp(36px,11vw,72px)}
-  .tbanner .team-name{font-size:18px}
+  .tbanner .team-label{font-size:18px}
 }
 
 /* Evita overflow horizontal em mobile */
@@ -450,7 +458,7 @@ function gameCard(r){
   const iconAway = clubIconImg(r.fora, 28);
   return `<div class="card game">
     <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
-    <div class="teams"><span class="team-with-icon">${iconHome}<span class="team-name">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-with-icon">${esc(short(r.fora))}${iconAway}</span></div>
+    <div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
     <div class="bar" role="img" aria-label="probabilidades casa, empate, fora"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>
     <div class="probs"><span>🏠 ${pct(f[0])}</span><span>🤝 ${pct(f[1])}</span><span>✈️ ${pct(f[2])}</span></div>
     <div class="chips">
@@ -469,13 +477,22 @@ const sameTeam=(a,b)=>{a=nrm(a);b=nrm(b);return a.length>2&&b.length>2&&(a===b||
 function heroCard(r,tag){
   const f=fin(r),k=new Date(r.inicio_utc),i=f.indexOf(Math.max(...f));
   const win=i===0?esc(short(r.casa))+" ganha":i===2?esc(short(r.fora))+" ganha":"Empate";
-  // Ícones maiores (36px) para o destaque
   const iconHome = clubIconImg(r.casa, 48);
   const iconAway = clubIconImg(r.fora, 48);
   return `<div class="cover"><span class="tag">${tag||"O jogo do dia"} · ${esc(r.liga)}</span>
     <div class="big"><span class="n">${Math.round(f[i]*100)}</span><span class="p">%</span></div>
     <div class="win">${win}</div>
-    <div class="vs"><span class="team-with-icon">${iconHome}<span class="team-name">${esc(short(r.casa))}</span></span> <i>contra</i> <span class="team-with-icon">${esc(short(r.fora))}${iconAway}</span></div>
+    <div class="vs">
+      <span class="team-block">
+        <span class="team-icon">${iconHome}</span>
+        <span class="team-label">${esc(short(r.casa))}</span>
+      </span>
+      <span class="vs-sep"><i>contra</i></span>
+      <span class="team-block">
+        <span class="team-icon">${iconAway}</span>
+        <span class="team-label">${esc(short(r.fora))}</span>
+      </span>
+    </div>
     <div class="bar"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>
     <div class="lab"><span>Casa ${Math.round(f[0]*100)}</span><span style="color:var(--accent)">Empate ${Math.round(f[1]*100)}</span><span style="color:var(--muted)">Fora ${Math.round(f[2]*100)}</span></div>
     <div class="meta">${fmtDay(k)} às ${fmtHour(k)}${num(r.xg_casa)?` · golos esperados ${num(r.xg_casa).toFixed(1)}–${num(r.xg_fora).toFixed(1)}`:""}</div></div>`;
@@ -999,7 +1016,7 @@ function extraCard(r){
   const k=new Date(r.data);
   const iconHome = clubIconImg(r.casa, 28);
   const iconAway = clubIconImg(r.fora, 28);
-  return `<div class="card game"><div class="top"><span>🕗 ${fmtDay(k)} · ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div><div class="teams"><span class="team-with-icon">${iconHome}<span class="team-name">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-with-icon">${esc(short(r.fora))}${iconAway}</span></div><div class="muted">Só resultados: nesta liga o bot não faz previsões.</div></div>`;
+  return `<div class="card game"><div class="top"><span>🕗 ${fmtDay(k)} · ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div><div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div><div class="muted">Só resultados: nesta liga o bot não faz previsões.</div></div>`;
 }
 function botVsTeam(team){
   const R=(DATA.P||[]).filter(r=>r.estado==="resolvida"&&fin(r)&&(sameTeam(r.casa,team)||sameTeam(r.fora,team)));
@@ -1020,7 +1037,7 @@ function teamPanel(team){
       h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda.</div>`+X.last.map(r=>{
         const iconHome = clubIconImg(r.casa, 28);
         const iconAway = clubIconImg(r.fora, 28);
-        return `<div class="res"><div class="m"><span class="team-with-icon">${iconHome}<span class="team-name"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-with-icon"><span class="team-name"><b>${esc(short(r.fora))}</b></span>${iconAway}</span><div class="muted">${new Date(r.data).toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ})} · ${esc(r.liga)}</div></div></div>`;
+        return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span><div class="muted">${new Date(r.data).toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ})} · ${esc(r.liga)}</div></div></div>`;
       }).join("")+`</div>`;
     }
     return h;
@@ -1032,7 +1049,7 @@ function teamPanel(team){
     h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda. Só jogos analisados pelo bot.</div>`+L.map(r=>{
       const iconHome = clubIconImg(r.casa, 28);
       const iconAway = clubIconImg(r.fora, 28);
-      return `<div class="res"><div class="m"><span class="team-with-icon">${iconHome}<span class="team-name"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-with-icon"><span class="team-name"><b>${esc(short(r.fora))}</b></span>${iconAway}</span></div></div>`;
+      return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span></div></div>`;
     }).join("")+`</div>`;
   }
   h+=botVsTeam(team);
@@ -1047,7 +1064,7 @@ function inkOn(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255
 function teamBanner(team){
   const c=teamColor(team)||"#141210",ink=inkOn(c);
   const icon = clubIconImg(team, 56);
-  return `<div class="tbanner" style="background:${c};color:${ink}"><div class="tk">A tua equipa</div><div class="tn"><span class="team-with-icon">${icon}<span class="team-name">${esc(short(team))}</span></span></div><button class="btn sec" id="pick" style="color:${ink};border-color:${ink}">Mudar</button></div>`;
+  return `<div class="tbanner" style="background:${c};color:${ink}"><div class="tk">A tua equipa</div><div class="tn"><span class="team-block"><span class="team-icon">${icon}</span><span class="team-label">${esc(short(team))}</span></span></div><button class="btn sec" id="pick" style="color:${ink};border-color:${ink}">Mudar</button></div>`;
 }
 function renderEquipa(){
   const team=getTeam();
