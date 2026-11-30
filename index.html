@@ -300,7 +300,6 @@ const ALIAS={"sporting lisbon":"Sporting","sporting cp":"Sporting","sporting clu
 const short=t=>{const c=t.replace(/^1\.\s*/,"").replace(/\b(FC|CF|AFC|SAD|AC|SC|CD|AS|RC|RCD|OGC|SS|SSC|US|TSG|VfB|VfL|SV|RB)\b\.?/g," ").replace(/\s+/g," ").trim()||t;return ALIAS[t.toLowerCase().trim()]||ALIAS[c.toLowerCase()]||c};
 
 /* ---------- Ícones dos clubes (PNG em /icons/clubs/) ---------- */
-const ICON_CACHE = {};
 const ICON_BASE = "icons/clubs/";
 
 function iconFileName(teamName) {
@@ -312,28 +311,22 @@ function iconFileName(teamName) {
 }
 
 function clubIconUrl(teamName) {
-  const key = teamName.trim();
-  if (ICON_CACHE[key] !== undefined) return ICON_CACHE[key];
-  const url = ICON_BASE + encodeURIComponent(iconFileName(key));
-  // Testa se existe (HEAD) — assíncrono, guarda no cache
-  fetch(url, { method: "HEAD", cache: "no-store" })
-    .then(r => { ICON_CACHE[key] = r.ok ? url : null; })
-    .catch(() => { ICON_CACHE[key] = null; });
-  return null; // primeira chamada devolve null; nas seguintes já tem cache
+  // Devolve URL diretamente — sem HEAD check assíncrono
+  // Ícones em falta são escondidos via CSS (onerror)
+  return ICON_BASE + encodeURIComponent(iconFileName(teamName.trim()));
 }
 
 function clubIconImg(teamName, size = 20) {
   const url = clubIconUrl(teamName);
-  if (!url) return "";
-  return `<img src="${url}" class="club-icon" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.15);background:var(--card);border:1px solid var(--line);vertical-align:middle">`;
+  return `<img src="${url}" class="club-icon" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.15);background:var(--card);border:1px solid var(--line);vertical-align:middle" onerror="this.style.display='none'">`;
 }
 
-// Pré-carrega ícones de uma lista de equipas (chama ao carregar a página)
+// Pré-carrega ícones (opcional: aquece cache do browser)
 function preloadClubIcons(teams) {
   const seen = new Set();
   teams.forEach(t => {
     const k = t.trim();
-    if (!seen.has(k)) { seen.add(k); clubIconUrl(k); }
+    if (!seen.has(k)) { seen.add(k); new Image().src = clubIconUrl(k); }
   });
 }
 const fmtDay=d=>new Intl.DateTimeFormat("pt-PT",{weekday:"long",day:"numeric",month:"long",timeZone:TZ}).format(d);
