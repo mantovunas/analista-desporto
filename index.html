@@ -1202,6 +1202,11 @@ function renderNewsGrid(news, append=false){
   grid.insertAdjacentHTML("beforeend", html);
   NEWS_STATE.displayedCount += toShow.length;
 
+  // Garantir que todos os cards têm data-idx (fix para cache/render)
+  grid.querySelectorAll(".news-card:not(.skeleton)").forEach((card, i) => {
+    if(!card.dataset.idx) card.dataset.idx = String(NEWS_STATE.displayedCount - toShow.length + i);
+  });
+
   // Delegação de eventos no grid (mais robusto que handlers por card)
   grid.onclick = (e) => {
     try {
@@ -1209,6 +1214,7 @@ function renderNewsGrid(news, append=false){
       if(!card) return;
       if(e.target.closest("a[target='_blank']")) return;
       const idx = parseInt(card.dataset.idx, 10);
+      if(isNaN(idx)) { console.warn("idx inválido:", card.dataset.idx); return; }
       console.log("Click no card idx:", idx, "filteredNews length:", NEWS_STATE.filteredNews.length);
       const news = NEWS_STATE.filteredNews[idx];
       if(news) openNewsModal(news);
