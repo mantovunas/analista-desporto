@@ -1204,12 +1204,18 @@ function renderNewsGrid(news, append=false){
 
   // Delegação de eventos no grid (mais robusto que handlers por card)
   grid.onclick = (e) => {
-    const card = e.target.closest(".news-card:not(.skeleton)");
-    if(!card) return;
-    if(e.target.closest("a[target='_blank']")) return;
-    const idx = parseInt(card.dataset.idx, 10);
-    const news = NEWS_STATE.filteredNews[idx];
-    if(news) openNewsModal(news);
+    try {
+      const card = e.target.closest(".news-card:not(.skeleton)");
+      if(!card) return;
+      if(e.target.closest("a[target='_blank']")) return;
+      const idx = parseInt(card.dataset.idx, 10);
+      console.log("Click no card idx:", idx, "filteredNews length:", NEWS_STATE.filteredNews.length);
+      const news = NEWS_STATE.filteredNews[idx];
+      if(news) openNewsModal(news);
+      else console.warn("Notícia não encontrada para idx:", idx);
+    } catch (err) {
+      console.error("Erro ao abrir modal:", err);
+    }
   };
 
   const loadMoreBtn = document.getElementById("loadMoreNews");
