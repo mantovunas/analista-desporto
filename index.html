@@ -95,29 +95,59 @@ nav button[aria-selected="true"]{background:var(--accent);border-color:var(--acc
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;width:min(92vw,400px)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 
-/* Modal de notícias - maior (900px/90vh), só scroll vertical, sem scroll horizontal */
-dialog .news-modal-form,
-dialog .news-modal-form[style*="max-width:900px"] {
-  width: 95vw !important;
+/* ============ MODAL NOTÍCIAS - 900px/85vh com margens, só scroll vertical ============ */
+/* Dialog base: transparente, não limita o form interno */
+dialog#dlg {
+  max-width: none !important;
+  max-height: none !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: auto !important;
+  overflow: visible !important;
+  border: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+/* Form dentro do modal: É ESTE que define o tamanho (90vw/85vh, max 900px) */
+dialog#dlg .news-modal-form,
+dialog#dlg form.news-modal-form {
+  width: 90vw !important;
   max-width: 900px !important;
-  max-height: 90vh !important;
-  max-height: 90dvh !important;
+  max-height: 85vh !important;
+  max-height: 85dvh !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
   padding: 0 !important;
   margin: auto !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  border-radius: 16px !important;
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
 }
 
-/* Garante que o dialog em si não limita o form */
-dialog:has(.news-modal-form) {
-  max-width: none !important;
-  max-height: none !important;
-  overflow: visible !important;
+/* Fallback genérico para qualquer form dentro de dialog com max-width 900px */
+dialog form[style*="900px"],
+dialog form[style*="max-width:900"] {
+  width: 90vw !important;
+  max-width: 900px !important;
+  max-height: 85vh !important;
+  max-height: 85dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
   padding: 0 !important;
+  margin: auto !important;
+  box-sizing: border-box !important;
+  border-radius: 16px !important;
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
 }
 
-/* Conteúdo do artigo: sem quebra de linha forçada, pre-wrap para manter parágrafos da IA */
-#dlg article {
+/* Artigo: mantém parágrafos da IA, sem overflow horizontal */
+#dlg article,
+dialog#dlg article {
   line-height: 1.8 !important;
   font-size: 16px !important;
   color: var(--ink) !important;
@@ -125,6 +155,67 @@ dialog:has(.news-modal-form) {
   word-wrap: break-word !important;
   overflow-wrap: break-word !important;
   max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Títulos e parágrafos dentro do modal: sem overflow horizontal */
+#dlg h2,
+#dlg p,
+#dlg div {
+  max-width: 100% !important;
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+  box-sizing: border-box !important;
+}
+
+/* Container interno com padding */
+#dlg .news-modal-form > div[style*="padding:24px"] {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Imagem no topo do modal */
+#dlg img[style*="width:100%"] {
+  max-width: 100% !important;
+  height: auto !important;
+  display: block !important;
+}
+
+/* Botão fechar posicionado corretamente */
+#dlg .btn.sec[style*="position:absolute"] {
+  position: absolute !important;
+  top: 12px !important;
+  right: 12px !important;
+  z-index: 10 !important;
+}
+
+/* Mobile: ajustes para ecrãs pequenos */
+@media (max-width: 480px) {
+  dialog#dlg .news-modal-form,
+  dialog#dlg form.news-modal-form,
+  dialog form[style*="900px"],
+  dialog form[style*="max-width:900"] {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    max-height: 90vh !important;
+    max-height: 90dvh !important;
+    border-radius: 12px !important;
+  }
+
+  #dlg article,
+  dialog#dlg article {
+    font-size: 15px !important;
+    line-height: 1.7 !important;
+  }
+
+  #dlg h2 {
+    font-size: clamp(20px, 5vw, 24px) !important;
+  }
+
+  .news-detail-meta {
+    font-size: 12px !important;
+    gap: 8px !important;
+  }
 }
 dialog h3{margin:0 0 4px}
 .tabs2{display:flex;gap:6px;margin:10px 0}
@@ -1066,7 +1157,7 @@ function newsCard(n, idx){
   </article>`;
 }
 
-// Modal de detalhe - mostra versão IA completa (ecrã grande 900px/90vh, artigo completo, sem fiabilidade, só scroll vertical)
+// Modal de detalhe - mostra versão IA completa (900px/90vh com margens, artigo completo PT-PT, só scroll vertical)
 function openNewsModal(n){
   const dlg = document.getElementById("dlg");
   const catLabel = n.category_labels?.[n.category] || n.category;
@@ -1086,31 +1177,33 @@ function openNewsModal(n){
     .join("");
 
   // Versão IA (content) como artigo principal - ARTIGO COMPLETO, sem "null"
+  // Prioridade: content (IA completo) > summary > subtitle
   const iaContent = (n.content && n.content.trim()) ? n.content.trim() : (n.summary && n.summary.trim()) ? n.summary.trim() : (n.subtitle && n.subtitle.trim()) ? n.subtitle.trim() : "";
 
   // Debug logging
-  console.log("openNewsModal - n.content:", n.content ? "present" : "missing", "iaContent length:", iaContent.length, "preview:", iaContent.slice(0, 100));
+  console.log("openNewsModal - n.content:", n.content ? "present (" + n.content.length + " chars)" : "missing", "iaContent length:", iaContent.length, "preview:", iaContent.slice(0, 150));
 
-  dlg.innerHTML = `<form method="dialog" class="news-modal-form" style="max-width:900px;width:95vw;max-height:90vh;max-height:90dvh;overflow-y:auto;overflow-x:hidden;padding:0;margin:auto">
+  // HTML do modal - 90vw/85vh com margens visíveis, max 900px largura
+  dlg.innerHTML = `<form method="dialog" class="news-modal-form" style="width:90vw;max-width:900px;max-height:85vh;max-height:85dvh;overflow-y:auto;overflow-x:hidden;padding:0;margin:auto;box-sizing:border-box;border-radius:16px">
     <button class="btn sec" style="position:absolute;top:12px;right:12px;z-index:1" value="close" aria-label="Fechar">✕</button>
     ${img}
     <div style="padding:24px;max-width:100%;box-sizing:border-box">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         ${clubIcons ? `<span class="news-club-icons">${clubIcons}</span>` : ""}
-        <span class="news-cat" style="background:${catColor}">${escHtml(catLabel)}</span>
+        <span class="news-cat" style="background:${catColor};color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase">${escHtml(catLabel)}</span>
         ${typeBadge}
       </div>
-      <h2 style="margin:8px 0 8px;font-size:26px;line-height:1.25;max-width:100%;word-wrap:break-word;overflow-wrap:break-word">${escHtml(n.title)}</h2>
-      ${n.subtitle ? `<p style="color:var(--muted);margin:0 0 16px;font-size:16px;max-width:100%;word-wrap:break-word;overflow-wrap:break-word">${escHtml(n.subtitle)}</p>` : ""}
+      <h2 style="margin:8px 0 16px;font-size:clamp(22px,3vw,28px);line-height:1.25;max-width:100%;word-wrap:break-word;overflow-wrap:break-word;color:var(--ink)">${escHtml(n.title)}</h2>
+      ${n.subtitle ? `<p style="color:var(--muted);margin:0 0 16px;font-size:16px;line-height:1.6;max-width:100%;word-wrap:break-word;overflow-wrap:break-word">${escHtml(n.subtitle)}</p>` : ""}
 
-      <!-- Artigo escrito pela IA (versão PT-PT) - ARTIGO COMPLETO -->
+      <!-- Artigo escrito pela IA (versão PT-PT completa) -->
       ${iaContent ? `<article style="line-height:1.8;font-size:16px;color:var(--ink);white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;max-width:100%">${escHtml(iaContent)}</article>` :
-         `<p style="color:var(--muted);font-style:italic">Artigo completo indisponível. Ver fonte original.</p>`}
+         `<p style="color:var(--muted);font-style:italic;margin-top:16px">Artigo completo indisponível. Ver fonte original.</p>`}
 
       <!-- Fonte original no rodapé -->
-      <div class="news-detail-meta" style="font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;box-sizing:border-box">
-        <span>📰 Artigo escrito pela IA baseado em: <a href="${escHtml(n.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">${escHtml(n.source)}</a></span>
-        <span>🌍 ${escHtml(n.source_country || "")}</span>
+      <div class="news-detail-meta" style="font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;box-sizing:border-box;line-height:1.6">
+        <span>📰 Artigo escrito pela IA baseado em: <a href="${escHtml(n.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:underline">${escHtml(n.source)}</a></span>
+        ${n.source_country ? `<span>🌍 ${escHtml(n.source_country)}</span>` : ""}
         <span>📅 Publicado original: ${formatDateFull(n.published_at)}</span>
         <span>⚙️ Processado: ${formatDateFull(n.processed_at)}</span>
         ${n.league ? `<span>🏆 Liga: ${escHtml(n.league)}</span>` : ""}
@@ -1120,11 +1213,20 @@ function openNewsModal(n){
         ${n.processed_by ? `<span>🤖 IA: ${escHtml(n.processed_by)}</span>` : ""}
       </div>
 
-      ${related ? `<div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;box-sizing:border-box"><strong>Notícias relacionadas:</strong><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">${related}</div></div>` : ""}
+      ${related ? `<div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;box-sizing:border-box"><strong style="color:var(--ink)">Notícias relacionadas:</strong><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">${related}</div></div>` : ""}
     </div>
   </form>`;
 
+  // Força estilos no dialog ANTES de showModal - CRUCIAL para funcionar
+  dlg.style.cssText = "max-width:none !important; max-height:none !important; width:auto !important; height:auto !important; padding:0 !important; margin:auto !important; overflow:visible !important; border:none !important; background:transparent !important;";
+
   dlg.showModal();
+
+  // Força estilos no form após abrir (redundância segura)
+  const form = dlg.querySelector(".news-modal-form");
+  if(form) {
+    form.style.cssText = "width:90vw !important; max-width:900px !important; max-height:85vh !important; max-height:85dvh !important; overflow-y:auto !important; overflow-x:hidden !important; padding:0 !important; margin:auto !important; box-sizing:border-box !important; border-radius:16px !important; background:var(--card) !important; border:1px solid var(--line) !important;";
+  }
 
   setTimeout(() => {
     dlg.querySelectorAll(".related-news").forEach(a => {

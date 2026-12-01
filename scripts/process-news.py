@@ -246,15 +246,48 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
     return None
 
 
+def is_valid_full_text(text: str) -> bool:
+    """Verifica se o full_text extraído é válido (não é página de erro/block)"""
+    if not text or len(text.strip()) < 200:
+        return False
+    text_lower = text.lower()
+    # Detecta páginas de desafio JS, captcha, bloqueio, etc.
+    invalid_patterns = [
+        "javascript is disabled",
+        "enable javascript",
+        "verify you're not a robot",
+        "verify you are not a robot",
+        "captcha",
+        "cloudflare",
+        "access denied",
+        "blocked",
+        "rate limit",
+        "too many requests",
+        "por favor, ative o javascript",
+        "verifique se não é um robô",
+        "desafio de segurança",
+    ]
+    for pattern in invalid_patterns:
+        if pattern in text_lower:
+            return False
+    return True
+
+
 def process_news(news_item: dict) -> dict:
     """Processa uma notícia com IA - escreve versão PT-PT completa"""
     # Prepara prompt com texto completo
     full_text = news_item.get("full_text", "").strip()
+    summary = news_item.get("summary", "").strip()
+
+    # Valida full_text - se inválido, usa summary ou título
+    if not is_valid_full_text(full_text):
+        logger.warning(f"full_text inválido/bloqueado para: {news_item.get('title', '')[:50]}")
+        full_text = ""
 
     if not full_text or len(full_text) < 200:
         logger.warning(f"Artigo muito curto ou sem conteúdo: {news_item.get('title', '')[:50]}")
-        # Fallback para texto original
-        full_text = news_item.get("summary", "")
+        # Fallback para summary do RSS
+        full_text = summary
 
     prompt_data = {
         "title": news_item.get("title", ""),
@@ -279,16 +312,31 @@ def process_news(news_item: dict) -> dict:
             processed["content"] = ""
         return processed
     else:
-        # Fallback: dados básicos sem IA
-        logger.warning(f"IA falhou para: {news_item.get('title', '')[:50]}")
+        # Fallback: usa full_text extraído (artigo completo original) quando IA falha
+        logger.warning(f"IA falhou para: {news_item.get('title', '')[:50]} - a usar full_text extraído")
+        full_text = news_item.get("full_text", "").strip()
+        summary = news_item.get("summary", "").strip()
+
+        # Valida full_text - se inválido, ignora
+        if not is_valid_full_text(full_text):
+            full_text = ""
+
+        # Se full_text for muito curto ou inválido, usa summary
+        if not full_text or len(full_text) < 200:
+            full_text = summary
+
+        # Se ainda não há conteúdo útil, cria a partir do título + fonte
+        if not full_text or len(full_text) < 50:
+            full_text = f"{news_item.get('title', '')}. Fonte: {news_item.get('source', '')}. Artigo original: {news_item.get('url', '')}"
+
         fallback = {
             **news_item,
             "processed_at": datetime.now().isoformat(),
-            "processed_by": "fallback",
+            "processed_by": "fallback_fulltext",
             "title": news_item.get("title", ""),
-            "subtitle": news_item.get("summary", "")[:150],
-            "summary": news_item.get("summary", "")[:300],
-            "content": "",
+            "subtitle": (full_text[:150] + "...") if len(full_text) > 150 else full_text,
+            "summary": (full_text[:300] + "...") if len(full_text) > 300 else full_text,
+            "content": full_text,  # USA O CONTEÚDO DISPONÍVEL
             "category": categorize_news(news_item),
             "league": extract_league(news_item),
             "clubs": extract_clubs(news_item),
@@ -487,14 +535,29 @@ def process_all_news(input_file: str, output_file: str):
             logger.info(f"⏳ {len(remaining)} notícias ficam para próxima execução")
         processed = []
         for news in news_to_process:
+            full_text = news.get("full_text", "").strip()
+            summary = news.get("summary", "").strip()
+
+            # Valida full_text
+            if not is_valid_full_text(full_text):
+                full_text = ""
+
+            # Se full_text for muito curto ou inválido, usa summary
+            if not full_text or len(full_text) < 200:
+                full_text = summary
+
+            # Se ainda não há conteúdo útil, cria a partir do título + fonte
+            if not full_text or len(full_text) < 50:
+                full_text = f"{news.get('title', '')}. Fonte: {news.get('source', '')}. Artigo original: {news.get('url', '')}"
+
             fallback = {
                 **news,
                 "processed_at": datetime.now().isoformat(),
-                "processed_by": "fallback_quota",
+                "processed_by": "fallback_quota_fulltext",
                 "title": news.get("title", ""),
-                "subtitle": news.get("summary", "")[:150],
-                "summary": news.get("summary", "")[:300],
-                "content": "",
+                "subtitle": (full_text[:150] + "...") if len(full_text) > 150 else full_text,
+                "summary": (full_text[:300] + "...") if len(full_text) > 300 else full_text,
+                "content": full_text,  # USA O CONTEÚDO DISPONÍVEL
                 "category": categorize_news(news),
                 "league": extract_league(news),
                 "clubs": extract_clubs(news),
