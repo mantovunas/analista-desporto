@@ -1228,10 +1228,20 @@ function cleanContentForDisplay(text){
   t = t.replace(/(\.com\.br|\.com|\.pt)([A-Za-záéíóúàâêôãõç])/g, '$1 $2');
   // Fix missing space after .com.br. / .com. / .pt. followed by capital letter
   t = t.replace(/(\.com\.br\.|\.com\.|\.pt\.)([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])/g, '$1 $2');
-  // Fix missing space before ESPN.com.br / ESPN.com / ESPN.pt when word attached
-  t = t.replace(/([a-záéíóúàâêôãõç])(ESPN\.com\.br|ESPN\.com|ESPN\.pt)/gi, '$1 $2');
+  // Fix missing space before ESPN.com.br / ESPN.com / ESPN.pt when word attached (with optional punctuation)
+  t = t.replace(/([a-záéíóúàâêôãõç])(ESPN\.com\.br|ESPN\.com|ESPN\.pt)([.,;:]?)/gi, '$1 $2$3');
   // Fix missing space before common domains when word attached
-  t = t.replace(/([a-záéíóúàâêôãõç])(CBF\.com\.br|UEFA\.com|FIFA\.com|CONMEBOL\.com|BBC\.com|Globo\.com|GloboEsporte\.com|UOL\.com\.br|Folha\.com\.br|Estadao\.com\.br)/gi, '$1 $2');
+  t = t.replace(/([a-záéíóúàâêôãõç])(CBF\.com\.br|UEFA\.com|FIFA\.com|CONMEBOL\.com|BBC\.com|Globo\.com|GloboEsporte\.com|UOL\.com\.br|Folha\.com\.br|Estadao\.com\.br)([.,;:]?)/gi, '$1 $2$3');
+  // Fix missing space before domains followed by lowercase
+  t = t.replace(/([a-záéíóúàâêôãõç])(\w+\.(com\.br|com|pt|org|net))([.,;:]?)/gi, '$1 $2$3');
+  // Remove standalone ESPN.com.br / ESPN.com / ESPN.pt references (not part of article)
+  t = t.replace(/\bESPN\.com\.br\.?\b/gi, '');
+  t = t.replace(/\bESPN\.com\.?\b/gi, '');
+  t = t.replace(/\bESPN\.pt\.?\b/gi, '');
+  // Remove trailing "ESPN.com.br." at end of sentences
+  t = t.replace(/\s*ESPN\.com\.br\.?\s*/gi, ' ');
+  t = t.replace(/\s*ESPN\.com\.?\s*/gi, ' ');
+  t = t.replace(/\s*ESPN\.pt\.?\s*/gi, ' ');
   // Fix missing space after siglas/acronyms followed by capital letter
   t = t.replace(/\b(FIFA|UEFA|CBF|CONMEBOL|ESPN|CBS|NBC|ABC|CNN|BBC|VAR|GOL|GOLS|GOLOS|XG|XGA)\b([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])/gi, '$1 $2');
   // Fix missing space after common proper nouns followed by capital letter
