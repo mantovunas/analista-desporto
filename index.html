@@ -1202,15 +1202,15 @@ function renderNewsGrid(news, append=false){
   grid.insertAdjacentHTML("beforeend", html);
   NEWS_STATE.displayedCount += toShow.length;
 
-  grid.querySelectorAll(".news-card:not(.skeleton)").forEach(card => {
-    card.style.cursor = "pointer";
-    card.onclick = (e) => {
-      if(e.target.closest("a[target='_blank']")) return;
-      const idx = parseInt(card.dataset.idx, 10);
-      const news = NEWS_STATE.filteredNews[idx];
-      if(news) openNewsModal(news);
-    };
-  });
+  // Delegação de eventos no grid (mais robusto que handlers por card)
+  grid.onclick = (e) => {
+    const card = e.target.closest(".news-card:not(.skeleton)");
+    if(!card) return;
+    if(e.target.closest("a[target='_blank']")) return;
+    const idx = parseInt(card.dataset.idx, 10);
+    const news = NEWS_STATE.filteredNews[idx];
+    if(news) openNewsModal(news);
+  };
 
   const loadMoreBtn = document.getElementById("loadMoreNews");
   if(loadMoreBtn){
