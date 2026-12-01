@@ -28,12 +28,12 @@ TEMPERATURE = 0.3
 MAX_RETRIES = 3
 RETRY_DELAY = 5
 
-# Limites diários (OpenRouter free: 1000 req/dia)
+# Limites diários (OpenRouter free: ~1000-2000 req/dia dependendo do modelo)
 # Pipeline corre a cada 3h = 8 runs/dia
-# 5 artigos/run * 8 = 40 artigos/dia = 40 requests/dia
-# Deixa margem para outros usos
-MAX_DAILY_REQUESTS = 60
-MAX_PER_RUN = 5
+# 8 artigos/run * 8 = 64 artigos/dia = 64 requests/dia
+# Com 150-200 limite: 20-25 artigos/run * 8 = 160-200 requests/dia
+MAX_DAILY_REQUESTS = 180
+MAX_PER_RUN = 12
 
 INPUT_FILE = "site/data/news.json"
 OUTPUT_FILE = "site/data/news_processed.json"
