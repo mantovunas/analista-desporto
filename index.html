@@ -95,22 +95,36 @@ nav button[aria-selected="true"]{background:var(--accent);border-color:var(--acc
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;width:min(92vw,400px)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 
-/* Modal de notícias - maior e com scroll */
-dialog[style*="max-width:900px"],
-dialog[style*="max-width: 900px"] {
+/* Modal de notícias - maior (900px/90vh), só scroll vertical, sem scroll horizontal */
+dialog .news-modal-form,
+dialog .news-modal-form[style*="max-width:900px"] {
   width: 95vw !important;
   max-width: 900px !important;
   max-height: 90vh !important;
   max-height: 90dvh !important;
   overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 0 !important;
+  margin: auto !important;
+}
+
+/* Garante que o dialog em si não limita o form */
+dialog:has(.news-modal-form) {
+  max-width: none !important;
+  max-height: none !important;
+  overflow: visible !important;
   padding: 0 !important;
 }
-dialog[style*="max-width:900px"] form,
-dialog[style*="max-width: 900px"] form {
-  max-width: 900px !important;
-  width: 100% !important;
-  max-height: 90vh !important;
-  overflow-y: auto !important;
+
+/* Conteúdo do artigo: sem quebra de linha forçada, pre-wrap para manter parágrafos da IA */
+#dlg article {
+  line-height: 1.8 !important;
+  font-size: 16px !important;
+  color: var(--ink) !important;
+  white-space: pre-wrap !important;
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+  max-width: 100% !important;
 }
 dialog h3{margin:0 0 4px}
 .tabs2{display:flex;gap:6px;margin:10px 0}
@@ -1052,7 +1066,7 @@ function newsCard(n, idx){
   </article>`;
 }
 
-// Modal de detalhe - mostra versão IA completa (ecrã grande, artigo completo, sem fiabilidade)
+// Modal de detalhe - mostra versão IA completa (ecrã grande 900px/90vh, artigo completo, sem fiabilidade, só scroll vertical)
 function openNewsModal(n){
   const dlg = document.getElementById("dlg");
   const catLabel = n.category_labels?.[n.category] || n.category;
@@ -1071,32 +1085,30 @@ function openNewsModal(n){
     .map(x => `<a href="#" class="related-news" data-id="${escHtml(x.id)}">${escHtml(x.title)}</a>`)
     .join("");
 
-  // Versão IA (content) como artigo principal - ARTIGO COMPLETO
-  const iaContent = (n.content && n.content.trim()) ? n.content.trim() : (n.summary || n.subtitle || "");
+  // Versão IA (content) como artigo principal - ARTIGO COMPLETO, sem "null"
+  const iaContent = (n.content && n.content.trim()) ? n.content.trim() : (n.summary && n.summary.trim()) ? n.summary.trim() : (n.subtitle && n.subtitle.trim()) ? n.subtitle.trim() : "";
 
   // Debug logging
-  console.log("openNewsModal - n.content:", n.content ? "present" : "missing", "iaContent length:", iaContent.length);
+  console.log("openNewsModal - n.content:", n.content ? "present" : "missing", "iaContent length:", iaContent.length, "preview:", iaContent.slice(0, 100));
 
-  dlg.innerHTML = `<form method="dialog" style="max-width:900px;width:95vw;max-height:90vh;overflow-y:auto">
+  dlg.innerHTML = `<form method="dialog" class="news-modal-form" style="max-width:900px;width:95vw;max-height:90vh;max-height:90dvh;overflow-y:auto;overflow-x:hidden;padding:0;margin:auto">
     <button class="btn sec" style="position:absolute;top:12px;right:12px;z-index:1" value="close" aria-label="Fechar">✕</button>
     ${img}
-    <div style="padding:24px">
+    <div style="padding:24px;max-width:100%;box-sizing:border-box">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         ${clubIcons ? `<span class="news-club-icons">${clubIcons}</span>` : ""}
         <span class="news-cat" style="background:${catColor}">${escHtml(catLabel)}</span>
         ${typeBadge}
       </div>
-      <h2 style="margin:8px 0 8px;font-size:26px;line-height:1.25">${escHtml(n.title)}</h2>
-      ${n.subtitle ? `<p style="color:var(--muted);margin:0 0 16px;font-size:16px">${escHtml(n.subtitle)}</p>` : ""}
+      <h2 style="margin:8px 0 8px;font-size:26px;line-height:1.25;max-width:100%;word-wrap:break-word;overflow-wrap:break-word">${escHtml(n.title)}</h2>
+      ${n.subtitle ? `<p style="color:var(--muted);margin:0 0 16px;font-size:16px;max-width:100%;word-wrap:break-word;overflow-wrap:break-word">${escHtml(n.subtitle)}</p>` : ""}
 
       <!-- Artigo escrito pela IA (versão PT-PT) - ARTIGO COMPLETO -->
-      ${iaContent ? `<article style="line-height:1.8;font-size:16px;color:var(--ink);white-space:pre-wrap">${escHtml(iaContent)}</article>` :
-        (n.summary ? `<p style="margin:0 0 16px;line-height:1.7;color:var(--muted)">${escHtml(n.summary)}</p>` :
-         (n.subtitle ? `<p style="margin:0 0 16px;line-height:1.7;color:var(--muted)">${escHtml(n.subtitle)}</p>` :
-         `<p style="color:var(--muted);font-style:italic">Artigo completo indisponível. Ver fonte original.</p>`))}
+      ${iaContent ? `<article style="line-height:1.8;font-size:16px;color:var(--ink);white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;max-width:100%">${escHtml(iaContent)}</article>` :
+         `<p style="color:var(--muted);font-style:italic">Artigo completo indisponível. Ver fonte original.</p>`}
 
       <!-- Fonte original no rodapé -->
-      <div class="news-detail-meta" style="font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">
+      <div class="news-detail-meta" style="font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;box-sizing:border-box">
         <span>📰 Artigo escrito pela IA baseado em: <a href="${escHtml(n.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">${escHtml(n.source)}</a></span>
         <span>🌍 ${escHtml(n.source_country || "")}</span>
         <span>📅 Publicado original: ${formatDateFull(n.published_at)}</span>
@@ -1108,7 +1120,7 @@ function openNewsModal(n){
         ${n.processed_by ? `<span>🤖 IA: ${escHtml(n.processed_by)}</span>` : ""}
       </div>
 
-      ${related ? `<div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)"><strong>Notícias relacionadas:</strong><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">${related}</div></div>` : ""}
+      ${related ? `<div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;box-sizing:border-box"><strong>Notícias relacionadas:</strong><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">${related}</div></div>` : ""}
     </div>
   </form>`;
 
