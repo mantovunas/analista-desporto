@@ -1,36 +1,32 @@
 with open('index.html', 'r', encoding='utf-8') as f:
-    content = f.read()
+    lines = f.readlines()
 
-# The CORRECT JavaScript for esc function:
-# Key for double quote: '"' (string containing one double quote)
-# Value: """ (HTML entity)
-new_esc = 'const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&","<":"<",">":">",\'"\':"""}[c]));'
-new_escHtml = 'function escHtml(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&","<":"<",">":">",\'"\':"""}[c])) }'
+# The CORRECT JavaScript:
+# const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&","<":"<",">":">",'"':"""}[c]));
+# In the HTML file, we write this as a literal line.
 
-# Find and replace the broken versions
-# Current broken: has \'"\':"\\"
-# We need to find whatever is there and replace with correct version
+# Build the correct line programmatically
+# The JS object value for double quote key should be the string """
+# In Python string, we write: '"\':"""'
+esc_line = 'const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&","<":"<",">":">",\'"\':"""}[c]));\n'
+escHtml_line = 'function escHtml(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&","<":"<",">":">",\'"\':"""}[c])) }\n'
 
-import re
-
-# Pattern to match the esc function (any version)
-content = re.sub(
-    r'const esc=s=>String\(s\)\.replace\(/\[&<>"]/g,c=>\(\{"&":"&","<":"<",">":">",.*?\}\)\);',
-    new_esc,
-    content
-)
-
-content = re.sub(
-    r'function escHtml\(s\)\{ return String\(s\)\.replace\(/\[&<>"]/g, c=>\(\{"&":"&","<":"<",">":">",.*?\}\) \}',
-    new_escHtml,
-    content
-)
+# Apply fixes
+for i, line in enumerate(lines):
+    if 'const esc=s=>String(s).replace' in line and 'escHtml' not in line:
+        lines[i] = esc_line
+        print(f"Fixed line {i+1} (esc)")
+    elif 'function escHtml' in line:
+        lines[i] = escHtml_line
+        print(f"Fixed line {i+1} (escHtml)")
 
 with open('index.html', 'w', encoding='utf-8') as f:
-    f.write(content)
+    f.writelines(lines)
+
+print("Done!")
 
 # Verify
-idx = content.find('const esc=s=>')
-snippet = content[idx:idx+120]
-print('esc fixed:', 'OK' if '"' in content[idx:idx+120] else 'CHECK')
-print('esc:', repr(content[idx:idx+120]))
+with open('index.html', 'r', encoding='utf-8') as f:
+    lines = f.readlines()
+print("Line 476:", repr(lines[475]))
+print("Line 657:", repr(lines[656]))
