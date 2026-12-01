@@ -424,16 +424,9 @@ def clean_jina_artifacts(text: str) -> str:
     t = re.sub(r'([a-záéíóúàâêôãõç])(ESPN\.com\.br|ESPN\.com|ESPN\.pt)([.,;:]?)', r'\1 \2\3', t, flags=re.IGNORECASE)
     # Fix missing space before common domains when word attached
     t = re.sub(r'([a-záéíóúàâêôãõç])(CBF\.com\.br|UEFA\.com|FIFA\.com|CONMEBOL\.com|BBC\.com|Globo\.com|GloboEsporte\.com|UOL\.com\.br|Folha\.com\.br|Estadao\.com\.br)([.,;:]?)', r'\1 \2\3', t, flags=re.IGNORECASE)
-    # Fix missing space before domains followed by lowercase
-    t = re.sub(r'([a-záéíóúàâêôãõç])(\w+\.(com\.br|com|pt|org|net))([.,;:]?)', r'\1 \2\3', t, flags=re.IGNORECASE)
-    # Remove standalone ESPN.com.br / ESPN.com / ESPN.pt references (not part of article)
-    t = re.sub(r'\bESPN\.com\.br\.?\b', '', t, flags=re.IGNORECASE)
-    t = re.sub(r'\bESPN\.com\.?\b', '', t, flags=re.IGNORECASE)
-    t = re.sub(r'\bESPN\.pt\.?\b', '', t, flags=re.IGNORECASE)
-    # Remove trailing "ESPN.com.br." at end of sentences
-    t = re.sub(r'\s*ESPN\.com\.br\.?\s*', ' ', t, flags=re.IGNORECASE)
-    t = re.sub(r'\s*ESPN\.com\.?\s*', ' ', t, flags=re.IGNORECASE)
-    t = re.sub(r'\s*ESPN\.pt\.?\s*', ' ', t, flags=re.IGNORECASE)
+    # Fix missing space before domains followed by lowercase (EXCEPT ESPN domains already handled)
+    # Use case-sensitive first group to avoid matching uppercase letters in domain names
+    t = re.sub(r'([a-záéíóúàâêôãõç])((?!ESPN\.)\w+\.(com\.br|com|pt|org|net))([.,;:]?)', r'\1 \2\3', t)
     # Fix missing space after siglas/acronyms followed by capital letter (FIFADiego, UEFADiego, CBFDiego, etc.)
     t = re.sub(r'\b(FIFA|UEFA|CBF|CONMEBOL|ESPN|CBS|NBC|ABC|CNN|BBC|VAR|GOL|GOLS|GOLOS|XG|XGA)\b([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])', r'\1 \2', t)
     # Fix missing space after common proper nouns followed by capital letter
