@@ -2878,62 +2878,6 @@ def api_test():
     tg_send("\n".join(out))
 
 
-# ===== Stubs para modos/funções opcionais (evita NameError se não implementados) =====
-def tg_send(text: str):
-    """Envio simples de texto para Telegram (fallback se telegram() falhar)."""
-    try:
-        url = f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage"
-        requests.post(url, json={"chat_id": TG_CHAT, "text": text, "parse_mode": "HTML",
-                                 "disable_web_page_preview": True}, timeout=10).raise_for_status()
-    except Exception as e:  # noqa: BLE001
-        print("tg_send falhou:", e, file=sys.stderr)
-
-
-def fame_score(league: str, g: dict) -> float:
-    """Heurística de notoriedade do jogo (para escolher jogo do dia, notícias, etc.)."""
-    score = 0.0
-    famous = {"Premier League": 3, "La Liga": 3, "Serie A": 2, "Bundesliga": 2,
-              "Ligue 1": 2, "Liga Portugal": 3, "Champions League": 4}
-    score += famous.get(league, 1)
-    big = {"benfica", "porto", "sporting", "braga", "real madrid", "barcelona", "atletico madrid",
-           "manchester city", "manchester united", "liverpool", "arsenal", "chelsea", "tottenham",
-           "bayern munich", "borussia dortmund", "psg", "juventus", "inter", "milan", "napoli"}
-    for t in (g.get("home", "").lower(), g.get("away", "").lower()):
-        if any(b in t for b in big):
-            score += 1.5
-    return score
-
-
-def send_poll(shown: dict, now):
-    """Sondagem diária no grupo (stub)."""
-    pass
-
-
-def send_group_poll(shown: dict, now):
-    """Sondagem do grupo principal (stub)."""
-    pass
-
-
-def send_exact_poll(shown: dict, now):
-    """Sondagem de resultado exato (stub, só sextas)."""
-    pass
-
-
-def api_test():
-    """Teste das APIs (stub para MODO=testeapi)."""
-    tg_send("🔧 MODO=testeapi: implemente api_test() se quiser testar APIs.")
-
-
-def placar_mode(now):
-    """Modo placar em tempo real (stub para MODO=placar)."""
-    tg_send("🔧 MODO=placar: implemente placar_mode() se quiser acompanhar placares.")
-
-
-def live_mode(now):
-    """Modo ao vivo (stub para MODO=aovivo)."""
-    tg_send("🔧 MODO=aovivo: implemente live_mode() se quiser jogo ao vivo.")
-
-
 def main(now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     if os.getenv("MODO", "").strip().lower() == "simulacao":
