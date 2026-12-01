@@ -9,6 +9,7 @@ on:
       - 'sw.js'
       - 'manifest.webmanifest'
       - 'dna/**'
+      - 'site/data/**'
       - 'scripts/deploy-site.sh'
   workflow_dispatch:  # Botão para correr manualmente
 
