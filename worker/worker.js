@@ -20,12 +20,16 @@ const unb64u = (s) => {
 };
 const cat = (...a) => { const n = a.reduce((x, y) => x + y.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length } return o };
 
-const cors = (req) => ({
-  "access-control-allow-origin": req.headers.get("origin") === SITE ? SITE : SITE,
-  "access-control-allow-methods": "GET,POST,OPTIONS",
-  "access-control-allow-headers": "content-type",
-  "access-control-max-age": "86400",
-});
+const cors = (req) => {
+  const origin = req.headers.get("origin");
+  const allowed = origin === SITE ? SITE : SITE;
+  return {
+    "access-control-allow-origin": allowed,
+    "access-control-allow-methods": "GET,POST,OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+  };
+};
 const json = (req, obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...cors(req) } });
 

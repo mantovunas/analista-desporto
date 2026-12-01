@@ -37,14 +37,16 @@ TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
 TG_CHAT = os.environ["TELEGRAM_CHAT_ID"]
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
 AF_KEY = os.getenv("APIFOOTBALL_KEY", "")  # opcional: lesões (api-football.com, plano grátis)
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
-BOOKMAKER = os.getenv("BOOKMAKER", "betclic_fr")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash-latest")
+BOOKMAKER = os.getenv("BOOKMAKER", "winamax")
 ODDS_REGIONS = os.getenv("ODDS_REGIONS", "fr")
 
 # Valida AF_KEY se presente mas inválido (evita chamadas desnecessárias)
-if AF_KEY and not AF_KEY.startswith("live_"):  # api-football keys usually start with live_
-    print(f"⚠️ APIFOOTBALL_KEY parece inválida (não começa com 'live_'), lesões desativadas", file=sys.stderr)
-    AF_KEY = ""
+if AF_KEY:
+    # Não assumir prefixo "live_" - só avisar se parecer inválida
+    if len(AF_KEY) < 10:
+        print(f"⚠️ APIFOOTBALL_KEY parece curta ({len(AF_KEY)} chars), lesões desativadas", file=sys.stderr)
+        AF_KEY = ""
 
 # código football-data.org: (nome, chave The Odds API)
 LEAGUES = {
