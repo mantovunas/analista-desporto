@@ -286,26 +286,104 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
     return None
 
 
+# Mapa de termos PT-BR/Inglês -> PT-PT para normalização
+PT_BR_TO_PT_PT = {
+    # Vocabulário futebol
+    "gol": "golo", "gols": "golos", "time": "equipa", "times": "equipas",
+    "temporada": "época", "temporadas": "épocas", "rodada": "jornada", "rodadas": "jornadas",
+    "elenco": "plantel", "técnico": "treinador", "técnicos": "treinadores",
+    "atacante": "avançado", "atacantes": "avançados", "meia": "médio", "meias": "médios",
+    "zagueiro": "defesa", "zagueiros": "defesas", "goleiro": "guarda-redes", "goleiros": "guarda-redes",
+    "arquibancada": "bancada", "ingresso": "bilhete", "ingressos": "bilhetes",
+    "tabela": "classificação", "rebaixamento": "descida de divisão", "rebaixado": "despromovido",
+    "rebaixados": "despromovidos", "acesso": "subida de divisão", "subiu": "subiu de divisão",
+    "copa": "taça", "copas": "taças", "cartola": "fantasy", "mitar": "escolher",
+    # Termos ingleses comuns
+    "goal": "golo", "goals": "golos", "match": "jogo", "team": "equipa", "teams": "equipas",
+    "season": "época", "seasons": "épocas", "round": "jornada", "rounds": "jornadas",
+    "squad": "plantel", "manager": "treinador", "coach": "treinador",
+    "striker": "avançado", "forward": "avançado", "midfielder": "médio",
+    "defender": "defesa", "goalkeeper": "guarda-redes", "stands": "bancada",
+    "ticket": "bilhete", "tickets": "bilhetes", "table": "classificação",
+    "relegation": "descida de divisão", "relegated": "despromovido",
+    "promotion": "subida de divisão", "promoted": "promovido",
+    "cup": "taça", "cups": "taças", "transfer": "transferência", "transfers": "transferências",
+    "signing": "contratação", "signings": "contratações", "loan": "empréstimo", "loans": "empréstimos",
+    "free agent": "jogador livre", "contract expiry": "fim de contrato",
+    "extension": "renovação", "extended": "renovou", "injury": "lesão", "injured": "lesionado",
+    "suspended": "suspenso", "called up": "convocado", "debut": "estreia",
+    "assist": "assistência", "yellow card": "cartão amarelo", "red card": "cartão vermelho",
+    "penalty": "penálti", "penalties": "penáltis",
+}
+
+
+def normalize_to_pt_pt(text: str) -> str:
+    """Normaliza vocabulário PT-BR/Inglês para PT-PT"""
+    if not text:
+        return ""
+    result = text
+    for br, pt in PT_BR_TO_PT_PT.items():
+        pattern = r'\b' + re.escape(br) + r'\b'
+        result = re.sub(pattern, pt, result, flags=re.IGNORECASE)
+    return result
+
+
+def clean_jina_artifacts(text: str) -> str:
+    """Remove artefactos específicos do jina.ai (HTML, markdown, navegação)"""
+    if not text:
+        return ""
+    t = str(text)
+    t = re.sub(r'<[^>]+>', ' ', t)
+    t = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)
+    t = re.sub(r'!\[([^\]]*)\]\([^)]+\)', '', t)
+    t = re.sub(r'\*\*([^*]+)\*\*', r'\1', t)
+    t = re.sub(r'\*([^*]+)\*', r'\1', t)
+    t = re.sub(r'^#{1,6}\s+', '', t, flags=re.MULTILINE)
+    t = re.sub(r'^[\s]*[\*\-\+]\s+', '', t, flags=re.MULTILINE)
+    t = re.sub(r'https?://\S+', '', t)
+    t = re.sub(r'^(URL Source:|Final URL:|Published Time:|Markdown Content:|Source:|Title:|Author:|Date:)\s*.*$', '', t, flags=re.IGNORECASE | re.MULTILINE)
+    t = re.sub(r'^(Ir para o conteúdo|Ir para o Menu|Skip to|Ver Tudo|Ver mais|Bem-vindo|Seguindo|Para gerenciar|Edição Brasil|Você está na|Para acessar|Gerenciar|Faça login|Criar conta|Entrar|Registar)\s*.*$', '', t, flags=re.IGNORECASE | re.MULTILINE)
+    t = re.sub(r'^(Copa do Mundo|Brasileiro|Série [AB]|Libertadores|Sul-Americana|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|NBA|NFL|NHL|MLB)\s*\d*$', '', t, flags=re.IGNORECASE | re.MULTILINE)
+    t = re.sub(r'!\[([^\]]*)\]\([^)]+\)', '', t)
+    t = re.sub(r'\n{3,}', '\n\n', t)
+    t = re.sub(r'[ \t]{2,}', ' ', t)
+    t = re.sub(r'^[\s\W\d]*$', '', t, flags=re.MULTILINE)
+
+    # Fixes específicos de espaçamento do jina.ai (palavras coladas)
+    t = re.sub(r'(ESPN)(durante|ouviu|Brasil|Argentina|México)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(reportagem)(antecipou|revelou|informou)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(plantel)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(equipa)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(jogo)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(treinador)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(avançado)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(médio)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(defesa)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(guarda[- ]redes)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(época)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(jornada)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(taça)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(liga)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(campeonato)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    # Fix common missing spaces after punctuation
+    t = re.sub(r'([.!?])([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])', r'\1 \2', t)
+    # Fix "liver" -> "livre" (common OCR error)
+    t = re.sub(r'\bliver\b', 'livre', t, flags=re.IGNORECASE)
+    # Fix multiple spaces
+    t = re.sub(r' {2,}', ' ', t)
+    return t.strip()
+
+
 def is_valid_full_text(text: str) -> bool:
     """Verifica se o full_text extraído é válido (não é página de erro/block)"""
     if not text or len(text.strip()) < 200:
         return False
     text_lower = text.lower()
     invalid_patterns = [
-        "javascript is disabled",
-        "enable javascript",
-        "verify you're not a robot",
-        "verify you are not a robot",
-        "captcha",
-        "cloudflare",
-        "access denied",
-        "blocked",
-        "rate limit",
-        "too many requests",
-        "por favor, ative o javascript",
-        "verifique se não é um robô",
-        "desafio de segurança",
-        "enable cookies",
+        "javascript is disabled", "enable javascript", "verify you're not a robot",
+        "verify you are not a robot", "captcha", "cloudflare", "access denied",
+        "blocked", "rate limit", "too many requests", "por favor, ative o javascript",
+        "verifique se não é um robô", "desafio de segurança", "enable cookies",
         "please enable javascript",
     ]
     for pattern in invalid_patterns:
@@ -326,15 +404,16 @@ def build_fallback_content(news_item: dict) -> str:
 
     # Prioridade 1: full_text já limpo (do jina.ai ou trafilatura)
     if is_valid_full_text(full_text) and len(full_text) > 500:
-        return full_text
+        cleaned = clean_jina_artifacts(full_text)
+        return normalize_to_pt_pt(cleaned)
 
     # Prioridade 2: summary do RSS se for substancial e diferente do título
     if summary and len(summary) > 100 and not is_similar_text(summary, title):
-        base = summary
+        base = normalize_to_pt_pt(clean_jina_artifacts(summary))
     else:
         base = title
 
-    # Constrói texto informativo mais completo
+    # Constrói texto informativo mais completo em PT-PT
     parts = [base]
 
     if leagues:
@@ -425,6 +504,10 @@ def generate_subtitle_summary(content: str, title: str) -> tuple:
     # Summary = primeiras 2-3 frases
     summary_sentences = sentences[:3]
     summary = ". ".join(summary_sentences) + "."
+
+    # Normaliza para PT-PT
+    subtitle = normalize_to_pt_pt(subtitle)
+    summary = normalize_to_pt_pt(summary)
 
     # Limita tamanhos
     if len(subtitle) > 200:

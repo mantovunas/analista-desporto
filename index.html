@@ -272,8 +272,8 @@ footer a{color:var(--accent)}
 .news-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .news-filters select,.news-filters input{flex:1;min-width:140px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px}
 .news-filters input{flex:2}
-.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.news-card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s ease,box-shadow .15s ease}
+.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;justify-content:center}
+.news-card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s ease,box-shadow .15s ease;max-width:380px;margin:0 auto}
 .news-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
 .news-img{width:100%;height:160px;object-fit:cover;background:var(--line)}
 .news-content{padding:14px;display:flex;flex-direction:column;flex:1}
@@ -290,6 +290,7 @@ footer a{color:var(--accent)}
 @media (max-width: 480px){
   .news-grid{grid-template-columns:1fr}
   .news-filters select,.news-filters input{min-width:100%}
+  .news-card{max-width:100%}
 }
 
 /* ---------- Notícias - Novos estilos ---------- */
@@ -1006,8 +1007,77 @@ function clubIconUrl(teamName) {
   // Devolve URL diretamente — sem HEAD check assíncrono
   // Ícones em falta são escondidos via CSS (onerror)
   const normalized = iconFileName(teamName.trim()).replace(/\.png$/, "");
-  const actualFile = ICON_ALIASES[normalized] || normalized;
-  return ICON_BASE + encodeURIComponent(actualFile + ".png");
+
+  // Tentativa 1: match exato
+  let actualFile = ICON_ALIASES[normalized];
+
+  // Tentativa 2: match com variações comuns de nomes de notícias
+  if (!actualFile) {
+    const variations = [
+      normalized,
+      normalized.replace(/\bfc\b|\bcf\b|\bsc\b|\bcd\b|\bafc\b|\bac\b|\brc\b|\brcd\b|\bca\b|\bsl\b|\bcp\b|\band\b/g, '').trim(),
+      normalized.replace(/\bunited\b|\bunidos\b/g, '').trim(),
+      normalized.replace(/\bcity\b|\bcidade\b/g, '').trim(),
+      normalized.replace(/\btown\b/g, '').trim(),
+      normalized.replace(/\bhotspur\b/g, '').trim(),
+      normalized.replace(/\bwanderers\b/g, '').trim(),
+      normalized.replace(/\balbion\b/g, '').trim(),
+      normalized.replace(/\bathletic\b|\batletico\b/g, '').trim(),
+      normalized.replace(/\breal\b/g, '').trim(),
+      normalized.replace(/\batletico\s+madrid\b/, 'atletico madrid').trim(),
+      normalized.replace(/\bparis\s+saint\s+germain\b/, 'paris saint germain').trim(),
+      normalized.replace(/\bpsg\b/, 'paris saint germain').trim(),
+      normalized.replace(/\btottenham\s+hotspur\b/, 'tottenham hotspur').trim(),
+      normalized.replace(/\btottenham\b/, 'tottenham hotspur').trim(),
+      normalized.replace(/\bmanchester\s+united\b/, 'manchester united').trim(),
+      normalized.replace(/\bmanchester\s+city\b/, 'manchester city').trim(),
+      normalized.replace(/\bman\s+united\b/, 'manchester united').trim(),
+      normalized.replace(/\bman\s+city\b/, 'manchester city').trim(),
+      normalized.replace(/\bwest\s+ham\b/, 'west ham united').trim(),
+      normalized.replace(/\bwolverhampton\b/, 'wolverhampton wanderers').trim(),
+      normalized.replace(/\bwolves\b/, 'wolverhampton wanderers').trim(),
+      normalized.replace(/\bnewcastle\b/, 'newcastle united').trim(),
+      normalized.replace(/\barsenal\b/, 'arsenal').trim(),
+      normalized.replace(/\bchelsea\b/, 'chelsea').trim(),
+      normalized.replace(/\bliverpool\b/, 'liverpool').trim(),
+      normalized.replace(/\bleicester\b/, 'leicester').trim(),
+      normalized.replace(/\beverton\b/, 'everton').trim(),
+      normalized.replace(/\baston\s+villa\b/, 'aston villa').trim(),
+      normalized.replace(/\bbrighton\b/, 'brighton & hove albion').trim(),
+      normalized.replace(/\bfulham\b/, 'fulham').trim(),
+      normalized.replace(/\bcrystal\s+palace\b/, 'crystal palace').trim(),
+      normalized.replace(/\bbrentford\b/, 'brentford').trim(),
+      normalized.replace(/\bnottingham\s+forest\b/, 'nottingham forest').trim(),
+      normalized.replace(/\bnottm\s+forest\b/, 'nottingham forest').trim(),
+      normalized.replace(/\bforest\b/, 'nottingham forest').trim(),
+      normalized.replace(/\bbournemouth\b/, 'bournemouth').trim(),
+      normalized.replace(/\bluton\b/, 'luton').trim(),
+      normalized.replace(/\bsheffield\s+united\b/, 'sheffield united').trim(),
+      normalized.replace(/\bsheff\s+utd\b/, 'sheffield united').trim(),
+      normalized.replace(/\bburnley\b/, 'burnley').trim(),
+      normalized.replace(/\bsouthampton\b/, 'southampton').trim(),
+      normalized.replace(/\bsoton\b/, 'southampton').trim(),
+      normalized.replace(/\bsaints\b/, 'southampton').trim(),
+      normalized.replace(/\bwolves\b/, 'wolverhampton wanderers').trim(),
+      normalized.replace(/\bleeds\b/, 'leeds united').trim(),
+      normalized.replace(/\bleeds\s+united\b/, 'leeds united').trim(),
+      normalized.replace(/\bwatford\b/, 'watford').trim(),
+      normalized.replace(/\bnorwich\b/, 'norwich city').trim(),
+      normalized.replace(/\bwatford\b/, 'watford').trim(),
+      normalized.replace(/\bwest\s+brom\b/, 'west bromwich albion').trim(),
+      normalized.replace(/\bwest\s+bromwich\b/, 'west bromwich albion').trim(),
+      normalized.replace(/\bwba\b/, 'west bromwich albion').trim(),
+    ];
+
+    for (const v of variations) {
+      if (ICON_ALIASES[v]) {
+        actualFile = ICON_ALIASES[v];
+        break;
+      }
+    }
+  }
+
+  return ICON_BASE + encodeURIComponent((actualFile || normalized) + ".png");
 }
 
 function clubIconImg(teamName, size = 28, options = {}) {
@@ -1018,14 +1088,12 @@ function clubIconImg(teamName, size = 28, options = {}) {
   const radiusStyle = `border-radius:${radius}px;`;
   const shadowStyle = shadow ? 'box-shadow:0 1px 2px rgba(0,0,0,.08);' : '';
   const imgStyle = `width:${size}px;height:${size}px;${radiusStyle}object-fit:contain;${bgStyle}${borderStyle}${shadowStyle}`;
-  const onError = `this.style.display='none'`;
+  const onError = `this.onerror=null;this.style.display='none';`;
 
   if (noWrap) {
-    // Retorna só o <img> sem wrapper span
-    return `<img src="${url}" class="club-icon" alt="" style="${imgStyle}" onerror="${onError}">`;
+    return `<img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" onerror="${onError}">`;
   }
-  // Com wrapper (para uso inline com texto)
-  return `<span class="club-icon-wrap" style="display:inline-flex;align-items:center;vertical-align:middle;line-height:0" onerror="this.style.display='none'"><img src="${url}" class="club-icon" alt="" style="${imgStyle}" onerror="${onError}"></span>`;
+  return `<span class="club-icon-wrap" style="display:inline-flex;align-items:center;vertical-align:middle;line-height:0"><img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" onerror="${onError}"></span>`;
 }
 
 // Pré-carrega ícones (opcional: aquece cache do browser)
@@ -1055,17 +1123,64 @@ function formatTimeAgo(dt){
   const now = new Date();
   const diff = now - d;
   const mins = Math.floor(diff / 60000);
-  if(mins < 60) return "há " + mins + "min";
+  if(mins < 1) return "agora mesmo";
+  if(mins < 60) return "há " + mins + " min";
   const hours = Math.floor(mins / 60);
-  if(hours < 24) return "há " + hours + "h";
+  if(hours < 24) return "há " + hours + " h";
   const days = Math.floor(hours / 24);
-  return "há " + days + "d";
+  if(days < 30) return "há " + days + " d";
+  const months = Math.floor(days / 30);
+  return "há " + months + " m";
 }
 
 function formatDateFull(dt){
   if(!dt) return "";
   const d = new Date(dt.replace("Z", "+00:00"));
   return d.toLocaleDateString("pt-PT", {day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit", timeZone:TZ});
+}
+
+/* Limpa HTML/markdown/artefactos do jina.ai para exibição */
+function cleanContentForDisplay(text){
+  if(!text) return "";
+  let t = String(text);
+  // Remove tags HTML
+  t = t.replace(/<[^>]+>/g, ' ');
+  // Remove markdown links [texto](url) -> texto
+  t = t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  // Remove markdown bold/italic
+  t = t.replace(/\*\*([^*]+)\*\*/g, '$1');
+  t = t.replace(/\*([^*]+)\*/g, '$1');
+  // Remove markdown headers
+  t = t.replace(/^#{1,6}\s+/gm, '');
+  // Remove bullet points
+  t = t.replace(/^[\s]*[\*\-\+]\s+/gm, '');
+  // Remove URLs soltas
+  t = t.replace(/https?:\/\/[^\s]+/g, '');
+  // Remove "URL Source:", "Final URL:", "Published Time:", "Markdown Content:"
+  t = t.replace(/^(URL Source:|Final URL:|Published Time:|Markdown Content:|Source:|Title:|Author:|Date:)\s*.*$/gim, '');
+  // Remove linhas de navegação comuns
+  t = t.replace(/^(Ir para o conteúdo|Ir para o Menu|Skip to|Ver Tudo|Ver mais|Bem-vindo|Seguindo|Para gerenciar|Edição Brasil|Você está na|Para acessar|Gerenciar|Faça login|Criar conta|Entrar|Registar)\s*.*$/gim, '');
+  // Remove listas de campeonatos isoladas
+  t = t.replace(/^(Copa do Mundo|Brasileiro|Série [AB]|Libertadores|Sul-Americana|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|NBA|NFL|NHL|MLB)\s*\d*$/gim, '');
+  // Remove imagens markdown ![alt](url)
+  t = t.replace(/!\[([^\]]*)\]\([^)]+\)/g, '');
+  // Remove múltiplos espaços e quebras de linha excessivas
+  t = t.replace(/\n{3,}/g, '\n\n');
+  t = t.replace(/[ \t]{2,}/g, ' ');
+  // Remove linhas que são só pontuação/números
+  t = t.replace(/^[\s\W\d]*$/gm, '');
+
+  // Fixes específicos de espaçamento do jina.ai (palavras coladas)
+  t = t.replace(/(ESPN)(durante|ouviu|Brasil|Argentina|México)/gi, '$1 $2');
+  t = t.replace(/(reportagem)(antecipou|revelou|informou)/gi, '$1 $2');
+  t = t.replace(/(plantel|equipa|jogo|treinador|avançado|médio|defesa|guarda[- ]redes|época|jornada|taça|liga|campeonato)(do|da|dos|das)/gi, '$1 $2');
+  // Fix comum missing spaces after punctuation
+  t = t.replace(/([.!?])([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])/g, '$1 $2');
+  // Fix "liver" -> "livre" (common OCR error)
+  t = t.replace(/\bliver\b/gi, 'livre');
+  // Fix multiple spaces
+  t = t.replace(/ {2,}/g, ' ');
+  return t.trim();
 }
 
 /* ---------- Notícias (novo sistema completo) ---------- */
@@ -1178,7 +1293,10 @@ function openNewsModal(n){
 
   // Versão IA (content) como artigo principal - ARTIGO COMPLETO, sem "null"
   // Prioridade: content (IA completo) > summary > subtitle
-  const iaContent = (n.content && n.content.trim()) ? n.content.trim() : (n.summary && n.summary.trim()) ? n.summary.trim() : (n.subtitle && n.subtitle.trim()) ? n.subtitle.trim() : "";
+  let iaContent = (n.content && n.content.trim()) ? n.content.trim() : (n.summary && n.summary.trim()) ? n.summary.trim() : (n.subtitle && n.subtitle.trim()) ? n.subtitle.trim() : "";
+
+  // Limpa HTML/markdown/artefactos para exibição
+  iaContent = cleanContentForDisplay(iaContent);
 
   // Debug logging
   console.log("openNewsModal - n.content:", n.content ? "present (" + n.content.length + " chars)" : "missing", "iaContent length:", iaContent.length, "preview:", iaContent.slice(0, 150));
@@ -1263,8 +1381,10 @@ function applyFiltersAndSort(news){
   });
 
   if(NEWS_STATE.sortBy === "recente"){
+    // Mais recentes PRIMEIRO (data decrescente = maior data primeiro)
     result.sort((a,b) => new Date(b.published_at || b.processed_at) - new Date(a.published_at || a.processed_at));
   }else if(NEWS_STATE.sortBy === "antigo"){
+    // Mais antigas primeiro (data crescente)
     result.sort((a,b) => new Date(a.published_at || a.processed_at) - new Date(b.published_at || b.processed_at));
   }else if(NEWS_STATE.sortBy === "relevancia"){
     result.sort((a,b) => (b.reliability_score||0) - (a.reliability_score||0));
