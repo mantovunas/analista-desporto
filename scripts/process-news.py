@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ============================================
 # process-news.py - Processamento de notícias com OpenRouter IA
-# Escreve versão completa em PT-PT baseada no artigo original
+# Escreve versão completa em PT-PT (português europeu) baseada no artigo original
 # ============================================
 
 import os
@@ -10,6 +10,7 @@ import json
 import requests
 import time
 import logging
+import re
 from datetime import datetime, date
 from typing import Dict, List, Optional
 
@@ -30,8 +31,7 @@ RETRY_DELAY = 5
 
 # Limites diários (OpenRouter free: ~1000-2000 req/dia dependendo do modelo)
 # Pipeline corre a cada 3h = 8 runs/dia
-# 8 artigos/run * 8 = 64 artigos/dia = 64 requests/dia
-# Com 150-200 limite: 20-25 artigos/run * 8 = 160-200 requests/dia
+# 12 artigos/run * 8 = 96 artigos/dia = 96 requests/dia
 MAX_DAILY_REQUESTS = 180
 MAX_PER_RUN = 12
 
@@ -76,13 +76,14 @@ def check_and_increment_usage(n: int = 1) -> bool:
     logger.info(f"📊 Uso OpenRouter hoje: {usage['count']}/{MAX_DAILY_REQUESTS}")
     return True
 
+
 # ============================================
-# PROMPT EDITORIAL - Escreve versão PT-PT completa
+# PROMPT EDITORIAL - Escreve versão PT-PT completa (RIGOROSO)
 # ============================================
-SYSTEM_PROMPT = """És um jornalista desportivo especializado em futebol, a escrever em português de Portugal (europeu, PT-PT).
+SYSTEM_PROMPT = """És um jornalista desportivo especializado em futebol, a escrever EXCLUSIVAMENTE em português de Portugal (europeu, PT-PT).
 A tua tarefa é ler um artigo original de futebol (em qualquer língua) e escrever uma versão jornalística completa, original e profissional em PT-PT.
 
-REGRAS FUNDAMENTAIS:
+REGRAS FUNDAMENTAIS - NÃO VIOLAR:
 1. NUNCA inventes factos, declarações, resultados, transferências, datas ou informações que não estejam no artigo original.
 2. NUNCA apresentes rumores como factos confirmados.
 3. NUNCA afirmes que uma notícia está confirmada sem evidência clara na fonte original.
@@ -92,16 +93,36 @@ REGRAS FUNDAMENTAIS:
 7. Identifica SEMPRE a fonte original no final.
 8. Não apresentes a tua avaliação como verificação jornalística humana.
 9. Mantém o tom jornalístico profissional, objetivo e equilibrado.
-10. Usa português de Portugal (ex: "golo" não "gol", "equipa" não "time", "época" não "temporada", "jornada" não "rodada").
+10. USA OBRIGATORIAMENTE português de Portugal (PT-PT):
+    - "golo" NÃO "gol"
+    - "equipa" NÃO "time"
+    - "época" NÃO "temporada"
+    - "jornada" NÃO "rodada"
+    - "plantel" NÃO "elenco"
+    - "treinador" NÃO "técnico" (quando referir-se ao cargo principal)
+    - "avançado" NÃO "atacante"
+    - "médio" NÃO "meia"
+    - "defesa" NÃO "zagueiro"
+    - "guarda-redes" NÃO "goleiro"
+    - "bancada" NÃO "arquibancada"
+    - "bilhete" NÃO "ingresso"
+    - "classificação" NÃO "tabela" (para posição na liga)
+    - "descida de divisão" NÃO "rebaixamento"
+    - "subida de divisão" NÃO "acesso"
+    - "taça" NÃO "copa"
+    - "campeonato" NÃO "brasileirão" (usa o nome oficial da competição)
+    - "mercado de transferências" NÃO "janela de transferências"
 
-FORMATO DE SAÍDA (JSON):
+VOCABULÁRIO PROIBIDO (brasileirismos): gol, time, temporada, rodada, elenco, técnico (para treinador principal), atacante, meia, zagueiro, goleiro, arquibancada, ingresso, tabela, rebaixamento, acesso, copa, brasileirão, cartola, mitar, etc.
+
+FORMATO DE SAÍDA (JSON VÁLIDO, SEM MARKDOWN, SEM TEXTO ADICIONAL):
 {
   "id": "string",
-  "title": "Título em PT-PT (máx 100 chars)",
-  "subtitle": "Subtítulo/resumo curto (1 frase)",
-  "summary": "Resumo profissional 2-3 frases",
-  "content": "Artigo COMPLETO em PT-PT, estilo jornalístico, múltiplos parágrafos. Vazio se info insuficiente.",
-  "category": "categoria",
+  "title": "Título em PT-PT (máx 100 chars, claro, informativo)",
+  "subtitle": "Subtítulo/resumo curto (1 frase, PT-PT)",
+  "summary": "Resumo profissional 2-3 frases, lead jornalístico (quem, o quê, quando, onde, porquê) em PT-PT",
+  "content": "Artigo COMPLETO em PT-PT, estilo jornalístico, múltiplos parágrafos separados por linha em branco. Vazio se info insuficiente. MÍNIMO 3 parágrafos, MÁXIMO 8. Linguagem fluida, conectores lógicos, vocabulário desportivo PT-PT.",
+  "category": "uma das categorias válidas",
   "league": "liga/competição principal",
   "clubs": ["clube1", "clube2"],
   "players": ["jogador1", "jogador2"],
@@ -110,7 +131,7 @@ FORMATO DE SAÍDA (JSON):
   "news_type": "confirmado|rumor|especulacao|oficial",
   "reliability_score": 0.0-1.0,
   "source_credibility": "alta|media|baixa",
-  "image_url": "url_da_imagem_se_disponivel",
+  "image_url": "",
   "related_news_ids": []
 }
 
@@ -134,6 +155,20 @@ TIPOS DE NOTÍCIA VÁLIDOS:
 - "rumor" - não confirmado, fonte não oficial, "segundo...", "avança..."
 - "especulacao" - análise, opinião, previsão sem confirmação
 - "oficial" - comunicado oficial do clube/entidade/liga
+
+ESTRUTURA DO ARTIGO (content):
+1. Lead (1.º parágrafo): resposta às 5W (quem, o quê, quando, onde, porquê)
+2. Desenvolvimento: detalhes, contexto, declarações (se houver no original) - usa "Segundo [fonte]" para rumores
+3. Contexto/implicações: o que significa, próximos passos, antecedentes
+4. Citações: SÓ se existirem no original, com atribuição clara
+5. Fecho: síntese ou perspectiva futura
+
+IMPORTANTE:
+- Se o artigo original for curto ou tiver pouca info, content pode ser mais curto mas NUNCA inventes.
+- Citações: só uses se existirem no original, com atribuição clara.
+- "Segundo [fonte]" / "De acordo com [fonte]" para rumores.
+- "[Clube] confirmou" / "Comunicado oficial" para factos confirmados.
+- Nomes de competições: "Liga Portugal", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Champions League", "Liga Europa", "Liga Conferência", "Taça de Portugal", "Taça da Liga".
 """
 
 USER_PROMPT_TEMPLATE = """Processa o seguinte artigo de futebol e devolve APENAS o JSON estruturado conforme especificado.
@@ -151,31 +186,32 @@ CONTEÚDO ORIGINAL (texto extraído):
 
 REGRAS DE ESCRITA:
 1. Título em PT-PT, claro, informativo, máx 100 caracteres
-2. Subtítulo: 1 frase que resume o essencial
-3. Summary: 2-3 frases, lead jornalístico (quem, o quê, quando, onde, porquê)
+2. Subtítulo: 1 frase que resume o essencial (PT-PT)
+3. Summary: 2-3 frases, lead jornalístico (quem, o quê, quando, onde, porquê) em PT-PT
 4. Content: Artigo COMPLETO em PT-PT, estilo jornalístico:
    - Lead (1º parágrafo): resposta às 5W
    - Desenvolvimento: detalhes, contexto, declarações (se houver no original)
    - Contexto/implicações: o que significa, próximos passos
    - Mínimo 3 parágrafos, máximo 8
-   - Linguagem fluida, conectores lógicos, vocabulário desportivo PT-PT
+   - Linguagem fluida, conectores lógicos, vocabulário desportivo PT-PT OBRIGATÓRIO
 5. Category: uma das válidas
 6. League: liga/competição principal
 7. Clubs: lista de clubes mencionados
 8. Players: lista de jogadores mencionados
-7. Tags: 3-5 tags relevantes (ex: "transferencia", "mercado", "champions")
-8. Reliability: alta/media/baixa (baseado na credibilidade da fonte + tipo de notícia)
-9. News_type: confirmado/rumor/especulacao/oficial
-10. Reliability_score: 0.0-1.0
-11. Source_credibility: alta/media/baixa
-12. Image_url: "" (deixa vazio)
-13. Related_news_ids: []
+9. Tags: 3-5 tags relevantes (ex: "transferencia", "mercado", "champions")
+10. Reliability: alta/media/baixa (baseado na credibilidade da fonte + tipo de notícia)
+11. News_type: confirmado/rumor/especulacao/oficial
+12. Reliability_score: 0.0-1.0
+13. Source_credibility: alta/media/baixa
+14. Image_url: "" (deixa vazio)
+15. Related_news_ids: []
 
 IMPORTANTE:
 - Se o artigo original for curto ou tiver pouca info, content pode ser mais curto mas NUNCA inventes.
 - Citações: só uses se existirem no original, com atribuição clara.
 - "Segundo [fonte]" / "De acordo com [fonte]" para rumores.
 - "[Clube] confirmou" / "Comunicado oficial" para factos confirmados.
+- VOCABULÁRIO PT-PT OBRIGATÓRIO: golo, equipa, época, jornada, plantel, treinador, avançado, médio, defesa, guarda-redes, bancada, bilhete, classificação, descida de divisão, subida de divisão, taça, campeonato.
 
 DEVOLVE APENAS JSON VÁLIDO, SEM TEXTO ADICIONAL, SEM MARKDOWN, SEM EXPLICAÇÕES."""
 
@@ -197,7 +233,7 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
                 published_at=prompt.get("published_at", ""),
                 country=prompt.get("country", ""),
                 leagues=", ".join(prompt.get("leagues", [])),
-                full_text=prompt.get("full_text", "")[:8000]  # Limita para caber no contexto
+                full_text=prompt.get("full_text", "")[:8000]
             )}
         ],
         "max_tokens": 3000,
@@ -231,7 +267,11 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
 
             # Tenta parse JSON
             try:
-                return json.loads(content)
+                parsed = json.loads(content)
+                # Valida campos obrigatórios
+                if not parsed.get("content"):
+                    parsed["content"] = ""
+                return parsed
             except json.JSONDecodeError:
                 logger.warning(f"Resposta não é JSON válido: {content[:200]}")
                 continue
@@ -251,7 +291,6 @@ def is_valid_full_text(text: str) -> bool:
     if not text or len(text.strip()) < 200:
         return False
     text_lower = text.lower()
-    # Detecta páginas de desafio JS, captcha, bloqueio, etc.
     invalid_patterns = [
         "javascript is disabled",
         "enable javascript",
@@ -266,11 +305,134 @@ def is_valid_full_text(text: str) -> bool:
         "por favor, ative o javascript",
         "verifique se não é um robô",
         "desafio de segurança",
+        "enable cookies",
+        "please enable javascript",
     ]
     for pattern in invalid_patterns:
         if pattern in text_lower:
             return False
     return True
+
+
+def build_fallback_content(news_item: dict) -> str:
+    """Constrói conteúdo de fallback útil a partir dos dados disponíveis"""
+    title = news_item.get("title", "").strip()
+    summary = news_item.get("summary", "").strip()
+    full_text = news_item.get("full_text", "").strip()
+    source = news_item.get("source", "").strip()
+    url = news_item.get("url", "").strip()
+    leagues = news_item.get("leagues", [])
+    clubs = news_item.get("clubs", [])
+
+    # Prioridade 1: full_text já limpo (do jina.ai ou trafilatura)
+    if is_valid_full_text(full_text) and len(full_text) > 500:
+        return full_text
+
+    # Prioridade 2: summary do RSS se for substancial e diferente do título
+    if summary and len(summary) > 100 and not is_similar_text(summary, title):
+        base = summary
+    else:
+        base = title
+
+    # Constrói texto informativo mais completo
+    parts = [base]
+
+    if leagues:
+        parts.append(f"A notícia refere-se à(s) competição(ões): {', '.join(leagues)}.")
+
+    if clubs:
+        parts.append(f"Envolve o(s) clube(s): {', '.join(clubs)}.")
+
+    parts.append(f"Fonte original: {source}.")
+    parts.append(f"Artigo completo disponível em: {url}")
+
+    return " ".join(parts)
+
+
+def is_similar_text(text1: str, text2: str, threshold: float = 0.7) -> bool:
+    """Verifica se dois textos são muito semelhantes (evita subtitle = title)"""
+    if not text1 or not text2:
+        return False
+    t1 = set(text1.lower().split())
+    t2 = set(text2.lower().split())
+    if not t1 or not t2:
+        return False
+    intersection = len(t1 & t2)
+    union = len(t1 | t2)
+    return (intersection / union) > threshold if union > 0 else False
+
+
+def generate_subtitle_summary(content: str, title: str) -> tuple:
+    """Gera subtitle (1 frase) e summary (2-3 frases) a partir do conteúdo completo"""
+    if not content or len(content) < 50:
+        return title, title
+
+    # Divide em parágrafos primeiro
+    paragraphs = content.split('\n\n')
+
+    # Filtra parágrafos que não são metadados jina.ai
+    metadata_patterns = [
+        r'^URL Source:',
+        r'^Published Time:',
+        r'^Markdown Content:',
+        r'^Final URL:',
+        r'^Published:',
+        r'^Source:',
+        r'^Author:',
+        r'^Title:',
+        r'^Ir para o conteúdo',
+        r'^Ir para o Menu',
+        r'^Skip to',
+        r'^Markdown Content:',
+    ]
+
+    def is_metadata(text: str) -> bool:
+        for pattern in metadata_patterns:
+            if re.match(pattern, text.strip(), re.IGNORECASE):
+                return True
+        return False
+
+    # Pega apenas parágrafos não-metadados com tamanho razoável
+    valid_paragraphs = [p for p in paragraphs if len(p) > 100 and not is_metadata(p)]
+
+    if not valid_paragraphs:
+        return title, title
+
+    # Divide em frases a partir do primeiro parágrafo válido
+    first_valid = valid_paragraphs[0]
+    sentences = re.split(r'[.!?]+', first_valid)
+    sentences = [s.strip() for s in sentences if len(s.strip()) > 30]
+
+    if not sentences:
+        # Fallback: usa segundo parágrafo válido se houver
+        if len(valid_paragraphs) > 1:
+            second_valid = valid_paragraphs[1]
+            sentences = re.split(r'[.!?]+', second_valid)
+            sentences = [s.strip() for s in sentences if len(s.strip()) > 30]
+
+    if not sentences:
+        return title, title
+
+    # Subtitle = primeira frase substancial (diferente do título)
+    subtitle = ""
+    for s in sentences:
+        if not is_similar_text(s, title):
+            subtitle = s + "."
+            break
+    if not subtitle:
+        subtitle = sentences[0] + "."
+
+    # Summary = primeiras 2-3 frases
+    summary_sentences = sentences[:3]
+    summary = ". ".join(summary_sentences) + "."
+
+    # Limita tamanhos
+    if len(subtitle) > 200:
+        subtitle = subtitle[:197] + "..."
+    if len(summary) > 400:
+        summary = summary[:397] + "..."
+
+    return subtitle, summary
 
 
 def process_news(news_item: dict) -> dict:
@@ -279,14 +441,13 @@ def process_news(news_item: dict) -> dict:
     full_text = news_item.get("full_text", "").strip()
     summary = news_item.get("summary", "").strip()
 
-    # Valida full_text - se inválido, usa summary ou título
+    # Valida full_text - se inválido, ignora
     if not is_valid_full_text(full_text):
         logger.warning(f"full_text inválido/bloqueado para: {news_item.get('title', '')[:50]}")
         full_text = ""
 
     if not full_text or len(full_text) < 200:
         logger.warning(f"Artigo muito curto ou sem conteúdo: {news_item.get('title', '')[:50]}")
-        # Fallback para summary do RSS
         full_text = summary
 
     prompt_data = {
@@ -312,31 +473,19 @@ def process_news(news_item: dict) -> dict:
             processed["content"] = ""
         return processed
     else:
-        # Fallback: usa full_text extraído (artigo completo original) quando IA falha
-        logger.warning(f"IA falhou para: {news_item.get('title', '')[:50]} - a usar full_text extraído")
-        full_text = news_item.get("full_text", "").strip()
-        summary = news_item.get("summary", "").strip()
-
-        # Valida full_text - se inválido, ignora
-        if not is_valid_full_text(full_text):
-            full_text = ""
-
-        # Se full_text for muito curto ou inválido, usa summary
-        if not full_text or len(full_text) < 200:
-            full_text = summary
-
-        # Se ainda não há conteúdo útil, cria a partir do título + fonte
-        if not full_text or len(full_text) < 50:
-            full_text = f"{news_item.get('title', '')}. Fonte: {news_item.get('source', '')}. Artigo original: {news_item.get('url', '')}"
+        # Fallback: usa conteúdo disponível (full_text válido ou summary ou título+fonte)
+        logger.warning(f"IA falhou para: {news_item.get('title', '')[:50]} - a usar fallback")
+        fallback_content = build_fallback_content(news_item)
+        subtitle, summary = generate_subtitle_summary(fallback_content, news_item.get("title", ""))
 
         fallback = {
             **news_item,
             "processed_at": datetime.now().isoformat(),
-            "processed_by": "fallback_fulltext",
+            "processed_by": "fallback",
             "title": news_item.get("title", ""),
-            "subtitle": (full_text[:150] + "...") if len(full_text) > 150 else full_text,
-            "summary": (full_text[:300] + "...") if len(full_text) > 300 else full_text,
-            "content": full_text,  # USA O CONTEÚDO DISPONÍVEL
+            "subtitle": subtitle,
+            "summary": summary,
+            "content": fallback_content,
             "category": categorize_news(news_item),
             "league": extract_league(news_item),
             "clubs": extract_clubs(news_item),
@@ -354,15 +503,20 @@ def process_news(news_item: dict) -> dict:
 
 def categorize_news(news: dict) -> str:
     """Categoriza notícia baseada em keywords + leagues"""
-    text = f"{news.get('title', '')} {news.get('summary', '')} {news.get('full_text', '')}".lower()
+    title = news.get("title", "")
+    summary = news.get("summary", "")
+    full_text = news.get("full_text", "")
+    text = f"{title} {summary} {full_text}".lower()
     leagues = news.get("leagues", [])
 
     # Por liga
     league_lower = [l.lower() for l in leagues]
-    if any("champions league" in l for l in league_lower):
+    if any("champions league" in l or "liga dos campeões" in l for l in league_lower):
         return "champions_league"
-    elif any("europa league" in l for l in league_lower):
+    elif any("europa league" in l or "liga europa" in l for l in league_lower):
         return "europa_league"
+    elif any("conference league" in l or "liga conferência" in l for l in league_lower):
+        return "europa_league"  # usa mesma categoria
     elif any("premier league" in l for l in league_lower):
         return "premier_league"
     elif any("la liga" in l or "laliga" in l for l in league_lower):
@@ -373,13 +527,13 @@ def categorize_news(news: dict) -> str:
         return "bundesliga"
     elif any("ligue 1" in l for l in league_lower):
         return "ligue_1"
-    elif any("liga portugal" in l or "primeira liga" in l for l in league_lower):
+    elif any("liga portugal" in l or "primeira liga" in l or "taça de portugal" in l or "taça da liga" in l for l in league_lower):
         return "portugal"
 
     # Por keywords
-    if any(k in text for k in ["transferência", "transfer", "mercado", "contratação", "empréstimo", "contrataç"]):
+    if any(k in text for k in ["transferência", "transfer", "mercado", "contratação", "empréstimo", "contrataç", "reforço", "saída", "chegada"]):
         return "transferencias"
-    elif any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup", "nations league"]):
+    elif any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup", "nations league", "liga das nações"]):
         return "selecoes"
     elif "feminino" in text or "feminina" in text:
         return "futebol_feminino"
@@ -416,7 +570,7 @@ CLUB_KEYWORDS = {
     # Espanha
     "real madrid": "Real Madrid", "barcelona": "Barcelona", "atlético": "Atlético de Madrid",
     "atletico madrid": "Atlético de Madrid", "valencia": "Valencia", "sevilla": "Sevilla",
-    "villarreal": "Villarreal", "real sociedad": "Real Sociedad", "real sociedad futbol": "Real Sociedad",
+    "villarreal": "Villarreal", "real sociedad": "Real Sociedad", "real sociedade futbol": "Real Sociedad",
     "betis": "Real Betis", "real betis": "Real Betis", "athletic bilbao": "Athletic Bilbao", "athletic": "Athletic Bilbao",
     "osasuna": "Osasuna", "girona": "Girona", "mallorca": "Mallorca", "las palmas": "Las Palmas",
     "celta": "Celta de Vigo", "celta vigo": "Celta de Vigo", "alaves": "Alavés",
@@ -466,41 +620,52 @@ PLAYER_KEYWORDS = [
     "tuchel", "thomas tuchel", "nagelsmann", "julian nagelsmann",
 ]
 
+
 def extract_clubs(news: dict) -> list:
     """Extrai nomes de clubes do texto"""
-    text = f"{news.get('title', '')} {news.get('summary', '')} {news.get('full_text', '')}".lower()
+    title = news.get("title", "")
+    summary = news.get("summary", "")
+    full_text = news.get("full_text", "")
+    text = f"{title} {summary} {full_text}".lower()
     clubs = []
     for key, name in CLUB_KEYWORDS.items():
         if key in text:
             clubs.append(name)
     return list(set(clubs))
 
+
 def extract_players(news: dict) -> list:
     """Extrai nomes de jogadores do texto"""
-    text = f"{news.get('title', '')} {news.get('summary', '')} {news.get('full_text', '')}".lower()
+    title = news.get("title", "")
+    summary = news.get("summary", "")
+    full_text = news.get("full_text", "")
+    text = f"{title} {summary} {full_text}".lower()
     players = []
     for key in PLAYER_KEYWORDS:
         if key in text:
-            # Formata nome próprio
             name = key.title()
             players.append(name)
     return list(set(players))
 
+
 def extract_tags(news: dict) -> list:
     """Extrai tags relevantes"""
-    text = f"{news.get('title', '')} {news.get('summary', '')} {news.get('full_text', '')}".lower()
+    title = news.get("title", "")
+    summary = news.get("summary", "")
+    full_text = news.get("full_text", "")
+    text = f"{title} {summary} {full_text}".lower()
     tags = []
 
     tag_map = {
-        "transferencia": ["transferência", "transfer", "mercado", "contratação", "empréstimo"],
+        "transferencia": ["transferência", "transfer", "mercado", "contratação", "empréstimo", "reforço"],
         "champions_league": ["champions league", "liga dos campeões"],
         "europa_league": ["europa league", "liga europa"],
-        "conference_league": ["conference league"],
+        "conference_league": ["conference league", "liga conferência"],
         "taça": ["taça", "cup", "copa"],
         "lesao": ["lesão", "lesionado", "injury", "contusão"],
         "renovacao": ["renovação", "renovado", "extensão", "extendido"],
         "estreia": ["estreia", "debut", "primeiro jogo"],
-        "golo": ["golo", "gol", "goal", "marcou"],
+        "golo": ["golo", "gol", "goal", "marcou", "hat-trick", "hattrick"],
         "vitoria": ["vitória", "venceu", "ganhou", "triunfo"],
         "derrota": ["derrota", "perdeu", "lost"],
         "empate": ["empate", "empatou", "draw"],
@@ -535,29 +700,16 @@ def process_all_news(input_file: str, output_file: str):
             logger.info(f"⏳ {len(remaining)} notícias ficam para próxima execução")
         processed = []
         for news in news_to_process:
-            full_text = news.get("full_text", "").strip()
-            summary = news.get("summary", "").strip()
-
-            # Valida full_text
-            if not is_valid_full_text(full_text):
-                full_text = ""
-
-            # Se full_text for muito curto ou inválido, usa summary
-            if not full_text or len(full_text) < 200:
-                full_text = summary
-
-            # Se ainda não há conteúdo útil, cria a partir do título + fonte
-            if not full_text or len(full_text) < 50:
-                full_text = f"{news.get('title', '')}. Fonte: {news.get('source', '')}. Artigo original: {news.get('url', '')}"
-
+            fallback_content = build_fallback_content(news)
+            subtitle, summary = generate_subtitle_summary(fallback_content, news.get("title", ""))
             fallback = {
                 **news,
                 "processed_at": datetime.now().isoformat(),
-                "processed_by": "fallback_quota_fulltext",
+                "processed_by": "fallback_quota",
                 "title": news.get("title", ""),
-                "subtitle": (full_text[:150] + "...") if len(full_text) > 150 else full_text,
-                "summary": (full_text[:300] + "...") if len(full_text) > 300 else full_text,
-                "content": full_text,  # USA O CONTEÚDO DISPONÍVEL
+                "subtitle": subtitle,
+                "summary": summary,
+                "content": fallback_content,
                 "category": categorize_news(news),
                 "league": extract_league(news),
                 "clubs": extract_clubs(news),

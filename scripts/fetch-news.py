@@ -11,6 +11,7 @@ import requests
 import time
 import hashlib
 import logging
+import re
 from datetime import datetime, timedelta
 from urllib.parse import urljoin, urlparse, parse_qs, urlencode
 import trafilatura
@@ -23,30 +24,33 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # ============================================
-# FONTES DE NOTÍCIAS (RSS/API)
+# FONTES DE NOTÍCIAS (RSS/API) - COM FIXES PARA SITES PROBLEMÁTICOS
 # ============================================
 NEWS_SOURCES = {
-    # Portugal
+    # Portugal - RSS corrigidos
     "record": {
         "name": "Record",
         "url": "https://www.record.pt/rss.xml",
         "type": "rss",
         "leagues": ["Liga Portugal", "Taça de Portugal", "Taça da Liga", "Champions League"],
-        "country": "PT"
+        "country": "PT",
+        "fix_xml": True  # XML malformado
     },
     "ojogo": {
         "name": "O Jogo",
         "url": "https://www.ojogo.pt/rss.xml",
         "type": "rss",
         "leagues": ["Liga Portugal", "Taça de Portugal", "Champions League"],
-        "country": "PT"
+        "country": "PT",
+        "fix_xml": True  # XML malformado
     },
     "abola": {
         "name": "A Bola",
         "url": "https://www.abola.pt/rss",
         "type": "rss",
         "leagues": ["Liga Portugal", "Champions League", "Europa League"],
-        "country": "PT"
+        "country": "PT",
+        "fix_xml": True  # XML malformado
     },
 
     # Inglaterra
@@ -122,20 +126,23 @@ NEWS_SOURCES = {
         "country": "FR"
     },
 
-    # Brasil
+    # Brasil - RSS + jina.ai fallback
     "espn_br": {
         "name": "ESPN Brasil",
         "url": "https://www.espn.com.br/espn/rss",
         "type": "rss",
         "leagues": ["Brasileirão", "Libertadores", "Copa do Brasil"],
-        "country": "BR"
+        "country": "BR",
+        "use_jina": True  # Bloqueia scraping, usa jina.ai
     },
     "ge_globo": {
         "name": "ge.globo",
         "url": "https://ge.globo.com/rss.xml",
         "type": "rss",
         "leagues": ["Brasileirão", "Libertadores", "Copa do Brasil"],
-        "country": "BR"
+        "country": "BR",
+        "fix_xml": True,
+        "use_jina": True
     },
 
     # Internacionais
@@ -272,8 +279,254 @@ def canonicalize_url(url: str) -> str:
         return url
 
 
-def fetch_full_article(url: str, timeout: int = 15) -> dict:
-    """Extrai artigo completo usando trafilatura"""
+def clean_jina_content(text: str) -> str:
+    """Limpa o output do jina.ai: remove navegação, markdown, metadados, mantém só o artigo"""
+    if not text:
+        return ""
+
+    lines = text.split('\n')
+    content_lines = []
+
+    # Padrões para remover (navegação, UI, metadados, menus, rodapés)
+    skip_patterns = [
+        # Metadados jina.ai
+        r'^URL Source:',
+        r'^Published Time:',
+        r'^Markdown Content:',
+        r'^Final URL:',
+        r'^Source:',
+        r'^Title:',
+        r'^Author:',
+        r'^Date:',
+        r'^Category:',
+        r'^Tags:',
+        r'^Image:',
+        r'^Site:',
+        r'^Language:',
+        r'^Ir para o conteúdo principal',
+        r'^Ir para o Menu Principal',
+        r'^Skip to main content',
+        r'^Skip to navigation',
+
+        # Navegação/UI genérica
+        r'^Ir para o conteúdo',
+        r'^Ir para o Menu',
+        r'^Skip to content',
+        r'^Skip to main',
+        r'^Menu',
+        r'^Navegação',
+        r'^Navigation',
+        r'^Header',
+        r'^Footer',
+        r'^Sidebar',
+        r'^Cookie',
+        r'^Privacidade',
+        r'^Privacy',
+        r'^Termos',
+        r'^Terms',
+        r'^Acessibilidade',
+        r'^Accessibility',
+
+        # Menus de ligas/campeonatos
+        r'^Campeonatos',
+        r'^Competições',
+        r'^Leagues',
+        r'^Competitions',
+        r'^Ver Tudo',
+        r'^View All',
+        r'^Ver mais',
+        r'^See more',
+
+        # UI ESPN/globoesporte - textos específicos de navegação
+        r'^Bem[- ]?vindo',
+        r'^Welcome',
+        r'^Seguindo',
+        r'^Following',
+        r'^Para gerenciar',
+        r'^To manage',
+        r'^Edição Brasil',
+        r'^Brazil Edition',
+        r'^Aceder edições',
+        r'^Access editions',
+        r'^Entrar',
+        r'^Login',
+        r'^Criar conta',
+        r'^Sign up',
+        r'^Registar',
+        r'^Register',
+        r'^Você está na Edição',
+        r'^You are in the',
+        r'^Para acessar edições',
+        r'^To access editions',
+        r'^Gerenciar o que você segue',
+        r'^Manage what you follow',
+        r'^Faça login ou crie uma conta',
+        r'^Log in or create an account',
+        r'^Edição Brasil',
+        r'^Brazil Edition',
+
+        # Imagens/figuras
+        r'^!Image',
+        r'^!\[Image',
+        r'^Image \d+',
+        r'^Figure',
+        r'^Figura',
+
+        # Markdown links/bullets
+        r'^\[.*\]\(https?://',
+        r'^\s*\*\s+\[',
+        r'^\s*[\*\-\+]\s+\[',
+        r'^\s*[\*\-\+]\s*$',
+
+        # Listas de campeonatos (linhas curtas repetidas)
+        r'^(Copa do Mundo|Brasileiro|Série [AB]|Libertadores|Sul-Americana|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|NBA|NFL|NHL|MLB)\s*\d*$',
+
+        # Datas isoladas
+        r'^\d{1,2} (Jan|Fev|Mar|Abr|Mai|Jun|Jul|Ago|Set|Out|Nov|Dez|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}$',
+        r'^\d{4}-\d{2}-\d{2}$',
+    ]
+
+    article_started = False
+    content_lines = []
+    consecutive_short = 0
+
+    for line in lines:
+        line_stripped = line.strip()
+
+        # Skip linhas de metadados/navegação/UI
+        should_skip = False
+        for pattern in skip_patterns:
+            if re.match(pattern, line_stripped, re.IGNORECASE):
+                should_skip = True
+                break
+
+        if should_skip:
+            continue
+
+        # Detecta início do artigo:
+        # - linha longa (>120 chars) com estrutura de frase (tem verbo, pontuação)
+        # - não é lista de navegação
+        if not article_started:
+            # Heurística: artigo real tem frases completas, não apenas substantivos
+            has_sentence_structure = bool(re.search(r'[.!?]', line_stripped))
+            has_verbs = bool(re.search(r'\b(é|foi|será|está|disse|confirmou|anunciou|revelou|afirmou|declarou|segundo|conforme|de acordo|informou|noticiou|avancou|avança|confirmou|negou|criticou|elogiou|analisou|comentou)\b', line_stripped, re.IGNORECASE))
+            is_long_enough = len(line_stripped) > 120
+            not_markup = not line_stripped.startswith(('[', '!', '*', '-', '+', '#', '>'))
+            not_list = not bool(re.match(r'^(\s*[\*\-\+]\s*)?\w+\s*$', line_stripped))
+
+            if is_long_enough and has_sentence_structure and not_markup and not_list:
+                article_started = True
+            else:
+                continue
+
+        if article_started:
+            # Remove markdown residual
+            line_clean = re.sub(r'\[([^\]]+)\]\(https?://[^\)]+\)', r'\1', line)
+            line_clean = re.sub(r'\*\*([^\*]+)\*\*', r'\1', line_clean)
+            line_clean = re.sub(r'\*([^\*]+)\*', r'\1', line_clean)
+            line_clean = re.sub(r'`([^`]+)`', r'\1', line_clean)
+            line_clean = re.sub(r'^[\*\-\+]\s+', '', line_clean)
+            line_clean = re.sub(r'^#{1,6}\s+', '', line_clean)
+            line_clean = line_clean.strip()
+
+            # Skip se ficou muito curto após limpeza
+            if len(line_clean) < 40:
+                consecutive_short += 1
+                if consecutive_short > 3:
+                    break
+                continue
+
+            consecutive_short = 0
+            content_lines.append(line_clean)
+
+    # Junta parágrafos
+    result = '\n\n'.join(content_lines)
+
+    # Remove linhas duplicadas consecutivas
+    result = re.sub(r'\n\s*\n\s*\n+', '\n\n', result)
+
+    # Remove espaços excessivos
+    result = re.sub(r' {2,}', ' ', result)
+
+    # Se resultado ainda tem navegação, tenta extrair só parágrafos longos
+    if result.count('Image') > 5 or result.count('Campeonato') > 3:
+        paragraphs = result.split('\n\n')
+        long_paragraphs = [p for p in paragraphs if len(p) > 200]
+        if long_paragraphs:
+            result = '\n\n'.join(long_paragraphs)
+
+    return result.strip()
+
+
+def fetch_via_jina(url: str, timeout: int = 20) -> dict:
+    """Usa jina.ai para extrair texto limpo (gratuito, sem chave, funciona em sites bloqueados)"""
+    try:
+        parsed = urlparse(url)
+        url_no_proto = f"{parsed.netloc}{parsed.path}"
+        if parsed.query:
+            url_no_proto += f"?{parsed.query}"
+        jina_url = f"https://r.jina.ai/http://{url_no_proto}"
+
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "text/plain",
+        }
+        response = requests.get(jina_url, headers=headers, timeout=timeout)
+
+        if not response.ok or len(response.text.strip()) < 200 or is_blocked_content(response.text):
+            jina_url = f"https://r.jina.ai/https://{url_no_proto}"
+            response = requests.get(jina_url, headers=headers, timeout=timeout)
+
+        if response.ok and len(response.text.strip()) > 200:
+            text = response.text.strip()
+            if is_blocked_content(text):
+                logger.warning(f"⚠️ jina.ai devolveu conteúdo bloqueado para {url}")
+                return {"full_text": "", "error": "jina_blocked"}
+
+            # Limpa o conteúdo do jina.ai
+            cleaned = clean_jina_content(text)
+
+            # Se limpeza falhou (muito curto), usa texto bruto se não for bloqueado
+            if len(cleaned) < 300:
+                logger.warning(f"⚠️ Limpeza jina.ai resultou em {len(cleaned)} chars para {url}, a usar texto bruto")
+                if not is_blocked_content(text) and len(text) > 500:
+                    # Usa texto bruto mas remove linhas óbvias de navegação
+                    raw_lines = text.split('\n')
+                    filtered = [l for l in raw_lines if not any(skip in l.lower() for skip in ['image', 'campeonato', 'ver tudo', 'bem-vindo', 'você está na', 'para acessar', 'seguir', 'login', 'criar conta'])]
+                    raw_cleaned = '\n'.join(filtered)
+                    if len(raw_cleaned) > 500:
+                        cleaned = raw_cleaned
+
+            if len(cleaned) > 300:
+                lines = cleaned.split('\n')
+                title = lines[0] if lines else ""
+                content = '\n\n'.join(lines[1:]) if len(lines) > 1 else cleaned
+
+                logger.info(f"✅ jina.ai extraiu e limpou {len(content)} chars de {url}")
+                return {
+                    "full_text": content,
+                    "title": title,
+                    "author": "",
+                    "date": "",
+                    "description": "",
+                    "categories": [],
+                    "tags": [],
+                    "image_url": "",
+                    "sitename": "jina.ai",
+                    "language": "pt",
+                }
+    except Exception as e:
+        logger.warning(f"⚠️ jina.ai falhou para {url}: {e}")
+    return {"full_text": "", "error": "jina_failed"}
+
+
+def fetch_full_article(url: str, timeout: int = 15, use_jina: bool = False) -> dict:
+    """Extrai artigo completo - tenta trafilatura primeiro, fallback jina.ai"""
+
+    # Se marcado para usar jina.ai (sites que bloqueiam), vai direto
+    if use_jina:
+        return fetch_via_jina(url, timeout)
+
     try:
         # Headers para evitar bloqueios
         headers = {
@@ -300,44 +553,140 @@ def fetch_full_article(url: str, timeout: int = 15) -> dict:
         if article:
             import json as json_lib
             parsed = json_lib.loads(article)
-            return {
-                "full_text": parsed.get("text", ""),
-                "title": parsed.get("title", ""),
-                "author": parsed.get("author", ""),
-                "date": parsed.get("date", ""),
-                "description": parsed.get("description", ""),
-                "categories": parsed.get("categories", []),
-                "tags": parsed.get("tags", []),
-                "image_url": parsed.get("image", ""),
-                "sitename": parsed.get("sitename", ""),
-                "language": parsed.get("language", ""),
-            }
-        else:
-            # Fallback: extrai só texto
-            text = trafilatura.extract(downloaded, include_comments=False, output_format='txt')
-            return {"full_text": text or "", "title": "", "author": "", "date": ""}
+            full_text = parsed.get("text", "")
+
+            # Valida se trafilatura extraiu conteúdo útil
+            if full_text and len(full_text) > 200 and not is_blocked_content(full_text):
+                return {
+                    "full_text": full_text,
+                    "title": parsed.get("title", ""),
+                    "author": parsed.get("author", ""),
+                    "date": parsed.get("date", ""),
+                    "description": parsed.get("description", ""),
+                    "categories": parsed.get("categories", []),
+                    "tags": parsed.get("tags", []),
+                    "image_url": parsed.get("image", ""),
+                    "sitename": parsed.get("sitename", ""),
+                    "language": parsed.get("language", ""),
+                }
+
+        # Fallback: jina.ai se trafilatura falhou ou conteúdo bloqueado
+        logger.info(f"🔄 Trafilatura falhou/insuficiente, a tentar jina.ai para {url}")
+        return fetch_via_jina(url, timeout)
 
     except requests.exceptions.Timeout:
         logger.warning(f"⏱️ Timeout a buscar: {url}")
-        return {"full_text": "", "error": "timeout"}
+        return fetch_via_jina(url, timeout)
     except requests.exceptions.RequestException as e:
         logger.warning(f"❌ Erro HTTP a buscar {url}: {e}")
-        return {"full_text": "", "error": str(e)}
+        return fetch_via_jina(url, timeout)
     except Exception as e:
         logger.warning(f"❌ Erro a extrair artigo {url}: {e}")
-        return {"full_text": "", "error": str(e)}
+        return fetch_via_jina(url, timeout)
+
+
+def is_blocked_content(text: str) -> bool:
+    """Deteta se o conteúdo é página de bloqueio/erro"""
+    if not text or len(text.strip()) < 200:
+        return True
+    text_lower = text.lower()
+    blocked_patterns = [
+        "javascript is disabled",
+        "enable javascript",
+        "verify you're not a robot",
+        "verify you are not a robot",
+        "captcha",
+        "cloudflare",
+        "access denied",
+        "blocked",
+        "rate limit",
+        "too many requests",
+        "por favor, ative o javascript",
+        "verifique se não é um robô",
+        "desafio de segurança",
+        "enable cookies",
+        "please enable javascript",
+        "checking your browser",
+        "ddos protection",
+        "ray id",
+        "cf-ray",
+    ]
+    for pattern in blocked_patterns:
+        if pattern in text_lower:
+            return True
+    # Heurística: se o texto for muito curto para ser um artigo e tiver palavras de bloqueio
+    if len(text) < 500 and any(w in text_lower for w in ["javascript", "robot", "verify", "enable", "blocked", "access"]):
+        return True
+    return False
+
+
+def fix_malformed_xml(xml_text: str) -> str:
+    """Limpa XML malformado (chars de controlo, entities não definidas, etc.)"""
+    if not xml_text:
+        return xml_text
+
+    # Remove caracteres de controlo inválidos em XML
+    xml_text = re.sub(r'[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]', '', xml_text)
+
+    # Substitui entities HTML comuns não definidas em XML
+    entity_map = {
+        '&nbsp;': ' ',
+        '&ldquo;': '"',
+        '&rdquo;': '"',
+        '&lsquo;': "'",
+        '&rsquo;': "'",
+        '&mdash;': '—',
+        '&ndash;': '–',
+        '&hellip;': '…',
+        '&copy;': '©',
+        '&reg;': '®',
+        '&trade;': '™',
+        '&euro;': '€',
+        '&pound;': '£',
+        '&sect;': '§',
+        '&para;': '¶',
+        '&middot;': '·',
+        '&bull;': '•',
+        '&laquo;': '«',
+        '&raquo;': '»',
+        '&times;': '×',
+        '&divide;': '÷',
+    }
+    for entity, char in entity_map.items():
+        xml_text = xml_text.replace(entity, char)
+
+    # Remove entities numéricas inválidas
+    xml_text = re.sub(r'&#x[0-9a-fA-F]{1,4};', '', xml_text)
+    xml_text = re.sub(r'&#\d{1,5};', '', xml_text)
+
+    return xml_text
 
 
 def fetch_rss_feed(source_config, max_items=15):
-    """Busca notícias de um feed RSS"""
+    """Busca notícias de um feed RSS - com fix para XML malformado"""
     try:
         logger.info(f"📡 A buscar RSS: {source_config['name']}")
-        feed = feedparser.parse(source_config["url"])
+
+        # Para feeds com XML malformado, baixa raw e limpa antes de parsear
+        if source_config.get("fix_xml", False):
+            try:
+                headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+                raw_response = requests.get(source_config["url"], headers=headers, timeout=15)
+                raw_response.raise_for_status()
+                raw_xml = fix_malformed_xml(raw_response.text)
+                feed = feedparser.parse(raw_xml)
+            except Exception as e:
+                logger.warning(f"⚠️ Falha a baixar/limpar XML para {source_config['name']}: {e}, a tentar parse direto")
+                feed = feedparser.parse(source_config["url"])
+        else:
+            feed = feedparser.parse(source_config["url"])
 
         if feed.bozo:
             logger.warning(f"⚠️ Feed com problemas: {source_config['name']} - {feed.bozo_exception}")
 
         items = []
+        use_jina = source_config.get("use_jina", False)
+
         for entry in feed.entries[:max_items]:
             try:
                 title = entry.get("title", "").strip()
@@ -366,7 +715,7 @@ def fetch_rss_feed(source_config, max_items=15):
 
                 # Busca artigo completo (com rate limiting)
                 time.sleep(0.5)  # Pausa entre scrapes
-                article_data = fetch_full_article(link)
+                article_data = fetch_full_article(link, use_jina=use_jina)
 
                 items.append({
                     "id": content_hash,
