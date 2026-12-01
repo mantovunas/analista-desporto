@@ -1035,7 +1035,7 @@ function newsCard(n, idx){
         <span class="news-time">${timeAgo}</span>
         ${typeBadge}
       </div>
-      <h3 class="news-title"><a href="${escHtml(n.url)}" target="_blank" rel="noopener">${escHtml(n.title)}</a></h3>
+      <h3 class="news-title">${escHtml(n.title)}</h3>
       <p class="news-summary">${escHtml(n.summary || n.subtitle || "")}</p>
       <div class="news-footer">
         <span class="news-source">${escHtml(n.source)}</span>
