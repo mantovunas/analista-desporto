@@ -484,7 +484,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <footer>
   Estimativas estatísticas, não garantem resultados. Aposta com responsabilidade.<br>
   Radar do Golo · previsões gravadas <b>antes</b> dos jogos e públicas:
-  <a id="repo" href="https://github.com/mantovunas/analista-desporto/commits/main/historico">ver o histórico de alterações</a>.
+  <a id="repo" href="https://github.com/mantovunas/analista-desporto/commits/main/historico">ver o histórico de alterações</a>;
 </footer>
 </div>
 
@@ -922,7 +922,7 @@ function renderNewsGrid(news, append=false){
       saveNewsFilters();
       renderNoticias(NEWS_STATE.rawData);
     });
-    return.
+    return;
   }
 
   const groups = {};
@@ -945,7 +945,7 @@ function renderNewsGrid(news, append=false){
   });
 
   grid.insertAdjacentHTML("beforeend", html);
-  NEWS_STATE.displayedCount += toShow.length.
+  NEWS_STATE.displayedCount += toShow.length;
 
   grid.querySelectorAll(".news-card:not(.skeleton)").forEach(card => {
     card.style.cursor = "pointer";
@@ -978,7 +978,7 @@ function loadNewsFilters(){
     if(saved){
       const data = JSON.parse(saved);
       NEWS_STATE.filters = data.filters || NEWS_STATE.filters;
-      NEWS_STATE.sortBy = data.sortBy || NEWS_STATE.sortBy.
+      NEWS_STATE.sortBy = data.sortBy || NEWS_STATE.sortBy;
     }
   }catch(e){}
 }
@@ -988,7 +988,7 @@ function applyNewsFilters(){
   NEWS_STATE.filters.league = document.getElementById("newsLeagueFilter")?.value || "";
   NEWS_STATE.filters.club = document.getElementById("newsClubFilter")?.value || "";
   NEWS_STATE.filters.search = document.getElementById("newsSearch")?.value || "";
-  NEWS_STATE.sortBy = document.getElementById("newsSortFilter")?.value || "recente".
+  NEWS_STATE.sortBy = document.getElementById("newsSortFilter")?.value || "recente";
 
   saveNewsFilters();
   NEWS_STATE.filteredNews = applyFiltersAndSort(NEWS_STATE.allNews);
@@ -996,31 +996,31 @@ function applyNewsFilters(){
 }
 
 function renderNoticias(newsData){
-  NEWS_STATE.rawData = newsData.
-  NEWS_STATE.allNews = newsData.news || [].
-  const filters = newsData.filters || {}.
+  NEWS_STATE.rawData = newsData;
+  NEWS_STATE.allNews = newsData.news || [];
+  const filters = newsData.filters || {};
 
   if(!NEWS_STATE.allNews.length) return `<div class="empty news-empty">
     <div class="empty-icon">📰</div>
     <p>Sem notícias disponíveis. O pipeline corre a cada 3h.</p>
-  </div>`.
+  </div>`;
 
-  loadNewsFilters().
+  loadNewsFilters();
 
-  const cats = filters.categories || [...new Set(NEWS_STATE.allNews.map(n=>n.category).filter(Boolean))].
-  const leagues = filters.leagues || [...new Set(NEWS_STATE.allNews.map(n=>n.league).filter(Boolean))].
-  const clubs = filters.clubs || [...new Set(NEWS_STATE.allNews.flatMap(n=>n.clubs||[]).filter(Boolean))].
-  const sources = filters.sources || [...new Set(NEWS_STATE.allNews.map(n=>n.source).filter(Boolean))].
+  const cats = filters.categories || [...new Set(NEWS_STATE.allNews.map(n=>n.category).filter(Boolean))];
+  const leagues = filters.leagues || [...new Set(NEWS_STATE.allNews.map(n=>n.league).filter(Boolean))];
+  const clubs = filters.clubs || [...new Set(NEWS_STATE.allNews.flatMap(n=>n.clubs||[]).filter(Boolean))];
+  const sources = filters.sources || [...new Set(NEWS_STATE.allNews.map(n=>n.source).filter(Boolean))];
 
   setTimeout(() => {
-    document.getElementById("newsCatFilter").value = NEWS_STATE.filters.cat.
-    document.getElementById("newsLeagueFilter").value = NEWS_STATE.filters.league.
-    document.getElementById("newsClubFilter").value = NEWS_STATE.filters.club.
-    document.getElementById("newsSearch").value = NEWS_STATE.filters.search.
-    document.getElementById("newsSortFilter").value = NEWS_STATE.sortBy.
-  }, 0).
+    document.getElementById("newsCatFilter").value = NEWS_STATE.filters.cat;
+    document.getElementById("newsLeagueFilter").value = NEWS_STATE.filters.league;
+    document.getElementById("newsClubFilter").value = NEWS_STATE.filters.club;
+    document.getElementById("newsSearch").value = NEWS_STATE.filters.search;
+    document.getElementById("newsSortFilter").value = NEWS_STATE.sortBy;
+  }, 0);
 
-  NEWS_STATE.filteredNews = applyFiltersAndSort(NEWS_STATE.allNews).
+  NEWS_STATE.filteredNews = applyFiltersAndSort(NEWS_STATE.allNews);
 
   let h = `<div class="news-header">
     <h2>Notícias de Futebol</h2>
@@ -1044,38 +1044,38 @@ function renderNoticias(newsData){
   </div>
   <div style="text-align:center;margin:16px 0">
     <button class="btn sec" id="loadMoreNews" style="display:none">Carregar mais</button>
-  </div>`.
+  </div>`;
 
   setTimeout(()=>{
-    const grid = document.getElementById("newsGrid").
-    if(!grid) return.
+    const grid = document.getElementById("newsGrid");
+    if(!grid) return;
 
-    const catSel = document.getElementById("newsCatFilter").
-    const leagueSel = document.getElementById("newsLeagueFilter").
-    const clubSel = document.getElementById("newsClubFilter").
-    const searchIn = document.getElementById("newsSearch").
-    const sortSel = document.getElementById("newsSortFilter").
-    const loadMoreBtn = document.getElementById("loadMoreNews").
-    const countEl = document.getElementById("newsCount").
+    const catSel = document.getElementById("newsCatFilter");
+    const leagueSel = document.getElementById("newsLeagueFilter");
+    const clubSel = document.getElementById("newsClubFilter");
+    const searchIn = document.getElementById("newsSearch");
+    const sortSel = document.getElementById("newsSortFilter");
+    const loadMoreBtn = document.getElementById("loadMoreNews");
+    const countEl = document.getElementById("newsCount");
 
-    let searchTimeout.
+    let searchTimeout;
     function filter(){
-      clearTimeout(searchTimeout).
+      clearTimeout(searchTimeout);
       searchTimeout = setTimeout(() => {
-        applyNewsFilters().
-        if(countEl) countEl.textContent = NEWS_STATE.filteredNews.length.
-      }, 150).
+        applyNewsFilters();
+        if(countEl) countEl.textContent = NEWS_STATE.filteredNews.length;
+      }, 150);
     }
 
-    [catSel, leagueSel, clubSel, sortSel].forEach(s=>s?.addEventListener("change", filter)).
-    searchIn?.addEventListener("input", filter).
-    loadMoreBtn?.addEventListener("click", () => renderNewsGrid(NEWS_STATE.filteredNews, true)).
+    [catSel, leagueSel, clubSel, sortSel].forEach(s=>s?.addEventListener("change", filter));
+    searchIn?.addEventListener("input", filter);
+    loadMoreBtn?.addEventListener("click", () => renderNewsGrid(NEWS_STATE.filteredNews, true));
 
-    renderNewsGrid(NEWS_STATE.filteredNews).
-    if(countEl) countEl.textContent = NEWS_STATE.filteredNews.length.
-  }, 0).
+    renderNewsGrid(NEWS_STATE.filteredNews);
+    if(countEl) countEl.textContent = NEWS_STATE.filteredNews.length;
+  }, 0);
 
-  return h.
+  return h;
 }
 
 /* OLD escHtml - mantido para compatibilidade */
@@ -1159,7 +1159,7 @@ function renderHoje(P){
   const days={};
   up.forEach(r=>{(days[dayKey(new Date(r.inicio_utc))]??=[]).push(r)});
   let h="";
-  // "Jogo do dia" = só jogos de HOJE. Se hoje já não há nenhum por começar, usa o próximo dia com jogos e diz que é o próximo.
+  // "Jogo do dia" = só jogos de HOJE. Se hoje já não há nenhum por começar, usa o próximo dia com jogos e diz que é o próximo;
   const today=dayKey(now);
   const sameDay=(r,k)=>dayKey(new Date(r.inicio_utc))===k;
   let cand=up.filter(r=>fin(r)&&sameDay(r,today)&&new Date(r.inicio_utc)>new Date(now.getTime()+30*60e3));
