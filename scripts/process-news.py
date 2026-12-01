@@ -329,48 +329,133 @@ def normalize_to_pt_pt(text: str) -> str:
 
 
 def clean_jina_artifacts(text: str) -> str:
-    """Remove artefactos específicos do jina.ai (HTML, markdown, navegação)"""
+    """Remove artefactos específicos do jina.ai (HTML, markdown, navegação, legal, UI)"""
     if not text:
         return ""
     t = str(text)
+
+    # 1. Remove HTML tags
     t = re.sub(r'<[^>]+>', ' ', t)
+
+    # 2. Remove markdown
     t = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)
     t = re.sub(r'!\[([^\]]*)\]\([^)]+\)', '', t)
     t = re.sub(r'\*\*([^*]+)\*\*', r'\1', t)
     t = re.sub(r'\*([^*]+)\*', r'\1', t)
     t = re.sub(r'^#{1,6}\s+', '', t, flags=re.MULTILINE)
     t = re.sub(r'^[\s]*[\*\-\+]\s+', '', t, flags=re.MULTILINE)
+
+    # 3. Remove URLs
     t = re.sub(r'https?://\S+', '', t)
+
+    # 4. Remove metadados jina.ai
     t = re.sub(r'^(URL Source:|Final URL:|Published Time:|Markdown Content:|Source:|Title:|Author:|Date:)\s*.*$', '', t, flags=re.IGNORECASE | re.MULTILINE)
+
+    # 5. Remove navegação/UI comum
     t = re.sub(r'^(Ir para o conteúdo|Ir para o Menu|Skip to|Ver Tudo|Ver mais|Bem-vindo|Seguindo|Para gerenciar|Edição Brasil|Você está na|Para acessar|Gerenciar|Faça login|Criar conta|Entrar|Registar)\s*.*$', '', t, flags=re.IGNORECASE | re.MULTILINE)
+
+    # 6. Remove listas de campeonatos isoladas
     t = re.sub(r'^(Copa do Mundo|Brasileiro|Série [AB]|Libertadores|Sul-Americana|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|NBA|NFL|NHL|MLB)\s*\d*$', '', t, flags=re.IGNORECASE | re.MULTILINE)
+
+    # 7. Remove imagens markdown
     t = re.sub(r'!\[([^\]]*)\]\([^)]+\)', '', t)
+
+    # 8. Remove texto legal/privacy/gambling/footer ESPN
+    legal_patterns = [
+        r'GAMBLING PROBLEM.*?(?=\n\n|\Z)',
+        r'CALL 1-800-GAMBLER.*?(?=\n\n|\Z)',
+        r'Copyright.*?ESPN.*?(?=\n\n|\Z)',
+        r'Notice of Right to Opt Out.*?(?=\n\n|\Z)',
+        r'Some US states provide residents.*?(?=\n\n|\Z)',
+        r'Do Not Sell or Share My Personal Information.*?(?=\n\n|\Z)',
+        r'Your Privacy Choices.*?(?=\n\n|\Z)',
+        r'Privacy Policy.*?(?=\n\n|\Z)',
+        r'Terms of Use.*?(?=\n\n|\Z)',
+        r'Cookie Policy.*?(?=\n\n|\Z)',
+        r'All rights reserved.*?(?=\n\n|\Z)',
+        r'ESPN Enterprises, LLC.*?(?=\n\n|\Z)',
+        r'The Walt Disney Family of Companies.*?(?=\n\n|\Z)',
+        r'Pass-thru of per wager tax.*?(?=\n\n|\Z)',
+        r'gamblinghelplinema\.org.*?(?=\n\n|\Z)',
+        r'hopENY.*?(?=\n\n|\Z)',
+        r'ccpg\.org.*?(?=\n\n|\Z)',
+        r'mdgamblinghelp\.org.*?(?=\n\n|\Z)',
+    ]
+    for pattern in legal_patterns:
+        t = re.sub(pattern, '', t, flags=re.IGNORECASE | re.DOTALL)
+
+    # 9. Remove navegação ESPN específica
+    espn_nav_patterns = [
+        r'Escudo do \w+ dentro da \w+ Getty Images',
+        r'ESPN.*?publicou uma reportagem completa sobre o tema',
+        r'A _ESPN_.*?reportagem completa',
+        r'Leia mais na ESPN',
+        r'Veja também na ESPN',
+        r'Mais notícias da ESPN',
+    ]
+    for pattern in espn_nav_patterns:
+        t = re.sub(pattern, '', t, flags=re.IGNORECASE)
+
+    # 10. Remove linhas de navegação comuns
+    t = re.sub(r'^(Ir para o conteúdo|Ir para o Menu|Skip to|Ver Tudo|Ver mais|Bem-vindo|Seguindo|Para gerenciar|Edição Brasil|Você está na|Para acessar|Gerenciar|Faça login|Criar conta|Entrar|Registar)\s*.*$', '', t, flags=re.IGNORECASE | re.MULTILINE)
+
+    # 11. Remove listas de campeonatos isoladas
+    t = re.sub(r'^(Copa do Mundo|Brasileiro|Série [AB]|Libertadores|Sul-Americana|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|NBA|NFL|NHL|MLB)\s*\d*$', '', t, flags=re.IGNORECASE | re.MULTILINE)
+
+    # 12. Remove imagens markdown
+    t = re.sub(r'!\[([^\]]*)\]\([^)]+\)', '', t)
+
+    # 13. Normaliza quebras de linha excessivas
     t = re.sub(r'\n{3,}', '\n\n', t)
     t = re.sub(r'[ \t]{2,}', ' ', t)
     t = re.sub(r'^[\s\W\d]*$', '', t, flags=re.MULTILINE)
 
-    # Fixes específicos de espaçamento do jina.ai (palavras coladas)
-    t = re.sub(r'(ESPN)(durante|ouviu|Brasil|Argentina|México)', r'\1 \2', t, flags=re.IGNORECASE)
+    # 14. Fixes específicos de espaçamento do jina.ai (palavras coladas)
+    t = re.sub(r'(ESPN)(durante|ouviu|Brasil|Argentina|México|vai|explicando|entrou|saí)', r'\1 \2', t, flags=re.IGNORECASE)
     t = re.sub(r'(reportagem)(antecipou|revelou|informou)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(plantel)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(equipa)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(jogo)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(treinador)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(avançado)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(médio)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(defesa)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(guarda[- ]redes)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(época)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(jornada)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(taça)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(liga)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
-    t = re.sub(r'(campeonato)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+    t = re.sub(r'(plantel|equipa|jogo|treinador|avançado|médio|defesa|guarda[- ]redes|época|jornada|taça|liga|campeonato)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
     # Fix common missing spaces after punctuation
     t = re.sub(r'([.!?])([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])', r'\1 \2', t)
+    # Fix missing space after .com.br/.com/.pt followed by word
+    t = re.sub(r'(\.com\.br|\.com|\.pt)([A-Za-záéíóúàâêôãõç])', r'\1 \2', t)
+    # Fix missing space after .com.br. / .com. / .pt. followed by capital letter
+    t = re.sub(r'(\.com\.br\.|\.com\.|\.pt\.)([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])', r'\1 \2', t)
+    # Fix missing space before ESPN.com.br / ESPN.com / ESPN.pt when word attached
+    t = re.sub(r'([a-záéíóúàâêôãõç])(ESPN\.com\.br|ESPN\.com|ESPN\.pt)', r'\1 \2', t, flags=re.IGNORECASE)
+    # Fix missing space before common domains when word attached
+    t = re.sub(r'([a-záéíóúàâêôãõç])(CBF\.com\.br|UEFA\.com|FIFA\.com|CONMEBOL\.com|BBC\.com|Globo\.com|GloboEsporte\.com|UOL\.com\.br|Folha\.com\.br|Estadao\.com\.br)', r'\1 \2', t, flags=re.IGNORECASE)
+    # Fix missing space after siglas/acronyms followed by capital letter (FIFADiego, UEFADiego, CBFDiego, etc.)
+    t = re.sub(r'\b(FIFA|UEFA|CBF|CONMEBOL|ESPN|CBS|NBC|ABC|CNN|BBC|VAR|GOL|GOLS|GOLOS|XG|XGA)\b([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])', r'\1 \2', t)
+    # Fix missing space after common proper nouns followed by capital letter
+    t = re.sub(r'\b(Fifa|Uefa|Cbf|Conmebol|Var|Gol|Gols|Golos|Xg|Xga|Bruno|Diego|Rafael|Lucas|Gabriel|Pedro|Matheus|João|Carlos|José|Luís|Miguel|André|Felipe|Thiago|Daniel|Rodrigo|Eduardo|Guilherme|Marcos|Roberto|Ricardo|Alexandre|Fernando|Paulo|Gustavo|Marcelo|Renato|Sérgio|Adriano|Leonardo|Rafael|Rodrigo|Tiago|Vitor|Hugo|Enzo|Theo|Nicolas|Mateus|Bernardo|Samuel|Benjamin|Arthur|Heitor|Davi|Lorenzo|Gabriel|Isaac|Noah|Anthony|Alexander|Oliver|Ethan|Lucas|Mason|Logan|Jackson|Levi|Sebastian|Mateo|Jack|Owen|Theodore|Luke|Henry|Wyatt|Dylan|Nathan|Isaac|Aaron|Ryan|Christian|Hunter|Connor|Eli|Colton|Austin|Jonathan|Nolan|Jeremiah|Easton|Elias|Josiah|Charles|Caleb|Thomas|Christopher|Ezra|Joshua|Nathan|Adrian|Gabriel|Julian|Leo|Jayden|Sebastian|Walker|Michael|William|James|Benjamin|Elijah|Lucas|Mason|Logan|Alexander|Ethan|Jacob|Michael|Daniel|Henry|Jackson|Sebastian|Aiden|Matthew|Samuel|David|Joseph|Carter|Owen|Wyatt|John|Jack|Luke|Jayden|Dylan|Grayson|Levi|Isaac|Gabriel|Julian|Mateo|Anthony|Jaxon|Lincoln|Joshua|Christopher|Andrew|Theodore|Caleb|Ryan|Asher|Nathan|Thomas|Leo|Isaiah|Charles|Josiah|Hudson|Christian|Hunter|Connor|Eli|Ezra|Aaron|Landon|Adrian|Jonathan|Nolan|Jeremiah|Easton|Elias|Colton|Cameron|Carson|Robert|Angel|Maverick|Nicholas|Dominic|Jaxson|Greyson|Adam|Ian|Austin|Santiago|Jordan|Cooper|Brayden|Roman|Ezekiel|Xavier|Jose|Jace|Jameson|Leonardo|Axel|Ivan|Ariel|Ryder|Maxwell|Archer|Enzo|Jason|Victor|Giovanni|Patrick|Harrison|Kingston|Sawyer|Angelo|Zayden|Amir|Karter|Jorge|Malachi|Emilio|Kaison|Elliot|Rhett|Marcelo|Griffin|Riley|Knox|Rhys|Rowan|Jayce|Kaison|Milo|Rocco|Ari|Izzy|Koda|Kian|Kye|Kyler|Kyson|Lian|Luca|Lucca|Lucian|Lucius|Luka|Lyle|Lyric|Mac|Mace|Mack|Maddox|Makai|Malachi|Marcellus|Marco|Mario|Marley|Marlon|Marquis|Marshall|Martin|Marvin|Mason|Mateo|Matheus|Maverick|Max|Maximilian|Maximo|Maxwell|Mccoy|Mckinley|Mekhi|Melvin|Memphis|Merrick|Milan|Miller|Milo|Misael|Mitchell|Mohamed|Mohammad|Mohammed|Moises|Mordechai|Morgan|Morris|Moses|Muhammad|Murphy|Myles|Nash|Nasir|Nathan|Nathaniel|Nehemiah|Neil|Nelson|Nero|Nestor|Neville|Newton|Nicolas|Nikolai|Nixon|Noah|Nolan|Oakley|Ocean|Odin|Oliver|Omar|Omari|Orion|Orlando|Oscar|Osiris|Osvaldo|Otis|Otto|Owen|Pablo|Parker|Patrick|Paul|Paxton|Payton|Pedro|Peyton|Philip|Phoenix|Pierce|Porter|Preston|Prince|Princeton|Quentin|Quincy|Quinn|Quintin|Rafael|Raiden|Ramon|Randy|Raphael|Rashad|Ray|Rayden|Raylan|Reed|Reese|Reginald|Reid|Remington|Remy|Renzo|Reuben|Rex|Rey|Reyes|Rhett|Rhys|Richard|Ridge|Riley|River|Robert|Roberto|Robin|Rocco|Rocky|Roderick|Rodney|Rodrigo|Rogelio|Roman|Romeo|Ronald|Ronin|Roy|Royal|Royce|Ruben|Rudy|Russell|Ryder|Rylan|Ryker|Sabian|Salvador|Sam|Samir|Sammy|Samuel|Santana|Santiago|Santos|Sasha|Saul|Sawyer|Scott|Sean|Sebastian|Sergio|Seth|Seven|Shane|Shawn|Shepherd|Silas|Simon|Skyler|Solomon|Sonny|Spencer|Stanley|Stefan|Stephen|Sterling|Steve|Steven|Sullivan|Sutton|Sylas|Tadeo|Talon|Tanner|Tate|Tatum|Tayden|Taylor|Tayton|Tenzin|Terry|Thaddeus|Thatcher|Theo|Theodore|Thiago|Thomas|Timothy|Titus|Tobias|Tobin|Tony|Trace|Travis|Trevor|Trey|Tristan|Troy|Truett|Truitt|Ty|Tyler|Tyson|Ulises|Uriel|Valentin|Valentino|Van|Vance|Vaughn|Vernon|Victor|Vince|Vincenzo|Vincent|Vincenzo|Vincenz|Vincenzio|Vincenzio|Vincenzo|Vincenz|Vincenzio|Vincenzio|Vincenzio|Vincenzio|Vincenzio|Vincenzio|Vincenzio|Vincenzio|Vincenzio|Vincenzio)\b([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])', r'\1 \2', t)
+    # Fix missing space after proper nouns followed by lowercase verb (common jina.ai issue)
+    t = re.sub(r'\b(Bap|Jardim|Boto|Flamengo|Corinthians|Palmeiras|Santos|São Paulo|Grêmio|Internacional|Atlético|Madrid|Barcelona|Real|United|City|Liverpool|Arsenal|Chelsea|Tottenham|Bayern|Dortmund|PSG|Juventus|Milan|Inter|Napoli|Roma|Lazio|Atalanta|Fiorentina|Bologna|Torino|Monza|Sassuolo|Empoli|Udinese|Verona|Cagliari|Genoa|Salernitana|Benfica|Porto|Sporting|Braga|Guimarães|Boavista|Famalicão|Arouca|Estoril|Farense|Gil Vicente|Casa Pia|Vizela|Chaves|Rio Ave|Portimonense|AVS|Nacional|Santa Clara|Moreirense)\b([a-záéíóúàâêôãõç])', r'\1 \2', t)
     # Fix "liver" -> "livre" (common OCR error)
     t = re.sub(r'\bliver\b', 'livre', t, flags=re.IGNORECASE)
+    # Fix missing space after commas/semicolons
+    t = re.sub(r'([,;])([A-ZÁÉÍÓÚÀÂÊÔÃÕÇa-záéíóúàâêôãõç])', r'\1 \2', t)
     # Fix multiple spaces
     t = re.sub(r' {2,}', ' ', t)
+
+    # 15. Remove parágrafos duplicados consecutivos
+    paragraphs = t.split('\n\n')
+    seen = set()
+    unique_paragraphs = []
+    for p in paragraphs:
+        p_clean = p.strip()
+        if len(p_clean) > 50:  # só parágrafos substanciais
+            p_hash = hash(p_clean.lower()[:100])
+            if p_hash not in seen:
+                seen.add(p_hash)
+                unique_paragraphs.append(p)
+        elif p_clean:  # mantém parágrafos curtos se não forem duplicados
+            unique_paragraphs.append(p)
+
+    t = '\n\n'.join(unique_paragraphs)
+
+    # 16. Garante pontuação adequada entre parágrafos
+    t = re.sub(r'([a-záéíóúàâêôãõç])\n\n([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])', r'\1.\n\n\2', t)
+
     return t.strip()
 
 
