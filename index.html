@@ -1338,25 +1338,7 @@ function newsCard(n){
   </article>`;
 }
 
-function filter(){
-      const cat = catSel?.value || "";
-      const league = leagueSel?.value || "";
-      const club = clubSel?.value || "";
-      const q = (searchIn?.value || "").toLowerCase();
-      grid.querySelectorAll(".news-card").forEach(card=>{
-        const mc = !cat || card.dataset.category === cat;
-        const ml = !league || card.dataset.league === league;
-        const mc2 = !club || card.dataset.clubs.split(",").includes(club);
-        const mq = !q || card.textContent.toLowerCase().includes(q);
-        card.style.display = (mc && ml && mc2 && mq) ? "" : "none";
-      });
-    }
-    [catSel, leagueSel, clubSel].forEach(s=>s?.addEventListener("change", filter));
-    searchIn?.addEventListener("input", filter);
-  }, 0);
-
-  return h;
-}
+function renderHoje(P){
 
 function renderHoje(P){
   const now=new Date();
