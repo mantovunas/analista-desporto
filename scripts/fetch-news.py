@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ============================================
-# fetch-news.py - Recolha de notícias de múltiplas fontes
+# fetch-news.py - Recolha de notícias de múltiplas fontes + scraping artigo completo
 # ============================================
 
 import os
@@ -9,10 +9,11 @@ import json
 import feedparser
 import requests
 import time
-from datetime import datetime, timedelta
-from urllib.parse import urljoin, urlparse
 import hashlib
 import logging
+from datetime import datetime, timedelta
+from urllib.parse import urljoin, urlparse, parse_qs, urlencode
+import trafilatura
 
 # Configuração logging
 logging.basicConfig(
@@ -26,6 +27,27 @@ logger = logging.getLogger(__name__)
 # ============================================
 NEWS_SOURCES = {
     # Portugal
+    "record": {
+        "name": "Record",
+        "url": "https://www.record.pt/rss.xml",
+        "type": "rss",
+        "leagues": ["Liga Portugal", "Taça de Portugal", "Taça da Liga", "Champions League"],
+        "country": "PT"
+    },
+    "ojogo": {
+        "name": "O Jogo",
+        "url": "https://www.ojogo.pt/rss.xml",
+        "type": "rss",
+        "leagues": ["Liga Portugal", "Taça de Portugal", "Champions League"],
+        "country": "PT"
+    },
+    "abola": {
+        "name": "A Bola",
+        "url": "https://www.abola.pt/rss",
+        "type": "rss",
+        "leagues": ["Liga Portugal", "Champions League", "Europa League"],
+        "country": "PT"
+    },
 
     # Inglaterra
     "bbc_sport": {
@@ -35,18 +57,18 @@ NEWS_SOURCES = {
         "leagues": ["Premier League", "Championship", "FA Cup", "League Cup"],
         "country": "GB"
     },
-    "skysports": {
-        "name": "Sky Sports",
-        "url": "https://www.skysports.com/rss/12040",
-        "type": "rss",
-        "leagues": ["Premier League", "Championship", "Champions League"],
-        "country": "GB"
-    },
     "guardian": {
         "name": "The Guardian Football",
         "url": "https://www.theguardian.com/football/rss",
         "type": "rss",
         "leagues": ["Premier League", "Champions League", "Europa League"],
+        "country": "GB"
+    },
+    "skysports": {
+        "name": "Sky Sports",
+        "url": "https://www.skysports.com/rss/12040",
+        "type": "rss",
+        "leagues": ["Premier League", "Championship", "Champions League"],
         "country": "GB"
     },
 
@@ -65,6 +87,13 @@ NEWS_SOURCES = {
         "leagues": ["La Liga", "Champions League"],
         "country": "ES"
     },
+    "as": {
+        "name": "AS",
+        "url": "https://rss.as.com/rss/tags/rss_futbol.xml",
+        "type": "rss",
+        "leagues": ["La Liga", "Champions League"],
+        "country": "ES"
+    },
 
     # Itália
     "gazzetta": {
@@ -75,7 +104,23 @@ NEWS_SOURCES = {
         "country": "IT"
     },
 
-    # Internacionais
+    # Alemanha
+    "kicker": {
+        "name": "Kicker",
+        "url": "https://www.kicker.de/news/fussball/rss.xml",
+        "type": "rss",
+        "leagues": ["Bundesliga", "DFB Pokal", "Champions League"],
+        "country": "DE"
+    },
+
+    # França
+    "lequipe": {
+        "name": "L'Équipe",
+        "url": "https://www.lequipe.fr/rss.xml",
+        "type": "rss",
+        "leagues": ["Ligue 1", "Champions League", "Coupe de France"],
+        "country": "FR"
+    },
 
     # Brasil
     "espn_br": {
@@ -85,16 +130,22 @@ NEWS_SOURCES = {
         "leagues": ["Brasileirão", "Libertadores", "Copa do Brasil"],
         "country": "BR"
     },
+    "ge_globo": {
+        "name": "ge.globo",
+        "url": "https://ge.globo.com/rss.xml",
+        "type": "rss",
+        "leagues": ["Brasileirão", "Libertadores", "Copa do Brasil"],
+        "country": "BR"
+    },
 
-    # APIs (requerem chave)
-    # "newsapi": {
-    #     "name": "NewsAPI",
-    #     "url": "https://newsapi.org/v2/everything?q=football&language=pt&sortBy=publishedAt",
-    #     "type": "api",
-    #     "headers": {"X-Api-Key": os.getenv("NEWSAPI_KEY")},
-    #     "leagues": ["Todas"],
-    #     "country": "INT"
-    # },
+    # Internacionais
+    "uefa": {
+        "name": "UEFA",
+        "url": "https://www.uefa.com/rss.xml",
+        "type": "rss",
+        "leagues": ["Champions League", "Europa League", "Conference League", "Nations League"],
+        "country": "INT"
+    },
 }
 
 # ============================================
@@ -105,7 +156,7 @@ FOOTBALL_KEYWORDS = [
     "futebol", "football", "soccer", "gol", "golo", "goal",
     "jogo", "match", "partida", "partido",
     "campeonato", "liga", "league", "championship",
-    "taça", "cup", "copa", "taça de portugal", "taça de portugal",
+    "taça", "cup", "copa", "taça de portugal", "taça da liga",
     "champions league", "liga dos campeões", "uefa champions league",
     "europa league", "liga europa", "conference league",
     "mundial", "world cup", "euro", "eurocopa", "europeu",
@@ -115,7 +166,7 @@ FOOTBALL_KEYWORDS = [
     "liga portugal", "primeira liga", "liga portugal betclic",
     "taça de portugal", "taça da liga", "supertaça",
     "benfica", "porto", "sporting", "braga", "guimarães",
-    "boavista", "famalicao", "arouca", "estarrela", "estoril",
+    "boavista", "famalicão", "arouca", "estrela", "estoril",
     "farense", "gil vicente", "casa pia", "vizela", "chaves",
     "rio ave", "portimonense", "avs", "nacional", "santa clara",
 
@@ -128,34 +179,31 @@ FOOTBALL_KEYWORDS = [
     "luton", "sheffield united", "burnley",
 
     # Espanha
-    "la liga", "laliga", "real madrid", "barcelona", "atletico",
+    "la liga", "laliga", "real madrid", "barcelona", "atlético",
     "valencia", "sevilla", "villarreal", "real sociedad",
     "betis", "athletic bilbao", "athletic", "osasuna",
-    "girona", "mallorca", "las palmas", "celta", "valencia",
+    "girona", "mallorca", "las palmas", "celta",
 
     # Itália
     "serie a", "inter", "milan", "juventus", "napoli", "roma",
     "lazio", "atalanta", "fiorentina", "bologna", "torino",
     "monza", "sassuolo", "empoli", "udinese", "verona",
-    "cagliari", "genoa", "sassuolo", "salernitana",
+    "cagliari", "genoa", "salernitana",
 
     # Alemanha
     "bundesliga", "bayern", "dortmund", "leipzig", "leverkusen",
     "stuttgart", "freiburg", "wolfsburg", "mainz", "hoffenheim",
-    "union berlin", "koln", "gladbach", "augsburg", "bochum",
-    "heidenheim", "darmstadt", "st pauli", "kiel",
+    "union berlin", "köln", "gladbach", "augsburg", "bochum",
 
     # França
     "ligue 1", "psg", "paris saint germain", "marseille", "lyon",
     "monaco", "lille", "rennes", "lens", "nice", "reims",
     "montpellier", "toulouse", "nantes", "brest", "strasbourg",
-    "metz", "lorient", "le havre", "auxerre", "angers",
 
     # Competições
     "champions league", "uefa champions league",
     "europa league", "uefa europa league",
     "conference league", "uefa conference league",
-    "europa conference league",
     "nations league", "liga das nações",
     "world cup", "mundial", "euro", "eurocopa",
 
@@ -165,10 +213,10 @@ FOOTBALL_KEYWORDS = [
     "fim de contrato", "livre", "livre transferência",
 
     # Jogadores/treinadores
-    "ronaldo", "messi", "mbappe", "haaland", "vinicius",
+    "ronaldo", "messi", "mbappé", "haaland", "vinícius",
     "benzema", "modric", "kroos", "de bruyne", "salah",
     "guardiola", "ancelotti", "klopp", "arteta", "xavi",
-    "alonso", "simone", "mourinho", "tuchel", "nagelsmann",
+    "alonso", "simeone", "mourinho", "tuchel", "nagelsmann",
 
     # Feminino
     "futebol feminino", "women football", "women's football",
@@ -180,10 +228,17 @@ def normalize_text(text):
     """Normaliza texto para comparação"""
     import unicodedata
     text = text.lower()
-    text = text.replace("ã", "a").replace("á", "a").replace("à", "a")
-    text = text.replace("é", "e").replace("é", "e").replace("ê", "e")
-    text = text.replace("í", "i").replace("ó", "o").replace("ô", "o")
-    text = text.replace("õ", "o").replace("ú", "u").replace("ç", "c")
+    replacements = {
+        "ã": "a", "á": "a", "à": "a", "â": "a",
+        "é": "e", "ê": "e",
+        "í": "i",
+        "ó": "o", "ô": "o", "õ": "o",
+        "ú": "u",
+        "ç": "c",
+        "ñ": "n",
+    }
+    for k, v in replacements.items():
+        text = text.replace(k, v)
     return text
 
 
@@ -196,7 +251,84 @@ def is_football_news(title, summary=""):
     return False
 
 
-def fetch_rss_feed(source_config, max_items=20):
+def canonicalize_url(url: str) -> str:
+    """Normaliza URL para deduplicação (remove utm_, fbclid, etc.)"""
+    try:
+        parsed = urlparse(url)
+        # Remove query params de tracking
+        tracking_params = {
+            'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+            'fbclid', 'gclid', 'msclkid', 'ref', 'source', 'cmpid', 'share',
+            'amp', '__twitter_impression', 's', 'ns_mchannel', 'ns_source',
+            'ns_campaign', 'ns_linkname', 'ns_fee', 'mc_cid', 'mc_eid'
+        }
+        query_params = parse_qs(parsed.query, keep_blank_values=True)
+        filtered = {k: v for k, v in query_params.items() if k.lower() not in tracking_params}
+        new_query = urlencode(filtered, doseq=True)
+        # Reconstrói URL sem fragment
+        clean = parsed._replace(query=new_query, fragment="")
+        return clean.geturl()
+    except Exception:
+        return url
+
+
+def fetch_full_article(url: str, timeout: int = 15) -> dict:
+    """Extrai artigo completo usando trafilatura"""
+    try:
+        # Headers para evitar bloqueios
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+            "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
+        }
+
+        response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+        response.raise_for_status()
+
+        # Usa trafilatura para extrair artigo
+        downloaded = response.text
+        article = trafilatura.extract(
+            downloaded,
+            include_comments=False,
+            include_tables=False,
+            include_formatting=False,
+            favor_precision=True,
+            output_format='json',
+            with_metadata=True
+        )
+
+        if article:
+            import json as json_lib
+            parsed = json_lib.loads(article)
+            return {
+                "full_text": parsed.get("text", ""),
+                "title": parsed.get("title", ""),
+                "author": parsed.get("author", ""),
+                "date": parsed.get("date", ""),
+                "description": parsed.get("description", ""),
+                "categories": parsed.get("categories", []),
+                "tags": parsed.get("tags", []),
+                "image_url": parsed.get("image", ""),
+                "sitename": parsed.get("sitename", ""),
+                "language": parsed.get("language", ""),
+            }
+        else:
+            # Fallback: extrai só texto
+            text = trafilatura.extract(downloaded, include_comments=False, output_format='txt')
+            return {"full_text": text or "", "title": "", "author": "", "date": ""}
+
+    except requests.exceptions.Timeout:
+        logger.warning(f"⏱️ Timeout a buscar: {url}")
+        return {"full_text": "", "error": "timeout"}
+    except requests.exceptions.RequestException as e:
+        logger.warning(f"❌ Erro HTTP a buscar {url}: {e}")
+        return {"full_text": "", "error": str(e)}
+    except Exception as e:
+        logger.warning(f"❌ Erro a extrair artigo {url}: {e}")
+        return {"full_text": "", "error": str(e)}
+
+
+def fetch_rss_feed(source_config, max_items=15):
     """Busca notícias de um feed RSS"""
     try:
         logger.info(f"📡 A buscar RSS: {source_config['name']}")
@@ -228,20 +360,33 @@ def fetch_rss_feed(source_config, max_items=20):
                 else:
                     published = datetime.now().isoformat()
 
-                # Hash único para deduplicação
-                content_hash = hashlib.md5(f"{title}{link}".encode()).hexdigest()[:12]
+                # Hash único para deduplicação (baseado no URL canónico)
+                canonical_url = canonicalize_url(link)
+                content_hash = hashlib.md5(f"{title}{canonical_url}".encode()).hexdigest()[:12]
+
+                # Busca artigo completo (com rate limiting)
+                time.sleep(0.5)  # Pausa entre scrapes
+                article_data = fetch_full_article(link)
 
                 items.append({
                     "id": content_hash,
                     "title": title,
                     "summary": summary[:500],
                     "url": link,
+                    "canonical_url": canonical_url,
                     "source": source_config["name"],
                     "source_country": source_config.get("country", ""),
                     "leagues": source_config.get("leagues", []),
                     "published_at": published,
                     "fetched_at": datetime.now().isoformat(),
-                    "type": "rss"
+                    "type": "rss",
+                    # Dados do artigo completo
+                    "full_text": article_data.get("full_text", ""),
+                    "article_title": article_data.get("title", ""),
+                    "article_author": article_data.get("author", ""),
+                    "article_date": article_data.get("date", ""),
+                    "article_image": article_data.get("image_url", ""),
+                    "article_sitename": article_data.get("sitename", ""),
                 })
 
             except Exception as e:
@@ -256,7 +401,7 @@ def fetch_rss_feed(source_config, max_items=20):
         return []
 
 
-def fetch_all_sources(active_only=True, max_per_source=20):
+def fetch_all_sources(active_only=True, max_per_source=15):
     """Busca notícias de todas as fontes ativas"""
     all_news = []
     sources = NEWS_SOURCES
@@ -265,10 +410,10 @@ def fetch_all_sources(active_only=True, max_per_source=20):
         if active_only and not config.get("active", True):
             continue
 
-        items = fetch_rss_feed(config, max_items=20)
+        items = fetch_rss_feed(config, max_items=max_per_source)
         all_news.extend(items)
 
-        # Rate limiting - pausa entre fontes
+        # Rate limiting entre fontes
         time.sleep(1)
 
     logger.info(f"📰 Total notícias recolhidas: {len(all_news)}")
@@ -300,11 +445,11 @@ def main():
     # Busca todas as fontes
     news = fetch_all_sources()
 
-    # Remove duplicados (mesmo título/link)
+    # Remove duplicados (mesmo URL canónico)
     seen = set()
     unique_news = []
     for item in news:
-        key = f"{item['title']}{item['url']}"
+        key = item.get("canonical_url") or f"{item['title']}{item['url']}"
         if key not in seen:
             seen.add(key)
             unique_news.append(item)

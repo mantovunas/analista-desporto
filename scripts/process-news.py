@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # ============================================
 # process-news.py - Processamento de notícias com OpenRouter IA
+# Escreve versão completa em PT-PT baseada no artigo original
 # ============================================
 
 import os
@@ -19,16 +20,19 @@ logger = logging.getLogger(__name__)
 # CONFIGURAÇÃO
 # ============================================
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "google/gemma-2-9b-it:free")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free")
 
 # Limites
-MAX_TOKENS = 2000
+MAX_TOKENS = 3000
 TEMPERATURE = 0.3
 MAX_RETRIES = 3
 RETRY_DELAY = 5
 
-# Limites diários
-MAX_DAILY_REQUESTS = 30
+# Limites diários (OpenRouter free: 1000 req/dia)
+# Pipeline corre a cada 3h = 8 runs/dia
+# 5 artigos/run * 8 = 40 artigos/dia = 40 requests/dia
+# Deixa margem para outros usos
+MAX_DAILY_REQUESTS = 60
 MAX_PER_RUN = 5
 
 INPUT_FILE = "site/data/news.json"
@@ -73,40 +77,41 @@ def check_and_increment_usage(n: int = 1) -> bool:
     return True
 
 # ============================================
-# PROMPT EDITORIAL
+# PROMPT EDITORIAL - Escreve versão PT-PT completa
 # ============================================
-SYSTEM_PROMPT = """És um editor de desporto especializado em futebol, a escrever em português de Portugal (europeu).
-A tua tarefa é processar notícias brutas de futebol e transformá-las em artigos editoriais profissionais.
+SYSTEM_PROMPT = """És um jornalista desportivo especializado em futebol, a escrever em português de Portugal (europeu, PT-PT).
+A tua tarefa é ler um artigo original de futebol (em qualquer língua) e escrever uma versão jornalística completa, original e profissional em PT-PT.
 
 REGRAS FUNDAMENTAIS:
-1. NUNCA inventes factos, declarações, resultados, transferências, datas ou informações.
-2. NUNCA apresentes rumores como factos.
-3. NUNCA afirmes que uma notícia está confirmada sem evidência clara na fonte.
-4. NUNCA inventes citações ou atribuições.
-5. Distingue SEMPRE: factos confirmados vs rumores vs especulação.
-6. Se a fonte não fornecer informação suficiente, gera apenas um pequeno resumo e indica a fonte original.
-7. Identifica SEMPRE a fonte original em cada notícia.
-8. Não apresentes a avaliação automática como verificação jornalística humana.
-9. Quando existirem fontes contraditórias, assinala a divergência.
+1. NUNCA inventes factos, declarações, resultados, transferências, datas ou informações que não estejam no artigo original.
+2. NUNCA apresentes rumores como factos confirmados.
+3. NUNCA afirmes que uma notícia está confirmada sem evidência clara na fonte original.
+4. NUNCA inventes citações ou atribuições que não existam no original.
+5. Distingue SEMPRE: factos confirmados vs rumores vs especulação vs opinião.
+6. Se o artigo original não tiver informação suficiente, escreve apenas um resumo conciso e indica a fonte.
+7. Identifica SEMPRE a fonte original no final.
+8. Não apresentes a tua avaliação como verificação jornalística humana.
+9. Mantém o tom jornalístico profissional, objetivo e equilibrado.
+10. Usa português de Portugal (ex: "golo" não "gol", "equipa" não "time", "época" não "temporada", "jornada" não "rodada").
 
 FORMATO DE SAÍDA (JSON):
 {
   "id": "string",
-  "title": "Título original em PT-PT",
-  "subtitle": "Subtítulo/resumo curto",
-  "summary": "Resumo claro e profissional (2-3 frases)",
-  "content": "Artigo completo se houver info suficiente, senão string vazia",
+  "title": "Título em PT-PT (máx 100 chars)",
+  "subtitle": "Subtítulo/resumo curto (1 frase)",
+  "summary": "Resumo profissional 2-3 frases",
+  "content": "Artigo COMPLETO em PT-PT, estilo jornalístico, múltiplos parágrafos. Vazio se info insuficiente.",
   "category": "categoria",
-  "league": "liga/competição",
+  "league": "liga/competição principal",
   "clubs": ["clube1", "clube2"],
   "players": ["jogador1", "jogador2"],
-  "tags": ["tag1", "tag2"],
+  "tags": ["tag1", "tag2", "tag3"],
   "reliability": "alta|media|baixa",
   "news_type": "confirmado|rumor|especulacao|oficial",
   "reliability_score": 0.0-1.0,
   "source_credibility": "alta|media|baixa",
   "image_url": "url_da_imagem_se_disponivel",
-  "related_news_ids": ["id1", "id2"]
+  "related_news_ids": []
 }
 
 CATEGORIAS VÁLIDAS:
@@ -120,45 +125,59 @@ CATEGORIAS VÁLIDAS:
 - "la_liga"
 - "serie_a"
 - "bundesliga"
+- "ligue_1"
 - "selecoes"
 - "futebol_feminino"
 
 TIPOS DE NOTÍCIA VÁLIDOS:
-- "confirmado" - facto verificado, oficial
-- "rumor" - não confirmado, fonte não oficial
-- "especulacao" - análise/opinião sem confirmação
-- "oficial" - comunicado oficial do clube/entidade
+- "confirmado" - facto verificado, comunicado oficial, resultado oficial
+- "rumor" - não confirmado, fonte não oficial, "segundo...", "avança..."
+- "especulacao" - análise, opinião, previsão sem confirmação
+- "oficial" - comunicado oficial do clube/entidade/liga
 """
 
-USER_PROMPT_TEMPLATE = """Processa a seguinte notícia bruta de futebol e devolve APENAS o JSON estruturado conforme especificado.
+USER_PROMPT_TEMPLATE = """Processa o seguinte artigo de futebol e devolve APENAS o JSON estruturado conforme especificado.
 
-NOTÍCIA BRUTA:
+ARTIGO ORIGINAL:
 Título: {title}
-Resumo: {summary}
-Fonte: {source}
 URL: {url}
-Publicada: {published_at}
-Liga(s): {leagues}
+Fonte: {source}
+Publicado: {published_at}
 País: {country}
+Liga(s): {leagues}
 
-REGRAS:
-1. Título em português de Portugal (PT-PT)
-2. Subtítulo: 1 frase resumo
-3. Summary: 2-3 frases, linguagem jornalística PT-PT
-4. Content: artigo completo se info suficiente, senão ""
-5. Category: uma das categorias válidas
+CONTEÚDO ORIGINAL (texto extraído):
+{full_text}
+
+REGRAS DE ESCRITA:
+1. Título em PT-PT, claro, informativo, máx 100 caracteres
+2. Subtítulo: 1 frase que resume o essencial
+3. Summary: 2-3 frases, lead jornalístico (quem, o quê, quando, onde, porquê)
+4. Content: Artigo COMPLETO em PT-PT, estilo jornalístico:
+   - Lead (1º parágrafo): resposta às 5W
+   - Desenvolvimento: detalhes, contexto, declarações (se houver no original)
+   - Contexto/implicações: o que significa, próximos passos
+   - Mínimo 3 parágrafos, máximo 8
+   - Linguagem fluida, conectores lógicos, vocabulário desportivo PT-PT
+5. Category: uma das válidas
 6. League: liga/competição principal
 7. Clubs: lista de clubes mencionados
 8. Players: lista de jogadores mencionados
-9. Tags: 3-5 tags relevantes
-10. Reliability: alta/media/baixa
-11. News_type: confirmado/rumor/especulacao/oficial
-12. Reliability_score: 0.0-1.0
-13. Source_credibility: alta/media/baixa
-14. Image_url: "" (vazio por agora)
-15. Related_news_ids: []
+7. Tags: 3-5 tags relevantes (ex: "transferencia", "mercado", "champions")
+8. Reliability: alta/media/baixa (baseado na credibilidade da fonte + tipo de notícia)
+9. News_type: confirmado/rumor/especulacao/oficial
+10. Reliability_score: 0.0-1.0
+11. Source_credibility: alta/media/baixa
+12. Image_url: "" (deixa vazio)
+13. Related_news_ids: []
 
-DEVOLVE APENAS JSON VÁLIDO, SEM TEXTO ADICIONAL."""
+IMPORTANTE:
+- Se o artigo original for curto ou tiver pouca info, content pode ser mais curto mas NUNCA inventes.
+- Citações: só uses se existirem no original, com atribuição clara.
+- "Segundo [fonte]" / "De acordo com [fonte]" para rumores.
+- "[Clube] confirmou" / "Comunicado oficial" para factos confirmados.
+
+DEVOLVE APENAS JSON VÁLIDO, SEM TEXTO ADICIONAL, SEM MARKDOWN, SEM EXPLICAÇÕES."""
 
 
 def call_openrouter(prompt: dict) -> Optional[dict]:
@@ -168,20 +187,20 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
         return None
 
     payload = {
-        "model": os.getenv("OPENROUTER_MODEL", "google/gemma-2-9b-it:free"),
+        "model": os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free"),
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": USER_PROMPT_TEMPLATE.format(
                 title=prompt.get("title", ""),
-                summary=prompt.get("summary", ""),
-                source=prompt.get("source", ""),
                 url=prompt.get("url", ""),
+                source=prompt.get("source", ""),
                 published_at=prompt.get("published_at", ""),
+                country=prompt.get("country", ""),
                 leagues=", ".join(prompt.get("leagues", [])),
-                country=prompt.get("country", "")
+                full_text=prompt.get("full_text", "")[:8000]  # Limita para caber no contexto
             )}
         ],
-        "max_tokens": 2000,
+        "max_tokens": 3000,
         "temperature": 0.3,
         "response_format": {"type": "json_object"}
     }
@@ -197,11 +216,11 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
                     "X-Title": "Analista Desporto News Processor"
                 },
                 json=payload,
-                timeout=60
+                timeout=90
             )
 
             if response.status_code == 429:
-                wait = 2 ** (attempt + 1) * 5
+                wait = 2 ** (attempt + 1) * 10
                 logger.warning(f"Rate limited, a aguardar {wait}s...")
                 time.sleep(wait)
                 continue
@@ -220,7 +239,7 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
         except requests.exceptions.RequestException as e:
             logger.warning(f"Tentativa {attempt+1} falhou: {e}")
             if attempt < 2:
-                time.sleep(5 * (attempt + 1))
+                time.sleep(10 * (attempt + 1))
                 continue
             return None
 
@@ -228,16 +247,23 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
 
 
 def process_news(news_item: dict) -> dict:
-    """Processa uma notícia com IA"""
-    # Prepara prompt
+    """Processa uma notícia com IA - escreve versão PT-PT completa"""
+    # Prepara prompt com texto completo
+    full_text = news_item.get("full_text", "").strip()
+
+    if not full_text or len(full_text) < 200:
+        logger.warning(f"Artigo muito curto ou sem conteúdo: {news_item.get('title', '')[:50]}")
+        # Fallback para texto original
+        full_text = news_item.get("summary", "")
+
     prompt_data = {
         "title": news_item.get("title", ""),
-        "summary": news_item.get("summary", ""),
-        "source": news_item.get("source", ""),
         "url": news_item.get("url", ""),
+        "source": news_item.get("source", ""),
         "published_at": news_item.get("published_at", ""),
+        "country": news_item.get("source_country", ""),
         "leagues": news_item.get("leagues", []),
-        "country": news_item.get("source_country", "")
+        "full_text": full_text
     }
 
     # Chama IA
@@ -248,6 +274,9 @@ def process_news(news_item: dict) -> dict:
         processed = {**news_item, **result}
         processed["processed_at"] = datetime.now().isoformat()
         processed["processed_by"] = "openrouter"
+        # Garante que content existe
+        if not processed.get("content"):
+            processed["content"] = ""
         return processed
     else:
         # Fallback: dados básicos sem IA
@@ -257,45 +286,52 @@ def process_news(news_item: dict) -> dict:
             "processed_at": datetime.now().isoformat(),
             "processed_by": "fallback",
             "title": news_item.get("title", ""),
-            "subtitle": news_item.get("summary", "")[:100],
-            "summary": news_item.get("summary", "")[:200],
+            "subtitle": news_item.get("summary", "")[:150],
+            "summary": news_item.get("summary", "")[:300],
             "content": "",
             "category": categorize_news(news_item),
             "league": extract_league(news_item),
             "clubs": extract_clubs(news_item),
-            "players": [],
-            "tags": [],
+            "players": extract_players(news_item),
+            "tags": extract_tags(news_item),
             "reliability": "baixa",
             "news_type": "especulacao",
             "reliability_score": 0.3,
             "source_credibility": "media",
-            "tags": [],
+            "image_url": news_item.get("article_image", ""),
             "related_news_ids": []
         }
         return fallback
 
 
 def categorize_news(news: dict) -> str:
-    """Categoriza notícia baseada em keywords"""
-    text = f"{news.get('title', '')} {news.get('summary', '')}".lower()
+    """Categoriza notícia baseada em keywords + leagues"""
+    text = f"{news.get('title', '')} {news.get('summary', '')} {news.get('full_text', '')}".lower()
+    leagues = news.get("leagues", [])
 
+    # Por liga
+    league_lower = [l.lower() for l in leagues]
+    if any("champions league" in l for l in league_lower):
+        return "champions_league"
+    elif any("europa league" in l for l in league_lower):
+        return "europa_league"
+    elif any("premier league" in l for l in league_lower):
+        return "premier_league"
+    elif any("la liga" in l or "laliga" in l for l in league_lower):
+        return "la_liga"
+    elif any("serie a" in l for l in league_lower):
+        return "serie_a"
+    elif any("bundesliga" in l for l in league_lower):
+        return "bundesliga"
+    elif any("ligue 1" in l for l in league_lower):
+        return "ligue_1"
+    elif any("liga portugal" in l or "primeira liga" in l for l in league_lower):
+        return "portugal"
+
+    # Por keywords
     if any(k in text for k in ["transferência", "transfer", "mercado", "contratação", "empréstimo", "contrataç"]):
         return "transferencias"
-    elif any("champions league" in l.lower() for l in news.get("leagues", [])):
-        return "champions_league"
-    elif any("europa league" in l.lower() for l in news.get("leagues", [])):
-        return "europa_league"
-    elif any("premier league" in l.lower() for l in news.get("leagues", [])):
-        return "premier_league"
-    elif any("la liga" in l.lower() or "laliga" in l.lower() for l in news.get("leagues", [])):
-        return "la_liga"
-    elif any("serie a" in l.lower() for l in news.get("leagues", [])):
-        return "serie_a"
-    elif any("bundesliga" in l.lower() for l in news.get("leagues", [])):
-        return "bundesliga"
-    elif any("liga portugal" in l.lower() or "primeira liga" in l.lower() for l in news.get("leagues", [])):
-        return "portugal"
-    elif any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup"]):
+    elif any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup", "nations league"]):
         return "selecoes"
     elif "feminino" in text or "feminina" in text:
         return "futebol_feminino"
@@ -310,25 +346,123 @@ def extract_league(news: dict) -> str:
     return ""
 
 
+CLUB_KEYWORDS = {
+    # Portugal
+    "benfica": "Benfica", "porto": "Porto", "sporting": "Sporting", "sporting cp": "Sporting",
+    "braga": "Braga", "sc braga": "Braga", "guimarães": "Vitória SC", "vitoria sc": "Vitória SC",
+    "boavista": "Boavista", "famalicão": "Famalicão", "arouca": "Arouca", "estrela": "Estrela da Amadora",
+    "estoril": "Estoril Praia", "farense": "Farense", "gil vicente": "Gil Vicente", "casa pia": "Casa Pia",
+    "vizela": "Vizela", "chaves": "Chaves", "rio ave": "Rio Ave", "portimonense": "Portimonense",
+    "avs": "AVS", "nacional": "Nacional", "santa clara": "Santa Clara", "moreirense": "Moreirense",
+
+    # Inglaterra
+    "arsenal": "Arsenal", "chelsea": "Chelsea", "liverpool": "Liverpool",
+    "manchester city": "Manchester City", "manchester united": "Manchester United",
+    "tottenham": "Tottenham", "newcastle": "Newcastle United", "newcastle united": "Newcastle United",
+    "brighton": "Brighton & Hove Albion", "brighton hove albion": "Brighton & Hove Albion",
+    "aston villa": "Aston Villa", "west ham": "West Ham United", "west ham united": "West Ham United",
+    "fulham": "Fulham", "crystal palace": "Crystal Palace", "wolves": "Wolverhampton Wanderers",
+    "everton": "Everton", "nottingham forest": "Nottingham Forest", "bournemouth": "Bournemouth",
+    "luton": "Luton Town", "sheffield united": "Sheffield United", "burnley": "Burnley",
+
+    # Espanha
+    "real madrid": "Real Madrid", "barcelona": "Barcelona", "atlético": "Atlético de Madrid",
+    "atletico madrid": "Atlético de Madrid", "valencia": "Valencia", "sevilla": "Sevilla",
+    "villarreal": "Villarreal", "real sociedad": "Real Sociedad", "real sociedad futbol": "Real Sociedad",
+    "betis": "Real Betis", "real betis": "Real Betis", "athletic bilbao": "Athletic Bilbao", "athletic": "Athletic Bilbao",
+    "osasuna": "Osasuna", "girona": "Girona", "mallorca": "Mallorca", "las palmas": "Las Palmas",
+    "celta": "Celta de Vigo", "celta vigo": "Celta de Vigo", "alaves": "Alavés",
+
+    # Itália
+    "inter": "Inter", "inter milan": "Inter", "milan": "Milan", "juventus": "Juventus", "napoli": "Napoli",
+    "roma": "Roma", "lazio": "Lazio", "atalanta": "Atalanta", "fiorentina": "Fiorentina",
+    "bologna": "Bologna", "torino": "Torino", "monza": "Monza", "sassuolo": "Sassuolo",
+    "empoli": "Empoli", "udinese": "Udinese", "verona": "Hellas Verona", "cagliari": "Cagliari",
+    "genoa": "Genoa", "salernitana": "Salernitana",
+
+    # Alemanha
+    "bayern": "Bayern de Munique", "bayern munich": "Bayern de Munique", "bayern de munique": "Bayern de Munique",
+    "dortmund": "Borussia Dortmund", "borussia dortmund": "Borussia Dortmund",
+    "leipzig": "RB Leipzig", "rb leipzig": "RB Leipzig", "leverkusen": "Bayer Leverkusen",
+    "stuttgart": "Stuttgart", "freiburg": "Freiburg", "wolfsburg": "Wolfsburg",
+    "mainz": "Mainz 05", "hoffenheim": "Hoffenheim", "union berlin": "Union Berlin",
+    "gladbach": "Borussia Mönchengladbach", "augsburg": "Augsburg", "bochum": "Bochum",
+    "heidenheim": "Heidenheim", "darmstadt": "Darmstadt", "koln": "Köln", "köln": "Köln",
+
+    # França
+    "psg": "PSG", "paris saint germain": "PSG", "marseille": "Marselha", "olympique marseille": "Marselha",
+    "lyon": "Lyon", "olympique lyonnais": "Lyon", "monaco": "Mónaco", "as monaco": "Mónaco",
+    "lille": "Lille", "lille osc": "Lille", "rennes": "Rennes", "stade rennais": "Rennes",
+    "lens": "Lens", "nice": "Nice", "reims": "Reims", "montpellier": "Montpellier",
+    "toulouse": "Toulouse", "nantes": "Nantes", "brest": "Brest", "strasbourg": "Strasburgo",
+    "metz": "Metz", "lorient": "Lorient", "le havre": "Le Havre", "auxerre": "Auxerre",
+    "angers": "Angers",
+
+    # Brasil
+    "flamengo": "Flamengo", "palmeiras": "Palmeiras", "corinthians": "Corinthians",
+    "são paulo": "São Paulo", "sao paulo": "São Paulo", "santos": "Santos",
+    "grêmio": "Grêmio", "gremio": "Grêmio", "internacional": "Internacional",
+    "atlético mineiro": "Atlético Mineiro", "atletico mineiro": "Atlético Mineiro",
+    "fluminense": "Fluminense", "botafogo": "Botafogo", "bahia": "Bahia",
+    "vitória": "Vitória", "coritiba": "Coritiba", "goiás": "Goiás", "américa mg": "América MG",
+    "cuiabá": "Cuiabá", "cuiaba": "Cuiabá", "red bull bragantino": "Bragantino", "bragantino": "Bragantino",
+}
+
+PLAYER_KEYWORDS = [
+    "ronaldo", "cristiano ronaldo", "messi", "lionel messi", "mbappé", "kylian mbappé", "mbappe",
+    "haaland", "erling haaland", "vinícius", "vinicius jr", "vinicius", "benzema", "karim benzema",
+    "modric", "luka modric", "kroos", "toni kroos", "de bruyne", "kevin de bruyne",
+    "salah", "mohamed salah", "guardiola", "pep guardiola", "ancelotti", "carlo ancelotti",
+    "klopp", "jurgen klopp", "arteta", "mikel arteta", "xavi", "xavi hernandez",
+    "alonso", "xabi alonso", "simeone", "diego simeone", "mourinho", "jose mourinho",
+    "tuchel", "thomas tuchel", "nagelsmann", "julian nagelsmann",
+]
+
 def extract_clubs(news: dict) -> list:
     """Extrai nomes de clubes do texto"""
-    text = f"{news.get('title', '')} {news.get('summary', '')}".lower()
+    text = f"{news.get('title', '')} {news.get('summary', '')} {news.get('full_text', '')}".lower()
     clubs = []
-    club_keywords = {
-        "benfica": "Benfica", "porto": "Porto", "sporting": "Sporting",
-        "braga": "Braga", "guimaraes": "Vitória SC", "boavista": "Boavista",
-        "arsenal": "Arsenal", "chelsea": "Chelsea", "liverpool": "Liverpool",
-        "manchester city": "Manchester City", "manchester united": "Manchester United",
-        "tottenham": "Tottenham", "newcastle": "Newcastle",
-        "real madrid": "Real Madrid", "barcelona": "Barcelona", "atletico": "Atlético",
-        "bayern": "Bayern", "dortmund": "Dortmund", "psg": "PSG",
-        "inter": "Inter", "milan": "Milan", "juventus": "Juventus", "napoli": "Napoli",
-        "roma": "Roma", "lazio": "Lazio", "atalanta": "Atalanta"
-    }
-    for key, name in club_keywords.items():
+    for key, name in CLUB_KEYWORDS.items():
         if key in text:
             clubs.append(name)
     return list(set(clubs))
+
+def extract_players(news: dict) -> list:
+    """Extrai nomes de jogadores do texto"""
+    text = f"{news.get('title', '')} {news.get('summary', '')} {news.get('full_text', '')}".lower()
+    players = []
+    for key in PLAYER_KEYWORDS:
+        if key in text:
+            # Formata nome próprio
+            name = key.title()
+            players.append(name)
+    return list(set(players))
+
+def extract_tags(news: dict) -> list:
+    """Extrai tags relevantes"""
+    text = f"{news.get('title', '')} {news.get('summary', '')} {news.get('full_text', '')}".lower()
+    tags = []
+
+    tag_map = {
+        "transferencia": ["transferência", "transfer", "mercado", "contratação", "empréstimo"],
+        "champions_league": ["champions league", "liga dos campeões"],
+        "europa_league": ["europa league", "liga europa"],
+        "conference_league": ["conference league"],
+        "taça": ["taça", "cup", "copa"],
+        "lesao": ["lesão", "lesionado", "injury", "contusão"],
+        "renovacao": ["renovação", "renovado", "extensão", "extendido"],
+        "estreia": ["estreia", "debut", "primeiro jogo"],
+        "golo": ["golo", "gol", "goal", "marcou"],
+        "vitoria": ["vitória", "venceu", "ganhou", "triunfo"],
+        "derrota": ["derrota", "perdeu", "lost"],
+        "empate": ["empate", "empatou", "draw"],
+    }
+
+    for tag, keywords in tag_map.items():
+        if any(k in text for k in keywords):
+            tags.append(tag)
+
+    return tags[:5]
 
 
 def process_all_news(input_file: str, output_file: str):
@@ -348,11 +482,9 @@ def process_all_news(input_file: str, output_file: str):
     # Verifica se pode fazer os pedidos
     if not check_and_increment_usage(len(news_to_process)):
         logger.error("❌ Limite diário excedido. A saltar processamento.")
-        # Guarda as não processadas para próxima run
         remaining = news_list[MAX_PER_RUN:]
         if remaining:
             logger.info(f"⏳ {len(remaining)} notícias ficam para próxima execução")
-        # Escreve ficheiro vazio ou só com fallback
         processed = []
         for news in news_to_process:
             fallback = {
@@ -360,19 +492,19 @@ def process_all_news(input_file: str, output_file: str):
                 "processed_at": datetime.now().isoformat(),
                 "processed_by": "fallback_quota",
                 "title": news.get("title", ""),
-                "subtitle": news.get("summary", "")[:100],
-                "summary": news.get("summary", "")[:200],
+                "subtitle": news.get("summary", "")[:150],
+                "summary": news.get("summary", "")[:300],
                 "content": "",
                 "category": categorize_news(news),
                 "league": extract_league(news),
                 "clubs": extract_clubs(news),
-                "players": [],
-                "tags": [],
+                "players": extract_players(news),
+                "tags": extract_tags(news),
                 "reliability": "baixa",
                 "news_type": "especulacao",
                 "reliability_score": 0.3,
                 "source_credibility": "media",
-                "tags": [],
+                "image_url": news.get("article_image", ""),
                 "related_news_ids": []
             }
             processed.append(fallback)
@@ -385,7 +517,7 @@ def process_all_news(input_file: str, output_file: str):
             processed.append(processed_news)
 
             # Rate limiting entre pedidos
-            time.sleep(2)
+            time.sleep(3)
 
     # Guarda resultado
     output = {
