@@ -94,6 +94,24 @@ nav button[aria-selected="true"]{background:var(--accent);border-color:var(--acc
 .btn:disabled{opacity:.6;cursor:default}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;width:min(92vw,400px)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
+
+/* Modal de notícias - maior e com scroll */
+dialog[style*="max-width:900px"],
+dialog[style*="max-width: 900px"] {
+  width: 95vw !important;
+  max-width: 900px !important;
+  max-height: 90vh !important;
+  max-height: 90dvh !important;
+  overflow-y: auto !important;
+  padding: 0 !important;
+}
+dialog[style*="max-width:900px"] form,
+dialog[style*="max-width: 900px"] form {
+  max-width: 900px !important;
+  width: 100% !important;
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+}
 dialog h3{margin:0 0 4px}
 .tabs2{display:flex;gap:6px;margin:10px 0}
 .tabs2 button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;padding:8px;border-radius:10px;cursor:pointer}
@@ -1054,7 +1072,10 @@ function openNewsModal(n){
     .join("");
 
   // Versão IA (content) como artigo principal - ARTIGO COMPLETO
-  const iaContent = n.content && n.content.trim() ? n.content.trim() : "";
+  const iaContent = (n.content && n.content.trim()) ? n.content.trim() : (n.summary || n.subtitle || "");
+
+  // Debug logging
+  console.log("openNewsModal - n.content:", n.content ? "present" : "missing", "iaContent length:", iaContent.length);
 
   dlg.innerHTML = `<form method="dialog" style="max-width:900px;width:95vw;max-height:90vh;overflow-y:auto">
     <button class="btn sec" style="position:absolute;top:12px;right:12px;z-index:1" value="close" aria-label="Fechar">✕</button>
@@ -1071,7 +1092,8 @@ function openNewsModal(n){
       <!-- Artigo escrito pela IA (versão PT-PT) - ARTIGO COMPLETO -->
       ${iaContent ? `<article style="line-height:1.8;font-size:16px;color:var(--ink);white-space:pre-wrap">${escHtml(iaContent)}</article>` :
         (n.summary ? `<p style="margin:0 0 16px;line-height:1.7;color:var(--muted)">${escHtml(n.summary)}</p>` :
-         `<p style="color:var(--muted);font-style:italic">Artigo completo indisponível. Ver fonte original.</p>`)}
+         (n.subtitle ? `<p style="margin:0 0 16px;line-height:1.7;color:var(--muted)">${escHtml(n.subtitle)}</p>` :
+         `<p style="color:var(--muted);font-style:italic">Artigo completo indisponível. Ver fonte original.</p>`))}
 
       <!-- Fonte original no rodapé -->
       <div class="news-detail-meta" style="font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">
