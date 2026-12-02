@@ -293,16 +293,52 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
 
 
 # ============================================
-# CIRCUIT BREAKER PARA OPENROUTER
+# CIRCUIT BREAKER PARA OPENROUTER (COM PERSISTÊNCIA EM DISCO)
 # ============================================
+CB_STATE_FILE = "cache/circuit_breaker_state.json"
+
 class CircuitBreaker:
-    """Circuit breaker simples: se N falhas consecutivas, para de chamar a API por X minutos"""
+    """Circuit breaker com persistência: se N falhas consecutivas, para de chamar a API por X minutos.
+    Estado salvo em disco para sobreviver entre runs do pipeline."""
     def __init__(self, failure_threshold: int = 3, recovery_timeout: int = 300):  # 3 falhas, 5 min recovery
         self.failure_threshold = failure_threshold
         self.recovery_timeout = recovery_timeout
         self.failure_count = 0
         self.last_failure_time = None
         self.state = "closed"  # closed, open, half-open
+        self._load_state()
+
+    def _load_state(self):
+        """Carrega estado do disco"""
+        if os.path.exists(CB_STATE_FILE):
+            try:
+                with open(CB_STATE_FILE, "r", encoding="utf-8") as f:
+                    state = json.load(f)
+                self.failure_count = state.get("failure_count", 0)
+                self.last_failure_time = state.get("last_failure_time")
+                self.state = state.get("state", "closed")
+                # Se estava open mas já passou o recovery_timeout, passa para half-open
+                if self.state == "open" and self.last_failure_time:
+                    if time.time() - self.last_failure_time > self.recovery_timeout:
+                        self.state = "half-open"
+                        logger.info("🔄 Circuit breaker: carregado como half-open (recovery timeout passado)")
+                logger.info(f"📦 Circuit breaker carregado: state={self.state}, failures={self.failure_count}")
+            except Exception as e:
+                logger.warning(f"⚠️ Erro a ler circuit breaker state: {e}")
+
+    def _save_state(self):
+        """Guarda estado no disco"""
+        os.makedirs(os.path.dirname(CB_STATE_FILE), exist_ok=True)
+        try:
+            state = {
+                "failure_count": self.failure_count,
+                "last_failure_time": self.last_failure_time,
+                "state": self.state
+            }
+            with open(CB_STATE_FILE, "w", encoding="utf-8") as f:
+                json.dump(state, f)
+        except Exception as e:
+            logger.warning(f"⚠️ Erro a guardar circuit breaker state: {e}")
 
     def call(self, func, *args, **kwargs):
         if self.state == "open":
@@ -318,6 +354,7 @@ class CircuitBreaker:
                 self.state = "closed"
                 self.failure_count = 0
                 logger.info("✅ Circuit breaker: recuperado (closed)")
+            self._save_state()
             return result
         except Exception as e:
             self.failure_count += 1
@@ -325,6 +362,7 @@ class CircuitBreaker:
             if self.failure_count >= self.failure_threshold:
                 self.state = "open"
                 logger.error(f"🚨 Circuit breaker ABERTO após {self.failure_count} falhas consecutivas. Próxima tentativa em {self.recovery_timeout}s")
+            self._save_state()
             raise
 
 # Instância global do circuit breaker

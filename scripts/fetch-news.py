@@ -12,6 +12,7 @@ import time
 import hashlib
 import logging
 import re
+import pickle
 from datetime import datetime, timedelta
 from urllib.parse import urljoin, urlparse, parse_qs, urlencode
 import trafilatura
@@ -22,6 +23,43 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+# ============================================
+# CACHE DE SCRAPING (evita re-scraping URLs iguais)
+# ============================================
+CACHE_DIR = "cache"
+CACHE_FILE = os.path.join(CACHE_DIR, "scrape_cache.pkl")
+CACHE_TTL_DAYS = 7  # Cache válido por 7 dias
+
+def load_scrape_cache() -> dict:
+    """Carrega cache de scraping do disco"""
+    if os.path.exists(CACHE_FILE):
+        try:
+            with open(CACHE_FILE, "rb") as f:
+                cache = pickle.load(f)
+            # Remove entradas expiradas
+            now = time.time()
+            valid_cache = {}
+            for url, (content, timestamp) in cache.items():
+                if now - timestamp < CACHE_TTL_DAYS * 86400:
+                    valid_cache[url] = (content, timestamp)
+            logger.info(f"📦 Cache de scraping carregado: {len(valid_cache)} entradas válidas")
+            return valid_cache
+        except Exception as e:
+            logger.warning(f"⚠️ Erro a ler cache: {e}")
+    return {}
+
+def save_scrape_cache(cache: dict):
+    """Guarda cache de scraping no disco"""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    try:
+        with open(CACHE_FILE, "wb") as f:
+            pickle.dump(cache, f)
+    except Exception as e:
+        logger.warning(f"⚠️ Erro a guardar cache: {e}")
+
+# Cache global (carregado uma vez)
+SCRAPE_CACHE = load_scrape_cache()
 
 # ============================================
 # FONTES DE NOTÍCIAS (RSS/API) - COM FIXES PARA SITES PROBLEMÁTICOS
@@ -250,10 +288,12 @@ def normalize_text(text):
 
 
 def is_football_news(title, summary=""):
-    """Verifica se notícia é sobre futebol"""
+    """Verifica se notícia é sobre futebol - usa regex com word boundaries para precisão"""
     text = normalize_text(f"{title} {summary}")
     for keyword in FOOTBALL_KEYWORDS:
-        if keyword in text:
+        # Usa word boundaries para evitar falsos positivos (ex: "gol" em "golpe")
+        pattern = r'(?<!\w)' + re.escape(keyword) + r'(?!\w)'
+        if re.search(pattern, text, re.IGNORECASE):
             return True
     return False
 
@@ -521,44 +561,83 @@ def fetch_via_jina(url: str, timeout: int = 20) -> dict:
 
 
 def fetch_full_article(url: str, timeout: int = 15, use_jina: bool = False) -> dict:
-    """Extrai artigo completo - tenta trafilatura primeiro, fallback jina.ai"""
+    """Extrai artigo completo - tenta trafilatura primeiro, fallback jina.ai
+    Usa cache para evitar re-scraping da mesma URL."""
+    global SCRAPE_CACHE
+
+    # Cache key: URL canónica
+    cache_key = canonicalize_url(url)
+
+    # Verifica cache
+    if cache_key in SCRAPE_CACHE:
+        cached_content, timestamp = SCRAPE_CACHE[cache_key]
+        if time.time() - timestamp < CACHE_TTL_DAYS * 86400:
+            logger.info(f"📦 Cache hit para {url[:60]}...")
+            return cached_content
+        else:
+            # Expirado, remove do cache
+            del SCRAPE_CACHE[cache_key]
 
     # Se marcado para usar jina.ai (sites que bloqueiam), vai direto
     if use_jina:
-        return fetch_via_jina(url, timeout)
+        result = fetch_via_jina(url, timeout)
+    else:
+        try:
+            # Headers para evitar bloqueios
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+                "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
+            }
 
-    try:
-        # Headers para evitar bloqueios
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-            "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
-        }
+            response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+            response.raise_for_status()
 
-        response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
-        response.raise_for_status()
+            # Usa trafilatura para extrair artigo
+            downloaded = response.text
+            article = trafilatura.extract(
+                downloaded,
+                include_comments=False,
+                include_tables=False,
+                include_formatting=False,
+                favor_precision=True,
+                output_format='json',
+                with_metadata=True
+            )
 
-        # Usa trafilatura para extrair artigo
-        downloaded = response.text
-        article = trafilatura.extract(
-            downloaded,
-            include_comments=False,
-            include_tables=False,
-            include_formatting=False,
-            favor_precision=True,
-            output_format='json',
-            with_metadata=True
-        )
+            if article:
+                import json as json_lib
+                parsed = json_lib.loads(article)
+                full_text = parsed.get("text", "")
 
-        if article:
-            import json as json_lib
-            parsed = json_lib.loads(article)
-            full_text = parsed.get("text", "")
+                # Valida se trafilatura extraiu conteúdo útil
+                if full_text and len(full_text) > 200 and not is_blocked_content(full_text):
+                    result = {
+                        "full_text": full_text,
+                    }
+                else:
+                    result = fetch_via_jina(url, timeout)
+            else:
+                result = fetch_via_jina(url, timeout)
 
-            # Valida se trafilatura extraiu conteúdo útil
-            if full_text and len(full_text) > 200 and not is_blocked_content(full_text):
-                return {
-                    "full_text": full_text,
+        except requests.exceptions.Timeout:
+            logger.warning(f"⏱️ Timeout a buscar: {url}")
+            result = fetch_via_jina(url, timeout)
+        except requests.exceptions.RequestException as e:
+            logger.warning(f"❌ Erro HTTP a buscar {url}: {e}")
+            result = fetch_via_jina(url, timeout)
+        except Exception as e:
+            logger.warning(f"❌ Erro a extrair artigo {url}: {e}")
+            result = fetch_via_jina(url, timeout)
+
+    # Guarda no cache (mesmo se falhou, para não re-tentar imediatamente)
+    if result and isinstance(result, dict):
+        SCRAPE_CACHE[cache_key] = (result, time.time())
+        # Guarda cache periodicamente (a cada 10 entradas novas)
+        if len(SCRAPE_CACHE) % 10 == 0:
+            save_scrape_cache(SCRAPE_CACHE)
+
+    return result
                     "title": parsed.get("title", ""),
                     "author": parsed.get("author", ""),
                     "date": parsed.get("date", ""),

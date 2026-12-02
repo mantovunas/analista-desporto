@@ -10,6 +10,108 @@ import logging
 from datetime import datetime, timedelta
 from urllib.parse import urlparse, parse_qs, urlencode
 
+# JSON Schema para validação do output
+NEWS_SCHEMA = {
+    "type": "object",
+    "required": ["updated_at", "total", "filters", "category_labels", "category_colors", "news"],
+    "properties": {
+        "updated_at": {"type": "string", "format": "date-time"},
+        "total": {"type": "integer", "minimum": 0},
+        "filters": {
+            "type": "object",
+            "required": ["categories", "leagues", "clubs", "sources", "countries"],
+            "properties": {
+                "categories": {"type": "array", "items": {"type": "string"}},
+                "leagues": {"type": "array", "items": {"type": "string"}},
+                "clubs": {"type": "array", "items": {"type": "string"}},
+                "sources": {"type": "array", "items": {"type": "string"}},
+                "countries": {"type": "array", "items": {"type": "string"}}
+            }
+        },
+        "category_labels": {"type": "object"},
+        "category_colors": {"type": "object"},
+        "news": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "title", "url", "canonical_url", "source", "published_at", "category"],
+                "properties": {
+                    "id": {"type": "string"},
+                    "title": {"type": "string", "maxLength": 200},
+                    "subtitle": {"type": "string"},
+                    "summary": {"type": "string"},
+                    "content": {"type": "string"},
+                    "category": {"type": "string", "enum": ["ultimas_noticias", "portugal", "transferencias", "internacional", "champions_league", "europa_league", "premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1", "selecoes", "futebol_feminino"]},
+                    "league": {"type": "string"},
+                    "clubs": {"type": "array", "items": {"type": "string"}},
+                    "players": {"type": "array", "items": {"type": "string"}},
+                    "tags": {"type": "array", "items": {"type": "string"}},
+                    "reliability": {"type": "string", "enum": ["alta", "media", "baixa"]},
+                    "news_type": {"type": "string", "enum": ["confirmado", "rumor", "especulacao", "oficial"]},
+                    "reliability_score": {"type": "number", "minimum": 0, "maximum": 1},
+                    "source_credibility": {"type": "string", "enum": ["alta", "media", "baixa"]},
+                    "image_url": {"type": "string"},
+                    "source": {"type": "string"},
+                    "source_country": {"type": "string"},
+                    "url": {"type": "string", "format": "uri"},
+                    "canonical_url": {"type": "string", "format": "uri"},
+                    "published_at": {"type": "string", "format": "date-time"},
+                    "processed_at": {"type": "string", "format": "date-time"},
+                    "processed_by": {"type": "string"},
+                    "article_image": {"type": "string"},
+                    "article_sitename": {"type": "string"}
+                }
+            }
+        }
+    }
+}
+
+def validate_json_schema(data: dict, schema: dict) -> tuple:
+    """Valida dados contra schema JSON (implementação simples sem dependências externas)"""
+    # Validação básica dos campos obrigatórios
+    for field in schema.get("required", []):
+        if field not in data:
+            return False, f"Campo obrigatório em falta: {field}"
+
+    # Valida tipo do objeto
+    if schema.get("type") == "object" and not isinstance(data, dict):
+        return False, "Esperado objeto"
+
+    # Valida propriedades
+    props = schema.get("properties", {})
+    for key, prop_schema in props.items():
+        if key not in data:
+            continue
+        value = data[key]
+        expected_type = prop_schema.get("type")
+        if expected_type == "string" and not isinstance(value, str):
+            return False, f"Campo {key}: esperado string, recebeu {type(value).__name__}"
+        elif expected_type == "integer" and not isinstance(value, int):
+            return False, f"Campo {key}: esperado integer, recebeu {type(value).__name__}"
+        elif expected_type == "number" and not isinstance(value, (int, float)):
+            return False, f"Campo {key}: esperado number, recebeu {type(value).__name__}"
+        elif expected_type == "array" and not isinstance(value, list):
+            return False, f"Campo {key}: esperado array, recebeu {type(value).__name__}"
+        elif expected_type == "object" and not isinstance(value, dict):
+            return False, f"Campo {key}: esperado object, recebeu {type(value).__name__}"
+
+        # Valida enum
+        if "enum" in prop_schema and value not in prop_schema["enum"]:
+            return False, f"Campo {key}: valor '{value}' não está em {prop_schema['enum']}"
+
+        # Valida array items
+        if expected_type == "array" and "items" in prop_schema:
+            item_schema = prop_schema["items"]
+            if isinstance(item_schema, dict) and item_schema.get("type") == "object":
+                for item in value:
+                    if isinstance(item, dict):
+                        # Valida required fields do item
+                        for req_field in item_schema.get("required", []):
+                            if req_field not in item:
+                                return False, f"Item em {key} falta campo obrigatório: {req_field}"
+
+    return True, "OK"
+
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
@@ -280,6 +382,12 @@ def generate_final(archive: list, output_path: str):
         "category_colors": CATEGORY_COLORS,
         "news": sorted_news
     }
+
+    # Valida schema JSON antes de gravar
+    is_valid, error = validate_json_schema(output, NEWS_SCHEMA)
+    if not is_valid:
+        logger.error(f"❌ Validação JSON Schema falhou: {error}")
+        raise ValueError(f"Output inválido: {error}")
 
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
