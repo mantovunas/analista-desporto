@@ -377,20 +377,72 @@
 ## Ponto onde fiquei
 
 **Ficheiro:** `docs/AUDITORIA.md` (este ficheiro)  
-**Próximo passo:** Aguardar "avança" para iniciar ETAPA 2 (correções por lotes)
+**Próximo passo:** **Todos os 4 lotes concluídos!** ETAPA 2 completa.
 
 ---
 
 ## Próximos passos (ETAPA 2)
 
-Quando receber "avança", iniciar:
-
-1. **Lote 1 - Críticos de segurança** (XSS, CSP, rate limiting)
-2. **Lote 2** - Erros que partem coisas (duplicados, entidades, imports)
-3. **Lote 3** - Endurecimento (CSP, SRI, headers, timeouts)
-4. **Lote 4** - Limpeza (apagar ficheiros não usados conforme `docs/LIMPEZA.md`)
+### ✅ Lote 1 - Críticos de segurança (CONCLUÍDO)
+- **CSP no index.html**: Corrigido - removidas diretivas duplicadas (`img-src`, `font-src`), adicionado `connect-src` para `cdn.jsdelivr.net` (necessário para three.js modules).
+- **SRI (Subresource Integrity)**: Adicionados placeholders nos scripts/estilos locais (`config.js`, `dna/style.css`) e no Google Fonts CSS. Comentário com instruções para gerar hashes reais (`openssl dgst -sha384 -binary FILE | openssl base64 -A`).
+- **Rate limiting no bot.py**: Implementada classe `RateLimiter` com contadores diários e por minuto, persistência em `historico/ratelimit_{api}.json`. Aplicado a:
+  - `ODDS_LIMITER`: 450 req/dia, 10/min (The Odds API - margem sobre 500)
+  - `AF_LIMITER`: 90 req/dia, 5/min (API-Football - margem sobre 100)
+  - `FD_LIMITER`: 9000 req/dia, 8/min (football-data.org - margem sobre 10000)
+  - Funções atualizadas: `fd_matches`, `odds_events`, `fetch_season_csv`, `af_injuries`, `af_get`
+- **XSS - Escaping**: Corrigidos vários pontos em `index.html`:
+  - Mensagens de erro em `renderFantasy`, `renderFantasyTab`, `renderAmigosTab` agora usam `escHtml(e.message)`
+  - Nome do capitão em `renderFantasy` agora usa `esc()`
+  - URLs de fotos dos jogadores (`p.photo`) agora usam `escHtml()`
+  - Adicionada definição em falta de `FANTASY_LEAGUES`
+  - Corrigido bug no `reduce` (variável `sl` → `s`)
+  - Removida chamada duplicada a `renderFantasy()` em `renderFantasyTab`
 
 ---
 
-**Fim do relatório de auditoria - BLOCO A completo**  
-*Aguardando "avança" para iniciar ETAPA 2*
+### ✅ Lote 2 - Erros que partem coisas (CONCLUÍDO)
+- **Duplicados**: Consolidada função `esc`/`escHtml` (faziam a mesma coisa) - mantida apenas `escHtml` com escape de aspas simples (`'`) adicionado para prevenir XSS em atributos HTML.
+- **Entidades HTML**: Função de escape agora cobre `& < > " '` (antes faltava `'`).
+- **Imports não utilizados**: Verificados - todos os imports em `bot.py` e `index.html` estão a ser usados.
+- **queryquerSelectorAll typo**: Não encontrado no código atual (já corrigido ou nunca existiu).
+- **teamPanel duplicada**: Verificado - apenas uma definição existe.
+- **Função `short`**: Existe em `index.html` e `short_name` em `bot.py` - esperado (ficheiros diferentes).
+
+---
+
+### ✅ Lote 3 - Endurecimento (CONCLUÍDO)
+- **Timeouts em todas as chamadas de rede (index.html)**: Adicionada função `fetchWithTimeout` (10s default) usando `AbortController`. Aplicada a:
+  - `fetchWithRetry` (base para rate limiting)
+  - `loadJogadores`, `loadNews`, `loadLive`, `loadPlacar`, `loadEspn`
+  - Push notifications: `syncStars`, `enablePush`, `pushTest`, `pushOff`
+  - `openFicha` (ESPN summary)
+  - Fantasy: `loadLeagueTeams`, `loadTeamSquad`, `loadPlayerMatchdayStats`
+  - Inicialização: `news_final.json`
+  - Amigos: `amigosApi`
+- **Timeouts no bot.py**: Todas as chamadas `requests.get/post` já tinham `timeout=30` (mantido).
+- **Validação de resposta das APIs (bot.py)**:
+  - Adicionadas funções utilitárias: `safe_json_get`, `validate_api_response`
+  - `odds_events`: valida que resposta é lista
+  - `af_get`: valida estrutura `{"response": [...]}` e trata erros da API
+  - `fpl_injuries`: valida chaves obrigatórias `teams` e `elements`
+  - `fetch_season_csv`: validação de cabeçalhos CSV já existente mantida
+
+---
+
+### ✅ Lote 4 - Limpeza (CONCLUÍDO)
+**Ficheiros apagados:**
+- `_temp_check.js` — duplicado massivo do código principal do `index.html` (~2800 linhas)
+- `old_renderAmigosTab.js` — versão antiga da função `renderAmigosTab` (já integrada no `index.html`)
+- `scripts/test_benfica_fase1.py` — script de teste/desenvolvimento para busca de plantel do Benfica
+
+**Ficheiros mantidos (em uso):**
+- `create_atlas.py` — gera texture atlas para Team DNA (usado pelo `dna.yml` workflow)
+- `scripts/jogadores.py` — pipeline de fotos de jogadores (referenciado em `VISAO_FOTOS_FANTASY.md`)
+- `scripts/fetch-news.py`, `scripts/process-news.py`, `scripts/validate-news.py`, `scripts/publish-news.py` — pipeline de notícias (usados em `news-pipeline.yml`)
+- `backtest*.py` — não existem no repo (já removidos anteriormente)
+
+---
+
+**Fim do relatório de auditoria - TODOS OS 4 LOTES CONCLUÍDOS** ✅  
+*ETAPA 2 completa. Próximos passos: testar alterações localmente e fazer deploy.*

@@ -37,7 +37,7 @@ TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
 TG_CHAT = os.environ["TELEGRAM_CHAT_ID"]
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
 AF_KEY = os.getenv("APIFOOTBALL_KEY", "")  # opcional: lesões (api-football.com, plano grátis)
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash-latest")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
 BOOKMAKER = os.getenv("BOOKMAKER", "winamax")
 ODDS_REGIONS = os.getenv("ODDS_REGIONS", "fr")
 
@@ -145,6 +145,93 @@ DIAS_C = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 NUMS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"]
 
 
+# ---------- Rate Limiting ----------
+class RateLimiter:
+    """Rate limiter simples por API com contadores diários e por minuto."""
+
+    def __init__(self, name: str, max_per_day: int, max_per_minute: int):
+        self.name = name
+        self.max_per_day = max_per_day
+        self.max_per_minute = max_per_minute
+        self.daily_count = 0
+        self.minute_count = 0
+        self.last_minute_reset = time.time()
+        self.last_day_reset = time.time()
+        self._load_state()
+
+    def _load_state(self):
+        """Carrega estado de ficheiro se existir."""
+        path = f"historico/ratelimit_{self.name}.json"
+        if os.path.exists(path):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    data = json.load(f)
+                    self.daily_count = data.get("daily", 0)
+                    self.minute_count = data.get("minute", 0)
+                    self.last_day_reset = data.get("day_reset", time.time())
+                    self.last_minute_reset = data.get("minute_reset", time.time())
+            except Exception:
+                pass
+
+    def _save_state(self):
+        """Guarda estado em ficheiro."""
+        path = f"historico/ratelimit_{self.name}.json"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({
+                    "daily": self.daily_count,
+                    "minute": self.minute_count,
+                    "day_reset": self.last_day_reset,
+                    "minute_reset": self.last_minute_reset
+                }, f)
+        except Exception:
+            pass
+
+    def _reset_if_needed(self):
+        now = time.time()
+        # Reset diário
+        if now - self.last_day_reset >= 86400:
+            self.daily_count = 0
+            self.last_day_reset = now
+        # Reset por minuto
+        if now - self.last_minute_reset >= 60:
+            self.minute_count = 0
+            self.last_minute_reset = now
+
+    def can_proceed(self) -> bool:
+        """Verifica se pode fazer o pedido."""
+        self._reset_if_needed()
+        return self.daily_count < self.max_per_day and self.minute_count < self.max_per_minute
+
+    def consume(self):
+        """Consome um pedido."""
+        self._reset_if_needed()
+        self.daily_count += 1
+        self.minute_count += 1
+        self._save_state()
+
+    def wait_if_needed(self):
+        """Espera se necessário até poder prosseguir."""
+        while not self.can_proceed():
+            now = time.time()
+            # Calcular tempo até próximo reset
+            day_wait = max(0, 86400 - (now - self.last_day_reset))
+            minute_wait = max(0, 60 - (now - self.last_minute_reset))
+            wait_time = min(day_wait, minute_wait) + 1
+            if wait_time > 300:  # se espera > 5 min, falha
+                raise RuntimeError(f"Rate limit {self.name}: excedido (diário: {self.daily_count}/{self.max_per_day}, minuto: {self.minute_count}/{self.max_per_minute})")
+            print(f"⏳ Rate limit {self.name}: a esperar {wait_time:.0f}s...", file=sys.stderr)
+            time.sleep(wait_time)
+        self.consume()
+
+
+# Instâncias globais dos rate limiters
+ODDS_LIMITER = RateLimiter("odds", max_per_day=450, max_per_minute=10)  # margem de segurança: 450/500
+AF_LIMITER = RateLimiter("apifootball", max_per_day=90, max_per_minute=5)  # margem: 90/100
+FD_LIMITER = RateLimiter("footballdata", max_per_day=9000, max_per_minute=8)  # margem: 9000/10000
+
+
 def parse_iso(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 
@@ -154,6 +241,34 @@ def fnum(x):
         return float(x)
     except (TypeError, ValueError):
         return None
+
+
+def safe_json_get(data, *keys, default=None):
+    """Acede a chaves aninhadas de forma segura. Ex: safe_json_get(d, 'a', 'b', 'c')"""
+    cur = data
+    for k in keys:
+        if isinstance(cur, dict):
+            cur = cur.get(k)
+        elif isinstance(cur, list) and isinstance(k, int) and 0 <= k < len(cur):
+            cur = cur[k]
+        else:
+            return default
+        if cur is None:
+            return default
+    return cur
+
+
+def validate_api_response(response, required_keys=None, context=""):
+    """Valida resposta de API - verifica se tem estrutura esperada."""
+    if not isinstance(response, dict):
+        print(f"⚠️ {context} Resposta não é dict: {type(response)}", file=sys.stderr)
+        return False
+    if required_keys:
+        for key in required_keys:
+            if key not in response:
+                print(f"⚠️ {context} Falta chave obrigatória: {key}", file=sys.stderr)
+                return False
+    return True
 
 
 # ---------- nomes de equipas ----------
@@ -204,6 +319,7 @@ def match_team(name, candidates, min_score=0.6):
 
 # ---------- dados ----------
 def fd_matches(code, status="FINISHED"):
+    FD_LIMITER.wait_if_needed()
     r = requests.get(
         f"https://api.football-data.org/v4/competitions/{code}/matches",
         headers={"X-Auth-Token": FD_KEY},
@@ -211,7 +327,6 @@ def fd_matches(code, status="FINISHED"):
         timeout=30,
     )
     r.raise_for_status()
-    time.sleep(7)  # limite grátis: 10 pedidos/min
     return r.json().get("matches", [])
 
 
@@ -280,6 +395,7 @@ def fetch_season_csv(code, year):
     path = f"{DATA_DIR}/{code}_{year}.csv"
     if os.path.exists(path):
         return path
+    FD_LIMITER.wait_if_needed()
     try:
         r = requests.get(co_url(code, year), timeout=30,
                          headers={"User-Agent": "Mozilla/5.0 (analista-futebol)"})
@@ -363,6 +479,7 @@ def build_strengths(hist, today):
 
 
 def odds_events(sport, markets="h2h,totals"):
+    ODDS_LIMITER.wait_if_needed()
     r = requests.get(
         f"https://api.the-odds-api.com/v4/sports/{sport}/odds",
         params={
@@ -374,7 +491,11 @@ def odds_events(sport, markets="h2h,totals"):
     if r.status_code != 200:
         print("Odds erro", sport, r.status_code, r.text[:200], file=sys.stderr)
         return []
-    return r.json()
+    data = r.json()
+    if not isinstance(data, list):
+        print(f"⚠️ Odds API resposta inesperada (não é lista): {type(data)}", file=sys.stderr)
+        return []
+    return data
 
 
 # ---------- modelo ----------
@@ -702,6 +823,7 @@ _AF_BLOCK = [False]
 
 def af_injuries(league_id, season, day):
     """Lesionados/suspensos de uma liga num dia (API-Football). Devolve [(equipa, jogador, motivo)]."""
+    AF_LIMITER.wait_if_needed()
     r = requests.get("https://v3.football.api-sports.io/injuries",
                      headers={"x-apisports-key": AF_KEY},
                      params={"league": league_id, "season": season, "date": day}, timeout=30)
@@ -736,6 +858,11 @@ def fpl_injuries():
     r = requests.get(FPL_URL, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
     r.raise_for_status()
     data = r.json()
+    if not isinstance(data, dict):
+        print("⚠️ FPL API: resposta não é dict", file=sys.stderr)
+        return {}
+    if not validate_api_response(data, required_keys=["teams", "elements"], context="FPL"):
+        return {}
     teams = {t["id"]: FPL_ALIAS.get(t["name"], t["name"]) for t in data["teams"]}
     out = {}
     for p in data["elements"]:
@@ -2073,13 +2200,21 @@ ONZE_ROTATION = 4         # tantas mudanças face ao jogo anterior = "muita rota
 
 
 def af_get(path, params):
+    AF_LIMITER.wait_if_needed()
     r = requests.get("https://v3.football.api-sports.io/" + path,
                      headers={"x-apisports-key": AF_KEY}, params=params, timeout=30)
     data = r.json()
     if r.status_code != 200 or data.get("errors"):
         print("API-Football:", path, r.status_code, str(data.get("errors"))[:200], file=sys.stderr)
         return []
-    return data.get("response", [])
+    if not isinstance(data, dict):
+        print(f"⚠️ API-Football {path}: resposta não é dict", file=sys.stderr)
+        return []
+    response = data.get("response")
+    if response is None:
+        print(f"⚠️ API-Football {path}: falta chave 'response'", file=sys.stderr)
+        return []
+    return response
 
 
 def af_lineup(fixture_id):

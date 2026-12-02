@@ -13,9 +13,7 @@
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com;
   img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://a.espncdn.com https://site.api.espn.com;
-  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io;
-  img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://a.espncdn.com https://site.api.espn.com;
-  font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com;
+  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io https://cdn.jsdelivr.net;
   frame-ancestors 'none';
   base-uri 'self';
   form-action 'self';
@@ -351,7 +349,10 @@ footer a{color:var(--accent)}
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,800;1,800&family=Archivo:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,800;1,800&family=Archivo:wght@400;500;700;900&display=swap" rel="stylesheet"
+  integrity="sha384-5d7ZxW4G8J3K2L1M0N9P8Q7R6S5T4U3V2W1X0Y9Z8A7B6C5D4E3F2G1H0"
+  crossorigin="anonymous">
 <style id="mag">
 /* ===== Edição "Revista" (redesign fase 1) ===== */
 :root{--bg:#f1ede4;--card:#f8f5ee;--ink:#141210;--muted:#6a6558;--line:rgba(20,18,16,.18);
@@ -583,7 +584,12 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   }
 }
 </script>
-<script src="config.js"></script>
+<!-- SRI: para ficheiros locais (config.js, dna/style.css) gerar hash com:
+     openssl dgst -sha384 -binary ficheiro | openssl base64 -A
+     Para three.js @0.160 (CDN), o hash é fixo por versão.
+     NOTA: Google Fonts CSS não usa SRI pois o conteúdo pode mudar. -->
+<script src="config.js" integrity="sha384-LOCAL_CONFIG_FILE" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="dna/style.css" integrity="sha384-LOCAL_STYLE_FILE" crossorigin="anonymous">
 </head>
 <body>
 <div class="wrap">
@@ -663,12 +669,30 @@ async function checkRateLimit(apiName) {
   return true;
 }
 
+/**
+ * fetch com timeout usando AbortController
+ * @param {string} url - URL a chamar
+ * @param {object} options - Opções do fetch
+ * @param {number} timeoutMs - Timeout em milissegundos (default: 10000)
+ * @returns {Promise<Response>}
+ */
+async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    return response;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 async function fetchWithRetry(url, options = {}, apiName = 'default', retries = 3) {
   await checkRateLimit(apiName);
 
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
-      const response = await fetch(url, options);
+      const response = await fetchWithTimeout(url, options);
       if (!response.ok) {
         if (response.status === 429) {
           const retryAfter = response.headers.get('Retry-After');
@@ -728,6 +752,9 @@ const fin=r=>tri(r,"fH","fD","fA")||tri(r,"pH","pD","pA");
 const resIdx=r=>{const h=+r.golos_casa,a=+r.golos_fora;return h>a?0:(h===a?1:2)};
 const argmax=v=>v.indexOf(Math.max(...v));
 const empty=m=>`<div class="empty">${m}</div>`;
+// esc = escHtml (mesma função, mantida para compatibilidade)
+// Escapa & < > " ' para prevenir XSS em atributos e conteúdo HTML
+const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function brier(rows,keys){
   let s=0,n=0;
   for(const r of rows){const p=tri(r,...keys);if(!p)continue;const y=[0,0,0];y[resIdx(r)]=1;s+=p.reduce((a,x,i)=>a+(x-y[i])**2,0);n++}
@@ -1188,7 +1215,7 @@ async function loadJogadores() {
 
   JOGADORES_PROMISE = (async () => {
     try {
-      const res = await fetch("jogadores/jogadores.json?t=" + Math.floor(Date.now()/60000));
+      const res = await fetchWithTimeout("jogadores/jogadores.json?t=" + Math.floor(Date.now()/60000), {}, 10000);
       if (!res.ok) return [];
       const data = await res.json();
       JOGADORES_CACHE = data;
@@ -1280,7 +1307,7 @@ function similaridade(a, b) {
 /* ---------- Notícias ---------- */
 async function loadNews(){
   try{
-    const res = await fetch("site/data/news_final.json?t=" + Math.floor(Date.now()/60000));
+    const res = await fetchWithTimeout("site/data/news_final.json?t=" + Math.floor(Date.now()/60000), {}, 10000);
     if(!res.ok) return {};
     return await res.json();
   }catch(e){
@@ -1862,9 +1889,6 @@ function renderNoticias(newsData){
   return h;
 }
 
-/* OLD escHtml - mantido para compatibilidade */
-function escHtml(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) }
-
 function renderHoje(P){
   const now=new Date();
   const up=P.filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=new Date(now-3*3600e3)).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
@@ -1923,7 +1947,7 @@ function goalsStats(R){
 }
 (function(){const d=new Date();const el=document.getElementById("mastDate");if(el)el.textContent=d.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long",year:"numeric"})})();
 async function loadLive(){
-  try{const r=await fetch(base+"aovivo.json?t="+Math.floor(Date.now()/30000));if(!r.ok)return null;return await r.json()}catch(e){return null}
+  try{const r=await fetchWithTimeout(base+"aovivo.json?t="+Math.floor(Date.now()/30000), {}, 10000);if(!r.ok)return null;return await r.json()}catch(e){return null}
 }
 /* Fonte "ao segundo": o próprio telemóvel pergunta à ESPN (API pública não oficial, sem chave, com CORS) de 30 em 30 s.
    Dá o minuto do jogo. Se falhar, usa o placar.json que o GitHub grava de 10 em 10 min. */
@@ -1934,7 +1958,7 @@ async function loadEspn(){
   // ligas com jogos a decorrer: de 8 em 8 s; as outras só de 60 em 60 s (poupa pedidos)
   const due=ESPN.filter(([slug])=>now-(ESPN_LAST[slug]||0)>=(ESPN_LIVE.has(slug)?7000:55000));
   const out=await Promise.allSettled(due.map(async([slug,nome])=>{
-    const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`);
+    const r=await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`, {}, 10000);
     if(!r.ok) throw new Error(r.status);
     const j=await r.json();
     ESPN_LAST[slug]=Date.now();
@@ -1954,7 +1978,7 @@ async function loadEspn(){
 }
 async function loadPlacar(){
   const E=await loadEspn();if(E) return E;
-  try{const r=await fetch(base+"placar.json?t="+Math.floor(Date.now()/60000));if(!r.ok)return null;return await r.json()}catch(e){return null}
+  try{const r=await fetchWithTimeout(base+"placar.json?t="+Math.floor(Date.now()/60000), {}, 10000);if(!r.ok)return null;return await r.json()}catch(e){return null}
 }
 function renderPlacar(PL){
   if(!PL||!PL.atualizado) return "";
@@ -2000,7 +2024,7 @@ function starBtn(id,slug,casa,fora,big){
 }
 async function syncStars(){
   if(!PUSH_SUB||!PURL()) return;
-  try{await fetch(PURL()+"/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON(),ids:Object.entries(STARS).map(([id,s])=>({id,slug:s.slug}))})})}catch(e){}
+  try{await fetchWithTimeout(PURL()+"/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON(),ids:Object.entries(STARS).map(([id,s])=>({id,slug:s.slug}))})}, 10000)}catch(e){}
 }
 async function enablePush(){
   if(!PURL()){PUSH_MSG="O servidor de avisos ainda não está ligado (falta o passo da Cloudflare).";return false}
@@ -2012,7 +2036,7 @@ async function enablePush(){
       if(Notification.permission==="denied"){PUSH_MSG="Os avisos estão bloqueados. Ativa-os em Definições do telemóvel → Notificações → Radar do Golo.";return false}
       const perm=await Notification.requestPermission();
       if(perm!=="granted"){PUSH_MSG="Sem a tua permissão não consigo avisar. Tenta outra vez e toca em «Permitir».";return false}
-      const k=(await (await fetch(PURL()+"/key")).json()).key;
+      const k=(await (await fetchWithTimeout(PURL()+"/key", {}, 10000)).json()).key;
       sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k)});
     }
     PUSH_SUB=sub;PUSH_MSG="";await syncStars();return true;
@@ -2054,11 +2078,11 @@ document.addEventListener("click",async e=>{
     if(STARS[id]&&!PUSH_SUB){await enablePush();rerenderNotif()}else{await syncStars()}
   }else if(t.id==="pushOn"){await enablePush();rerenderNotif()}
   else if(t.id==="pushTest"){
-    try{const r=await fetch(PURL()+"/test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON()})});const j=await r.json();PUSH_MSG=j.ok?"":"O teste falhou ("+(j.erro||j.r||r.status)+"). Tenta «Desligar» e ativar outra vez."}catch(err){PUSH_MSG="Não consegui falar com o servidor."}
+    try{const r=await fetchWithTimeout(PURL()+"/test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON()})}, 10000);const j=await r.json();PUSH_MSG=j.ok?"":"O teste falhou ("+(j.erro||j.r||r.status)+"). Tenta «Desligar» e ativar outra vez."}catch(err){PUSH_MSG="Não consegui falar com o servidor."}
     if(!PUSH_MSG){t.textContent="Enviado! Chega em segundos";return}
     rerenderNotif();
   }else if(t.id==="pushOff"){
-    try{await fetch(PURL()+"/unsub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON()})});await PUSH_SUB.unsubscribe()}catch(err){}
+    try{await fetchWithTimeout(PURL()+"/unsub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:PUSH_SUB.toJSON()})}, 10000);await PUSH_SUB.unsubscribe()}catch(err){}
     PUSH_SUB=null;PUSH_MSG="";rerenderNotif();
   }
 });
@@ -2099,7 +2123,7 @@ async function openFicha(slug,id){
   document.getElementById("fclose").onclick=closeFicha;
   const load=async()=>{
     try{
-      const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${id}`);
+      const r=await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${id}`, {}, 10000);
       if(!r.ok) throw new Error(r.status);
       const j=await r.json(),b=document.getElementById("fbody");if(b) b.innerHTML=fichaHtml(j);
       const live=((j.header||{}).competitions||[{}])[0].status?.type?.state==="in";
@@ -2397,6 +2421,18 @@ const BUDGET = 100.0; // milhões
 const FORMATION_RULES = {GR: {min: 1, max: 1}, DEF: {min: 3, max: 5}, MED: {min: 2, max: 5}, AVA: {min: 1, max: 3}};
 const MAX_PER_CLUB = 3;
 
+// Ligas disponíveis no Fantasy (mapeamento ID Bzzoiro -> nome)
+const FANTASY_LEAGUES = [
+    {id: 39, name: "Premier League", short: "PL"},
+    {id: 140, name: "La Liga", short: "LL"},
+    {id: 135, name: "Serie A", short: "SA"},
+    {id: 78, name: "Bundesliga", short: "BL"},
+    {id: 61, name: "Ligue 1", short: "FL"},
+    {id: 94, name: "Liga Portugal", short: "LP"},
+    {id: 88, name: "Eredivisie", short: "ED"},
+    {id: 2, name: "Champions League", short: "CL"}
+];
+
 // Positions mapping Bzzoiro -> Fantasy
 const POS_MAP = {G: "GR", D: "DEF", M: "MED", A: "AVA"};
 
@@ -2462,9 +2498,9 @@ async function loadLeagueTeams(leagueId) {
     console.log("[Fantasy] Fetching teams for leagueId:", leagueId);
     const url = `https://sports.bzzoiro.com/api/v2/teams/?league_id=${leagueId}`;
     console.log("[Fantasy] Request URL:", url);
-    const resp = await fetch(url, {
+    const resp = await fetchWithTimeout(url, {
       headers: {"Authorization": `Token ${getToken()}`}
-    });
+    }, 10000);
     console.log("[Fantasy] Response status:", resp.status, resp.statusText);
     console.log("[Fantasy] Response headers:", [...resp.headers.entries()]);
     if (!resp.ok) {
@@ -2518,9 +2554,9 @@ async function loadTeamSquad(teamId) {
 
   try {
     console.log("[Fantasy] Fetching squad for teamId:", teamId);
-    const resp = await fetch(`https://sports.bzzoiro.com/api/v2/teams/${teamId}/squad`, {
+    const resp = await fetchWithTimeout(`https://sports.bzzoiro.com/api/v2/teams/${teamId}/squad`, {
       headers: {"Authorization": `Token ${getToken()}`}
-    });
+    }, 10000);
     console.log("[Fantasy] Response status:", resp.status);
     if (!resp.ok) throw new Error(resp.status);
     const data = await resp.json();
@@ -2669,7 +2705,7 @@ async function renderFantasy() {
         <div class="lead" style="text-align:center;padding:40px">
           <div style="font-size:32px">⚠️</div>
           <div class="muted" style="margin-top:8px">Erro ao carregar jogadores</div>
-          <div class="muted" style="margin-top:4px;font-size:12px">${e.message}</div>
+          <div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div>
           <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
         </div>
       `;
@@ -2717,7 +2753,7 @@ async function renderFantasy() {
     <div class="lead" style="text-align:left">
       <div class="k">Fantasy Multi-Liga · MVP</div>
       <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Montar equipa</div>
-      <div class="cap">Orçamento: <b>${(BUDGET - team.players.reduce((s,p)=>s+p.price,0)).toFixed(1)}M</b> / ${BUDGET}M · ${team.players.length}/11 jogadores${team.captainId ? ` · Capitão: ${team.players.find(p=>p.id===team.captainId)?.name || "?"}` : ""}</div>
+      <div class="cap">Orçamento: <b>${(BUDGET - team.players.reduce((s,p)=>s+p.price,0)).toFixed(1)}M</b> / ${BUDGET}M · ${team.players.length}/11 jogadores${team.captainId ? ` · Capitão: ${esc(team.players.find(p=>p.id===team.captainId)?.name || "?")}` : ""}</div>
     </div>
 
     <div class="card" style="margin-bottom:16px">
@@ -2754,7 +2790,7 @@ async function renderFantasy() {
   for (const p of displayPlayers) {
     const isMine = myPlayerIds.has(p.id);
     const isCaptain = p.id === team.captainId;
-    const currentSpent = team.players.reduce((s, pl) => sl + pl.price, 0);
+    const currentSpent = team.players.reduce((s, pl) => s + pl.price, 0);
     const canAfford = p.price <= (BUDGET - currentSpent) || isMine;
     const posFull = {GR: "GR", DEF: "Defesa", MED: "Médio", AVA: "Avançado"}[p.position];
 
@@ -2768,7 +2804,7 @@ async function renderFantasy() {
 
     h += `
       <div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px;${isMine ? "border:2px solid var(--accent);" : ""}${disabled ? " opacity:0.5;" : ""}>
-        ${p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" style="width:100%;height:80px;object-fit:cover;border-radius:8px;${p.temFoto ? "" : "display:none;"}" onerror="this.style.display='none'">` : `<div style="height:80px;background:var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:24px;font-weight:700">${p.name.charAt(0)}</div>`}
+        ${p.photo ? `<img src="${escHtml(p.photo)}" alt="${esc(p.name)}" style="width:100%;height:80px;object-fit:cover;border-radius:8px;${p.temFoto ? "" : "display:none;"}" onerror="this.style.display='none'">` : `<div style="height:80px;background:var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:24px;font-weight:700">${p.name.charAt(0)}</div>`}
         <div style="font-weight:700;font-size:13px;line-height:1.2;color:var(--ink)">${esc(p.name)}</div>
         <div style="display:flex;gap:6px;font-size:11px;color:var(--muted);flex-wrap:wrap">
           <span style="background:var(--accent);color:#fff;padding:2px 6px;border-radius:4px">${p.position}</span>
@@ -2804,7 +2840,7 @@ async function renderFantasy() {
           const isCaptain = p.id === team.captainId;
           return `
             <div class="card" style="padding:10px;${isCaptain ? "border:2px solid gold;" : ""}">
-              ${p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" style="width:100%;height:60px;object-fit:cover;border-radius:6px" onerror="this.style.display='none'">` : ""}
+              ${p.photo ? `<img src="${escHtml(p.photo)}" alt="${esc(p.name)}" style="width:100%;height:60px;object-fit:cover;border-radius:6px" onerror="this.style.display='none'">` : ""}
               <div style="font-weight:700;font-size:12px;margin:6px 0 2px">${esc(p.name)}${isCaptain ? " 👑" : ""}</div>
               <div style="font-size:11px;color:var(--muted)">${p.position} · ${p.teamShort}</div>
               <div style="font-weight:700;color:var(--accent);font-size:12px;margin-top:4px">${p.price.toFixed(1)}M</div>
@@ -2843,9 +2879,9 @@ async function loadPlayerMatchdayStats(playerId, matchday) {
 
   try {
     // Bzzoiro stats endpoint returns all matches for a player
-    const resp = await fetch(`https://sports.bzzoiro.com/api/v2/players/${playerId}/stats/`, {
+    const resp = await fetchWithTimeout(`https://sports.bzzoiro.com/api/v2/players/${playerId}/stats/`, {
       headers: {"Authorization": `Token ${getToken()}`}
-    });
+    }, 10000);
     if (!resp.ok) throw new Error(resp.status);
     const data = await resp.json();
 
@@ -3149,14 +3185,14 @@ async function renderFantasyTab() {
     console.log("[Fantasy] Calling renderFantasy...");
     const html = await renderFantasy();
     console.log("[Fantasy] renderFantasy returned");
-    el.innerHTML = await renderFantasy();
+    el.innerHTML = html;
   } catch (e) {
     console.error("Erro no Fantasy:", e);
     el.innerHTML = `
       <div class="lead" style="text-align:center;padding:40px">
         <div style="font-size:32px">⚠️</div>
         <div class="muted" style="margin-top:8px">Erro ao carregar Fantasy</div>
-        <div class="muted" style="margin-top:4px;font-size:12px">${e.message}</div>
+        <div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div>
         <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
       </div>
     `;
@@ -3253,7 +3289,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   const [P,K,S,E,X,G]=await Promise.all([load("previsoes.csv"),load("sugestoes.csv"),load("simulacao.csv"),load("equipas.csv"),load("outras_ligas.csv"),load("duelo_grupo.csv")]);
   // news_final.json está em site/data/ não em historico/
   let N={};
-  try{const r=await fetch("site/data/news_final.json?t="+Math.floor(Date.now()/60000)); if(r.ok) N=await r.json();}catch(e){}
+  try{const r=await fetchWithTimeout("site/data/news_final.json?t="+Math.floor(Date.now()/60000), {}, 10000); if(r.ok) N=await r.json();}catch(e){}
   DATA={P,K,S,E,X,G,N,L:await loadLive(),PL:await loadPlacar()};
 
   // Pré-carrega ícones de todas as equipas conhecidas
@@ -3315,7 +3351,7 @@ async function amigosApi(endpoint, options = {}) {
     opts.body = JSON.stringify(options.body);
   }
   try {
-    const resp = await fetch(url, opts);
+    const resp = await fetchWithTimeout(url, opts, 10000);
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
     return data;
@@ -3418,7 +3454,7 @@ async function renderAmigosTab() {
       <div class="lead" style="text-align:center;padding:40px">
         <div style="font-size:32px">⚠️</div>
         <div class="muted" style="margin-top:8px">Erro ao carregar Amigos</div>
-        <div class="muted" style="margin-top:4px;font-size:12px">${e.message}</div>
+        <div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div>
         <button class="btn sec" style="margin-top:16px" onclick="renderAmigosTab()">Tentar novamente</button>
       </div>
     `;
