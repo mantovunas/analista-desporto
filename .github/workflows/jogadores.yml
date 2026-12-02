@@ -1,0 +1,84 @@
+name: Recolha Plantéis Jogadores
+
+on:
+  schedule:
+    # Todos os dias às 03:00 UTC (03:00 Lisboa no inverno, 04:00 no verão)
+    - cron: "0 3 * * *"
+  workflow_dispatch:  # Botão para correr manualmente
+
+permissions:
+  contents: write  # Para fazer commit/push dos ficheiros JSON
+
+concurrency:
+  group: jogadores-squad
+  cancel-in-progress: true
+
+jobs:
+  jogadores:
+    name: Recolher Plantéis
+    runs-on: ubuntu-latest
+    timeout-minutes: 120  # 2 horas (suficiente para 5.000 pedidos com pausas)
+
+    env:
+      BZZOIRO_TOKEN: ${{ secrets.BZZOIRO_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Verificar BZZOIRO_TOKEN
+        run: |
+          if [ -z "$BZZOIRO_TOKEN" ]; then
+            echo "❌ BZZOIRO_TOKEN não configurado nos Secrets"
+            exit 1
+          fi
+          echo "✅ Token presente"
+
+      - name: Executar recolha de plantéis
+        run: |
+          echo "🚀 A iniciar recolha de plantéis..."
+          python scripts/jogadores.py
+
+      - name: Verificar alterações
+        id: check_changes
+        run: |
+          if git status --porcelain jogadores/ | grep -qE "^(\?\?| M|M )"; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "📝 Alterações detectadas em jogadores/"
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "ℹ️ Nenhuma alteração em jogadores/"
+          fi
+
+      - name: Commit e Push
+        if: steps.check_changes.outputs.changed == 'true'
+        run: |
+          echo "💾 A fazer commit das alterações..."
+          git add jogadores/
+          git commit -m "📸 Actualização plantéis: $(date -u +'%Y-%m-%d %H:%M') UTC ($(git diff --stat jogadores/ | head -1))"
+          git pull --rebase --autostash
+          git push
+          echo "✅ Push concluído"
+
+      - name: Sem alterações
+        if: steps.check_changes.outputs.changed == 'false'
+        run: |
+          echo "ℹ️ Nenhuma alteração para commit"
