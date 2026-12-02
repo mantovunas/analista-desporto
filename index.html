@@ -602,6 +602,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   Estimativas estatísticas, não garantem resultados. Aposta com responsabilidade.<br>
   Radar do Golo · previsões gravadas <b>antes</b> dos jogos e públicas:
   <a id="repo" href="https://github.com/mantovunas/analista-desporto/commits/main/historico">ver o histórico de alterações</a>;
+  <br>Fotografias e emblemas pertencem aos respetivos titulares e servem apenas para identificar jogadores e equipas. Dados: Bzzoiro Sports. Para remoção, contacta <a href="mailto:mantovunas@gmail.com">mantovunas@gmail.com</a>.
 </footer>
 </div>
 
@@ -1097,6 +1098,106 @@ function preloadClubIcons(teams) {
     const k = t.trim();
     if (!seen.has(k)) { seen.add(k); new Image().src = clubIconUrl(k); }
   });
+}
+
+/* ---------- Fotos de jogadores (Bzzoiro) ---------- */
+// Cache dos jogadores carregados
+let JOGADORES_CACHE = null;
+let JOGADORES_PROMISE = null;
+
+async function loadJogadores() {
+  if (JOGADORES_CACHE) return JOGADORES_CACHE;
+  if (JOGADORES_PROMISE) return JOGADORES_PROMISE;
+
+  JOGADORES_PROMISE = (async () => {
+    try {
+      const res = await fetch("jogadores/jogadores.json?t=" + Math.floor(Date.now()/60000));
+      if (!res.ok) return [];
+      const data = await res.json();
+      JOGADORES_CACHE = data;
+      return data;
+    } catch (e) {
+      console.warn("Erro a carregar jogadores:", e);
+      return [];
+    }
+  })();
+  return JOGADORES_PROMISE;
+}
+
+// Normaliza nome para correspondência (remove acentos, minúsculas, remove palavras comuns)
+function normalizaNome(nome) {
+  return String(nome || "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and|fc|cf|sc|cd)\b\.?/g, " ")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Normaliza equipa para correspondência
+function normalizaEquipa(equipa) {
+  return String(equipa || "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and|fc|cf|sc|cd)\b\.?/g, " ")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Retorna URL da foto do jogador ou null se não encontrar correspondência segura
+async function jogadorFoto(idBzzoiro, nome, equipa) {
+  // Se já temos ID Bzzoiro, tenta direto
+  if (idBzzoiro) {
+    return `https://sports.bzzoiro.com/img/player/${idBzzoiro}/`;
+  }
+
+  // Carrega cache de jogadores
+  const jogadores = await loadJogadores();
+  if (!jogadores.length) return null;
+
+  const nomeNorm = normalizaNome(nome);
+  const equipaNorm = normalizaEquipa(equipa);
+
+  // Procura correspondência exata por nome normalizado + equipa normalizada
+  let match = jogadores.find(j =>
+    j.tem_foto &&
+    normalizaNome(j.nome) === nomeNorm &&
+    normalizaEquipa(j.equipa) === equipaNorm
+  );
+
+  // Fallback: apenas por nome (se só há um com esse nome e tem foto)
+  if (!match) {
+    const byNome = jogadores.filter(j => j.tem_foto && normalizaNome(j.nome) === nomeNorm);
+    if (byNome.length === 1) match = byNome[0];
+  }
+
+  // Fallback: apenas por equipa + nome parecido (similaridade)
+  if (!match) {
+    const byEquipa = jogadores.filter(j => j.tem_foto && normalizaEquipa(j.equipa) === equipaNorm);
+    for (const j of byEquipa) {
+      const sim = similaridade(nomeNorm, normalizaNome(j.nome));
+      if (sim > 0.85) { match = j; break; }
+    }
+  }
+
+  if (match) {
+    return `https://sports.bzzoiro.com/img/player/${match.id_bzzoiro}/`;
+  }
+  return null;
+}
+
+// Similaridade simples entre strings (Jaccard simplificado)
+function similaridade(a, b) {
+  const setA = new Set(a.split(" ").filter(x => x.length > 2));
+  const setB = new Set(b.split(" ").filter(x => x.length > 2));
+  if (setA.size === 0 && setB.size === 0) return 1;
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let inter = 0;
+  for (const x of setA) if (setB.has(x)) inter++;
+  const union = setA.size + setB.size - inter;
+  return union ? inter / union : 0;
 }
 
 /* ---------- Notícias ---------- */
@@ -1947,23 +2048,57 @@ function lineRows(r){
   }
   return rows;
 }
-function pitchHtml(rh,ra,hn,an){
+async function pitchHtml(rh,ra,hn,an){
   const H=lineRows(rh),A=lineRows(ra);
   if(!H&&!A) return "";
-  const dot=(p,x,y,cls)=>{const n=((p.athlete||{}).shortName||(p.athlete||{}).displayName||"").split(" ").slice(-1)[0];
-    return `<div class="pp ${cls}" style="left:${x}%;top:${y}%"><i>${esc(p.jersey||"")}</i><span>${esc(n)}</span></div>`};
-  const put=(rows,home)=>{
+
+  // Carrega cache de jogadores uma vez
+  const jogadores = await loadJogadores();
+  const jogadoresMap = new Map();
+  jogadores.forEach(j => {
+    if (j.tem_foto) {
+      const key = `${normalizaNome(j.nome)}|${normalizaEquipa(j.equipa)}`;
+      jogadoresMap.set(key, j.id_bzzoiro);
+    }
+  });
+
+  function getPlayerPhotoId(p, teamName) {
+    const nome = (p.athlete||{}).shortName || (p.athlete||{}).displayName || "";
+    const key = `${normalizaNome(nome)}|${normalizaEquipa(teamName)}`;
+    return jogadoresMap.get(key) || null;
+  }
+
+  const dot=async(p,x,y,cls,teamName)=>{
+    const n=((p.athlete||{}).shortName||(p.athlete||{}).displayName||"").split(" ").slice(-1)[0];
+    const jersey = esc(p.jersey||"");
+    const photoId = await getPlayerPhotoId(p, teamName);
+    const photoHtml = photoId
+      ? `<img src="https://sports.bzzoiro.com/img/player/${photoId}/" alt="${esc(n)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`
+      : "";
+    const fallbackHtml = photoId
+      ? `<span style="display:none;width:100%;height:100%;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--muted)">${jersey}</span>`
+      : `<span style="width:100%;height:100%;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--muted)">${jersey}</span>`;
+    return `<div class="pp ${cls}" style="left:${x}%;top:${y}%;width:28px;height:28px;position:relative">${photoHtml}${fallbackHtml}<span style="position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9px;color:var(--muted);font-weight:600">${esc(n)}</span></div>`;
+  };
+
+  const put=async(rows,home,teamName)=>{
     if(!rows) return "";
     let out="";const k=rows.length;
-    rows.forEach((row,ri)=>{
-      // casa: GR em cima (y≈5%), ataque perto do meio (≈45%); fora: espelhado
+    for(let ri=0; ri<rows.length; ri++) {
+      const row = rows[ri];
       const f=k>1?ri/(k-1):0,y=home?5+f*35:95-f*35;
-      row.forEach((p,i)=>{out+=dot(p,(i+.5)/row.length*100,y,home?"h":"a")});
-    });
+      for(let i=0; i<row.length; i++) {
+        out+=await dot(row[i],(i+.5)/row.length*100,y,home?"h":"a",teamName);
+      }
+    }
     return out;
   };
+
+  const homeHtml = await put(H,true,hn);
+  const awayHtml = await put(A,false,an);
+
   return `<div class="pitch"><div class="pl c"></div><div class="pl m"></div><div class="pl b1"></div><div class="pl b2"></div><div class="pl g1"></div><div class="pl g2"></div>
-    <div class="tn t1">${esc(hn)}${rh&&rh.formation?` · ${esc(rh.formation)}`:""}</div><div class="tn t2">${esc(an)}${ra&&ra.formation?` · ${esc(ra.formation)}`:""}</div>${put(H,true)}${put(A,false)}</div>`;
+    <div class="tn t1">${esc(hn)}${rh&&rh.formation?` · ${esc(rh.formation)}`:""}</div><div class="tn t2">${esc(an)}${ra&&ra.formation?` · ${esc(ra.formation)}`:""}</div>${homeHtml}${awayHtml}</div>`;
 }
 function suplentes(rh,ra,hn,an){
   const col=(r,n)=>{const ps=((r&&r.roster)||[]).filter(p=>!p.starter).map(p=>`${p.jersey?`<span class="muted">${esc(p.jersey)}</span> `:""}${esc((p.athlete||{}).shortName||(p.athlete||{}).displayName||"")}`);
@@ -1971,7 +2106,7 @@ function suplentes(rh,ra,hn,an){
   const a=col(rh,hn),b=col(ra,an);
   return a||b?`<details class="card" style="margin-top:10px"><summary><b>Suplentes</b></summary><div style="display:flex;gap:18px;margin-top:8px">${a}${b}</div></details>`:"";
 }
-function fichaHtml(j){
+async function fichaHtml(j){
   const comp=((j.header||{}).competitions||[{}])[0]||{},C=comp.competitors||[];
   const H=C.find(x=>x.homeAway==="home")||{},A=C.find(x=>x.homeAway==="away")||{};
   const hn=short((H.team||{}).displayName||"Casa"),an=short((A.team||{}).displayName||"Fora");
@@ -2000,7 +2135,7 @@ function fichaHtml(j){
   // onzes: campo desenhado com a formação
   const R=(j.rosters||[]);
   const rh=R.find(r=>r.homeAway==="home"),ra=R.find(r=>r.homeAway==="away");
-  const px=pitchHtml(rh,ra,hn,an);
+  const px=await pitchHtml(rh,ra,hn,an);
   if(px){got++;h+=`<h2>Onzes iniciais</h2>${px}`+suplentes(rh,ra,hn,an)}
   if(!got) h+=`<div class="card"><p class="muted">A ESPN ainda não tem estatísticas para este jogo. Volta daqui a uns minutos.</p><details><summary class="muted">dados técnicos</summary><p class="muted" style="word-break:break-all">${esc(Object.keys(j).join(", "))}</p></details></div>`;
   h+=`<div class="muted" style="margin:10px 0 24px">Fonte: ESPN (não oficial). Atualiza de 15 em 15 segundos enquanto o jogo decorre.</div>`;
