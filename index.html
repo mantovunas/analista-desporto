@@ -6,6 +6,20 @@
 <title>Radar do Golo</title>
 <meta name="description" content="Radar do Golo: previsões de futebol, probabilidades ao vivo, desempenho e corrida da época.">
 <!-- Deploy trigger 2024-12-19-2 -->
+<!-- Content Security Policy -->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdn.jsdelivr.net/npm/three@0.160/ https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com;
+  img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://a.espncdn.com https://site.api.espn.com;
+  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io;
+  img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://a.espncdn.com https://site.api.espn.com;
+  font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com;
+  frame-ancestors 'none';
+  base-uri 'self';
+  form-action 'self';
+">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236d4aff'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='22' cy='10' r='2.4' fill='%23ffd23f'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="maskable_icon_x180.png">
@@ -621,6 +635,62 @@ const base = ON_PAGES ? `https://raw.githubusercontent.com/${REPO}/main/historic
 const TZ = "Europe/Lisbon";
 const C = {home:"var(--home)", draw:"var(--draw)", away:"var(--away)"};
 const PAL = ["#2f6fd6","#d9a300","#2e9e4f","#d64545","#8a5cd0","#14a5a5","#e07b2a"];
+
+// Rate limiting for API calls
+const API_RATE_LIMIT = {
+  bzzoiro: { calls: 0, resetTime: 0, maxPerMinute: 5, maxPerDay: 5000 },
+  oddsApi: { calls: 0, resetTime: 0, maxPerMinute: 10, maxPerDay: 500 },
+  gemini: { calls: 0, resetTime: 0, maxPerMinute: 10, maxPerDay: 100 },
+  footballData: { calls: 0, resetTime: 0, maxPerMinute: 5, maxPerDay: 500 }
+};
+
+async function checkRateLimit(apiName) {
+  const limit = API_RATE_LIMIT[apiName];
+  if (!limit) return true;
+
+  const now = Date.now();
+  if (now > limit.resetTime) {
+    limit.calls = 0;
+    limit.resetTime = now + 60000; // reset every minute
+  }
+
+  if (limit.calls >= limit.maxPerMinute) {
+    const waitTime = limit.resetTime - Date.now();
+    await new Promise(resolve => setTimeout(resolve, waitTime));
+  }
+
+  limit.calls++;
+  return true;
+}
+
+async function fetchWithRetry(url, options = {}, apiName = 'default', retries = 3) {
+  await checkRateLimit(apiName);
+
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        if (response.status === 429) {
+          const retryAfter = response.headers.get('Retry-After');
+          const waitTime = retryAfter ? parseInt(retryAfter) * 1000 : Math.pow(2, attempt) * 1000;
+          console.warn(`Rate limited, waiting ${waitTime}ms`);
+          await new Promise(r => setTimeout(r, waitTime));
+          continue;
+        }
+        if (response.status >= 500 && attempt < 3) {
+          await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+          continue;
+        }
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      return response;
+    } catch (e) {
+      if (attempt === retries) throw e;
+      await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+    }
+  }
+  throw new Error(`Failed after ${retries} retries`);
+}
 
 function parseCSV(t){
   const rows=[];let row=[],f="",q=false;
