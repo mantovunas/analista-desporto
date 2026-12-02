@@ -2375,32 +2375,46 @@ function saveFantasyTeam(team) {
 
 // Load teams for a specific league from Bzzoiro
 async function loadLeagueTeams(leagueId) {
-  if (FANTASY_TEAMS_CACHE[leagueId]) return FANTASY_TEAMS_CACHE[leagueId];
+  console.log("[Fantasy] loadLeagueTeams called for leagueId:", leagueId);
+  if (FANTASY_TEAMS_CACHE[leagueId]) {
+    console.log("[Fantasy] Cache hit for leagueId:", leagueId);
+    return FANTASY_TEAMS_CACHE[leagueId];
+  }
 
   const token = getToken();
-  if (!token) return [];
+  if (!token) {
+    console.warn("[Fantasy] No token for loadLeagueTeams");
+    return [];
+  }
 
   try {
+    console.log("[Fantasy] Fetching teams for leagueId:", leagueId);
     const resp = await fetch(`https://sports.bzzoiro.com/api/v2/teams/?league_id=${leagueId}`, {
       headers: {"Authorization": `Token ${getToken()}`}
     });
+    console.log("[Fantasy] Response status:", resp.status);
     if (!resp.ok) throw new Error(resp.status);
     const data = await resp.json();
     FANTASY_TEAMS_CACHE[leagueId] = data.results || [];
+    console.log("[Fantasy] Cached", FANTASY_TEAMS_CACHE[leagueId]?.length, "teams for leagueId:", leagueId);
     return FANTASY_TEAMS_CACHE[leagueId];
   } catch (e) {
-    console.warn(`Erro a carregar equipas da liga ${leagueId}:`, e);
+    console.warn(`[Fantasy] Erro a carregar equipas da liga ${leagueId}:`, e);
     return [];
   }
 }
 
 // Load all teams for all fantasy leagues
 async function loadAllLeagueTeams() {
+  console.log("[Fantasy] loadAllLeagueTeams called");
   const allTeams = [];
   for (const league of FANTASY_LEAGUES) {
+    console.log("[Fantasy] Loading teams for", league.name, "(ID:", league.id, ")");
     const teams = await loadLeagueTeams(league.id);
+    console.log("[Fantasy] loadLeagueTeams returned", teams?.length, "teams for", league.name);
     allTeams.push(...teams.map(t => ({...t, leagueId: league.id, leagueName: league.name, leagueShort: league.short})));
   }
+  console.log("[Fantasy] loadAllLeagueTeams returning", allTeams.length, "teams");
   return allTeams;
 }
 
@@ -2411,18 +2425,25 @@ function getToken() {
 
 // Load all players from a team
 async function loadTeamSquad(teamId) {
+  console.log("[Fantasy] loadTeamSquad called for teamId:", teamId);
   const token = getToken();
-  if (!token) return [];
+  if (!token) {
+    console.warn("[Fantasy] No token for loadTeamSquad");
+    return [];
+  }
 
   try {
+    console.log("[Fantasy] Fetching squad for teamId:", teamId);
     const resp = await fetch(`https://sports.bzzoiro.com/api/v2/teams/${teamId}/squad`, {
       headers: {"Authorization": `Token ${getToken()}`}
     });
+    console.log("[Fantasy] Response status:", resp.status);
     if (!resp.ok) throw new Error(resp.status);
     const data = await resp.json();
+    console.log("[Fantasy] Squad data received, players:", data.players?.length);
     return data.players || [];
   } catch (e) {
-    console.warn(`Erro a carregar plantel ${teamId}:`, e);
+    console.warn(`[Fantasy] Erro a carregar plantel ${teamId}:`, e);
     return [];
   }
 }
@@ -2499,11 +2520,15 @@ function calculateFantasyPoints(stat, playerPosition) {
 
 // Load all players from all fantasy leagues
 async function loadAllLeaguePlayers() {
+  console.log("[Fantasy] loadAllLeaguePlayers called");
   const teams = await loadAllLeagueTeams();
+  console.log("[Fantasy] loadAllLeagueTeams returned", teams?.length, "teams");
   const allPlayers = [];
 
   for (const team of teams) {
+    console.log("[Fantasy] Loading squad for", team.name, "(ID:", team.id, ")");
     const players = await loadTeamSquad(team.id);
+    console.log("[Fantasy] loadTeamSquad returned", players?.length, "players for", team.name);
     for (const p of players) {
       const pos = POS_MAP[p.position] || "MED";
       const price = calculatePlayerPrice(p);
@@ -2529,17 +2554,20 @@ async function loadAllLeaguePlayers() {
       });
     }
   }
+  console.log("[Fantasy] loadAllLeaguePlayers returning", allPlayers.length, "players");
   return allPlayers;
 }
 
 // Render Fantasy tab
 async function renderFantasy() {
+  console.log("[Fantasy] renderFantasy called");
   const team = loadFantasyTeam();
   const totalSpent = team.players.reduce((sum, p) => sum + p.price, 0);
   const remaining = BUDGET - totalSpent;
 
   // Load players if not cached
   if (!window.FANTASY_ALL_PLAYERS) {
+    console.log("[Fantasy] Loading all league players...");
     document.getElementById("fantasy").innerHTML = `
       <div class="lead" style="text-align:center;padding:40px">
         <div style="font-size:32px">⚽</div>
@@ -2548,7 +2576,9 @@ async function renderFantasy() {
       </div>
     `;
     try {
+      console.log("[Fantasy] Calling loadAllLeaguePlayers...");
       window.FANTASY_ALL_PLAYERS = await loadAllLeaguePlayers();
+      console.log("[Fantasy] loadAllLeaguePlayers returned", window.FANTASY_ALL_PLAYERS?.length, "players");
     } catch (e) {
       console.error("Erro ao carregar jogadores:", e);
       document.getElementById("fantasy").innerHTML = `
@@ -3007,6 +3037,7 @@ function fantasySetCaptain(playerId) {
 
 async function renderFantasyTab() {
   const el = document.getElementById("fantasy");
+  console.log("[Fantasy] renderFantasyTab called");
   // Show loading state immediately
   el.innerHTML = `
     <div class="lead" style="text-align:center;padding:40px">
@@ -3017,6 +3048,23 @@ async function renderFantasyTab() {
   `;
 
   try {
+    console.log("[Fantasy] Checking token...");
+    const token = getToken();
+    console.log("[Fantasy] Token:", token ? "present" : "MISSING!");
+    if (!token) {
+      el.innerHTML = `
+        <div class="lead" style="text-align:center;padding:40px">
+          <div style="font-size:32px">🔑</div>
+          <div class="muted" style="margin-top:8px">Token BZZOIRO_TOKEN não encontrado</div>
+          <div class="muted" style="margin-top:4px;font-size:12px">Adiciona o token no localStorage: localStorage.setItem('BZZOIRO_TOKEN', 'o_teu_token')</div>
+          <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
+        </div>
+      `;
+      return;
+    }
+    console.log("[Fantasy] Calling renderFantasy...");
+    const html = await renderFantasy();
+    console.log("[Fantasy] renderFantasy returned");
     el.innerHTML = await renderFantasy();
   } catch (e) {
     console.error("Erro no Fantasy:", e);
