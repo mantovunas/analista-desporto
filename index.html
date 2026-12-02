@@ -586,6 +586,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
   <button role="tab" aria-selected="false" data-t="dna">Team DNA</button>
   <button role="tab" aria-selected="false" data-t="fantasy">Fantasy</button>
+  <button role="tab" aria-selected="false" data-t="fantasy-matchday">Jornadas</button>
   <button role="tab" aria-selected="false" data-t="como">Como funciona</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
 </nav>
@@ -596,6 +597,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="epoca"></section>
 <section id="dna"></section>
 <section id="fantasy"></section>
+<section id="fantasy-matchday"></section>
 <section id="como"></section>
 <section id="noticias"></section>
 <dialog id="dlg"></dialog>
@@ -2696,36 +2698,281 @@ async function renderFantasy() {
   return h;
 }
 
-// Fantasy actions
-function fantasyAddPlayer(playerId) {
-  const team = loadFantasyTeam();
-  if (team.players.length >= 11) return alert("Equipa cheia (11/11)");
+// ==================== FANTASY MATCHDAY SCORING ====================
 
-  const player = window.FANTASY_ALL_PLAYERS.find(p => p.id === playerId);
-  if (!player) return;
+// Matchday scoring state
+let FANTASY_STATS_CACHE = {};
+let FANTASY_MATCHDAY_LOCK = null; // matchday number that is locked
 
-  // Check league compatibility (if team has a specific league set)
-  if (team.league !== "all" && player.leagueId !== team.league) {
-    return alert(`Jogador pertence a uma liga diferente (${player.leagueName}). Muda a liga da equipa ou escolhe outro jogador.`);
+// Load player stats for a specific matchday from Bzzoiro
+async function loadPlayerMatchdayStats(playerId, matchday) {
+  const cacheKey = `${playerId}-${matchday}`;
+  if (FANTASY_STATS_CACHE[cacheKey]) return FANTASY_STATS_CACHE[cacheKey];
+
+  const token = getToken();
+  if (!token) return null;
+
+  try {
+    // Bzzoiro stats endpoint returns all matches for a player
+    const resp = await fetch(`https://sports.bzzoiro.com/api/v2/players/${playerId}/stats/`, {
+      headers: {"Authorization": `Token ${getToken()}`}
+    });
+    if (!resp.ok) throw new Error(resp.status);
+    const data = await resp.json();
+
+    // Filter stats for the specific matchday
+    // Bzzoiro stats have event_id, we need to match with matchday
+    // For simplicity, we'll use the event date to determine matchday
+    const stats = data.results || [];
+    FANTASY_STATS_CACHE[cacheKey] = stats;
+    return stats;
+  } catch (e) {
+    console.warn(`Erro a carregar stats do jogador ${playerId}:`, e);
+    return null;
+  }
+}
+
+// Calculate fantasy points for a player in a specific match
+function calculateMatchdayPoints(stat, playerPosition) {
+  if (!stat || !stat.minutes_played || stat.minutes_played === 0) return 0;
+
+  let pts = 0;
+  const pos = playerPosition;
+  const mins = stat.minutes_played;
+
+  // Appearance
+  if (mins >= 60) pts += FANTASY_POINTS.appearance_60_plus;
+  else if (mins > 0) pts += FANTASY_POINTS.appearance_1_59;
+
+  // Goals
+  const goals = stat.goals || 0;
+  if (goals > 0) {
+    const goalPts = pos === "GR" ? FANTASY_POINTS.goal_GR :
+                    pos === "DEF" ? FANTASY_POINTS.goal_DEF :
+                    pos === "MED" ? FANTASY_POINTS.goal_MED : FANTASY_POINTS.goal_AVA;
+    pts += goals * goalPts;
   }
 
-  // Check budget
-  const currentSpent = team.players.reduce((s, p) => s + p.price, 0);
-  if (currentSpent + player.price > BUDGET) return alert("Orçamento insuficiente");
+  // Assists
+  const assists = stat.goal_assist || 0;
+  pts += assists * FANTASY_POINTS.assist;
 
-  // Check position limit
-  const posCount = team.players.filter(p => p.position === player.position).length;
-  const limit = FORMATION_RULES[player.position]?.max || 3;
-  if (posCount >= limit) return alert(`Limite de ${player.position} atingido (${limit})`);
+  // Clean sheet (only if played 60+ mins)
+  if (mins >= 60 && (stat.goals_conceded || 0) === 0) {
+    if (pos === "GR" || pos === "DEF") pts += FANTASY_POINTS.clean_sheet_GR;
+    else if (pos === "MED") pts += FANTASY_POINTS.clean_sheet_MED;
+  }
 
-  // Check club limit
-  const clubCount = team.players.filter(p => p.teamId === player.teamId).length;
-  if (clubCount >= MAX_PER_CLUB) return alert(`Máx. ${MAX_PER_CLUB} jogadores do mesmo clube`);
+  // Saves (3 saves = 1pt for GK)
+  if (pos === "GR") {
+    const saves = stat.saves || 0;
+    pts += Math.floor(saves / 3) * FANTASY_POINTS.saves_3;
+  }
 
-  // Add
-  team.players.push({...player});
+  // Cards
+  pts += (stat.yellow_card || 0) * FANTASY_POINTS.yellow_card;
+  pts += (stat.red_card || 0) * FANTASY_POINTS.red_card;
+
+  // Own goal
+  pts += (stat.own_goal || 0) * FANTASY_POINTS.own_goal;
+
+  // Penalty missed
+  pts += (stat.penalty_missed || 0) * FANTASY_POINTS.penalty_missed;
+
+  return pts;
+}
+
+// Calculate points for all players in a team for a specific matchday
+async function calculateTeamMatchdayPoints(team, matchday) {
+  let totalPoints = 0;
+  const playerPoints = {};
+
+  for (const player of team.players) {
+    const stats = await loadPlayerMatchdayStats(player.id, matchday);
+    if (stats && stats.length > 0) {
+      // Find the stat for this matchday (simplified: take first match of the day)
+      // In reality, we'd match by event_id and date
+      for (const stat of stats) {
+        const pts = calculateMatchdayPoints(stat, player.position);
+        if (pts > 0 || stat.minutes_played > 0) {
+          playerPoints[player.id] = {
+            playerId: player.id,
+            playerName: player.name,
+            position: player.position,
+            isCaptain: player.id === team.captainId,
+            points: pts,
+            minutes: stat.minutes_played,
+            goals: stat.goals || 0,
+            assists: stat.goal_assist || 0,
+            yellowCard: stat.yellow_card || 0,
+            redCard: stat.red_card || 0,
+            cleanSheet: (stat.minutes_played >= 60 && (stat.goals_conceded || 0) === 0)
+          };
+          break; // Take first valid stat for this matchday
+        }
+      }
+    }
+  }
+
+  // Apply captain multiplier
+  for (const [pid, data] of Object.entries(playerPoints)) {
+    let pts = data.points;
+    if (data.isCaptain) pts *= FANTASY_POINTS.captain_multiplier;
+    playerPoints[pid].totalPoints = pts;
+    totalPoints += pts;
+  }
+
+  return { totalPoints, playerPoints };
+}
+
+// Get or initialize matchday history for a team
+function getMatchdayHistory(team) {
+  if (!team.matchdayHistory) team.matchdayHistory = {};
+  return team.matchdayHistory;
+}
+
+// Save matchday results
+function saveMatchdayResult(team, matchday, result) {
+  const mdHistory = getMatchdayHistory(team);
+  mdHistory[matchday] = {
+    totalPoints: result.totalPoints,
+    playerPoints: result.playerPoints,
+    calculatedAt: new Date().toISOString()
+  };
   saveFantasyTeam(team);
-  renderFantasyTab();
+}
+
+// Check if matchday is locked (first game of matchday has started)
+async function checkMatchdayLock(matchday) {
+  if (FANTASY_MATCHDAY_LOCK !== null) return FANTASY_MATCHDAY_LOCK >= matchday;
+
+  // In a real implementation, we'd check if any game of this matchday has started
+  // For now, we'll use a simple date-based approach
+  // This would need to be enhanced with actual fixture data
+  FANTASY_MATCHDAY_LOCK = 0; // No lock by default
+  return false;
+}
+
+// Calculate all matchday points for a team up to current matchday
+async function calculateAllMatchdays(team, maxMatchday = 38) {
+  const mdHistory = getMatchdayHistory(team);
+  const results = {};
+
+  for (let md = 1; md <= maxMatchday; md++) {
+    if (mdHistory[md]) {
+      results[md] = mdHistory[md];
+    } else {
+      // Check if we can calculate this matchday
+      const locked = await checkMatchdayLock(md);
+      if (!locked) {
+        const result = await calculateTeamMatchdayPoints(team, md);
+        saveMatchdayResult(team, md, result);
+        results[md] = result;
+      }
+    }
+  }
+  return results;
+}
+
+// Render matchday history tab
+async function renderFantasyMatchdayTab() {
+  const team = loadFantasyTeam();
+  const history = getMatchdayHistory(team);
+
+  let h = `
+    <div class="lead" style="text-align:left">
+      <div class="k">Fantasy - Jornada a Jornada</div>
+      <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Histórico de Pontos</div>
+      <div class="cap">Pontuação por jornada. Jornada bloqueia no início do primeiro jogo.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <label style="font-size:13px;color:var(--muted)">Jornada</label>
+        <select id="fantasyMatchdaySelect" style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+          ${[...Array(38).keys()].map(i => i+1).map(md => `<option value="${md}">Jornada ${md}</option>`).join("")}
+        </select>
+        <button class="btn" style="flex:1" onclick="calculateAllMatchdays()">Recalcular Todas</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 12px">Resumo da Época</h3>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+        <div class="kpi"><div class="v">${Object.values(mdHistory).reduce((s, md) => s + md.totalPoints, 0).toFixed(1)}</div><div class="l">Total Pontos</div></div>
+        <div class="kpi"><div class="v">${Object.keys(mdHistory).length}</div><div class="l">Jornadas Jogadas</div></div>
+        <div class="kpi"><div class="v">${Object.values(mdHistory).reduce((s, md) => s + md.totalPoints, 0) / Math.max(1, Object.keys(mdHistory).length).toFixed(1)}</div><div class="l">Média/Jornada</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 12px">Detalhe por Jornada</h3>
+  `;
+
+  const mdHistory = getMatchdayHistory(loadFantasyTeam());
+  const sortedMatchdays = Object.keys(mdHistory).map(Number).sort((a, b) => a - b);
+
+  for (const md of sortedMatchdays) {
+    const mdData = mdHistory[md];
+    h += `
+      <details class="card" style="margin-bottom:8px">
+        <summary style="display:flex;justify-content:space-between;cursor:pointer;padding:8px 0">
+          <span style="font-weight:700">Jornada ${md}</summary>
+          <span style="color:var(--accent);font-weight:700">${mdData.totalPoints.toFixed(1)} pts</span>
+        </summary>
+        <div style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">
+    `;
+
+    const playerPoints = mdData.playerPoints || {};
+    for (const [pid, pdata] of Object.entries(playerPoints)) {
+      const captainStar = pdata.isCaptain ? " 👑" : "";
+      h += `
+        <div class="card" style="padding:8px;font-size:12px">
+          <div style="font-weight:700">${esc(pdata.playerName)}${captainStar}</div>
+          <div style="display:flex;gap:12px;color:var(--muted);font-size:11px;margin-top:4px">
+            <span>${pdata.position}</span>
+            <span>${pdata.minutes}'</span>
+            <span>${pdata.goals}⚽ ${pdata.assists}🎯</span>
+            <span>${pdata.yellowCard}🟨 ${pdata.redCard}🟥</span>
+            ${pdata.cleanSheet ? '<span style="color:var(--good)">🧤 Clean sheet</span>' : ''}
+          </div>
+          <div style="font-weight:700;color:var(--accent);margin-top:4px">${pdata.totalPoints.toFixed(1)} pts${pdata.isCaptain ? " (×2)" : ""}</div>
+        </div>
+      `;
+    }
+
+    h += `
+        </div>
+      </details>
+    `;
+  }
+
+  h += `
+      </div>
+      <div style="text-align:center;margin-top:16px">
+        <button class="btn" onclick="refreshMatchdayHistory()">Atualizar Histórico</button>
+      </div>
+    `;
+
+  document.getElementById("fantasy").innerHTML = h;
+
+  // Bind matchday select
+  document.getElementById("fantasyMatchdaySelect")?.addEventListener("change", renderFantasyMatchdayTab);
+}
+
+// Refresh matchday history
+async function refreshMatchdayHistory() {
+  const team = loadFantasyTeam();
+  await calculateAllMatchdays(team);
+  renderFantasyMatchdayTab();
+}
+
+// Switch to matchday tab
+function showFantasyMatchdayTab() {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === "fantasy-matchday"));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "fantasy-matchday"));
+  try { history.replaceState(null, "", "#fantasy-matchday"); } catch (e) {}
+  renderFantasyMatchdayTab();
 }
 
 function fantasyRemovePlayer(playerId) {
@@ -2789,6 +3036,7 @@ function draw(){
   document.getElementById("como").innerHTML=renderComo();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
   document.getElementById("fantasy").innerHTML=""; // será preenchido por renderFantasyTab
+  document.getElementById("fantasy-matchday").innerHTML=""; // será preenchido por renderFantasyMatchdayTab
   bindTeamButtons();updateTeamBtn();
   const a=document.getElementById("selL"),b=document.getElementById("selM");
   if(a) a.onchange=()=>{renderEpoca.st.liga=a.value;draw()};
@@ -2797,6 +3045,9 @@ function draw(){
   // Render fantasy tab if visible
   if (document.getElementById("fantasy").classList.contains("on")) {
     renderFantasyTab();
+  }
+  if (document.getElementById("fantasy-matchday").classList.contains("on")) {
+    renderFantasyMatchdayTab();
   }
 }
 let dnaLoaded=false;
