@@ -625,7 +625,7 @@ def fix_malformed_xml(xml_text: str) -> str:
     if not xml_text:
         return xml_text
 
-    # Remove caracteres de controlo inválidos em XML
+    # Remove caracteres de controlo inválidos em XML (exceto \t, \n, \r)
     xml_text = re.sub(r'[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]', '', xml_text)
 
     # Substitui entities HTML comuns não definidas em XML
@@ -655,9 +655,31 @@ def fix_malformed_xml(xml_text: str) -> str:
     for entity, char in entity_map.items():
         xml_text = xml_text.replace(entity, char)
 
-    # Remove entities numéricas inválidas
-    xml_text = re.sub(r'&#x[0-9a-fA-F]{1,4};', '', xml_text)
-    xml_text = re.sub(r'&#\d{1,5};', '', xml_text)
+    # Converte entities numéricas (decimal e hex) para caracteres Unicode
+    # Em vez de remover, converte para o char correspondente
+    def decode_numeric_entity(match):
+        try:
+            num = int(match.group(1))
+            # Valida range Unicode válido
+            if 0 <= num <= 0x10FFFF and num not in (0xFFFE, 0xFFFF):
+                return chr(num)
+        except (ValueError, OverflowError):
+            pass
+        return ''  # Se inválido, remove
+
+    def decode_hex_entity(match):
+        try:
+            num = int(match.group(1), 16)
+            if 0 <= num <= 0x10FFFF and num not in (0xFFFE, 0xFFFF):
+                return chr(num)
+        except (ValueError, OverflowError):
+            pass
+        return ''
+
+    # &#123; -> decimal
+    xml_text = re.sub(r'&#(\d{1,5});', decode_numeric_entity, xml_text)
+    # &#x1F; -> hex
+    xml_text = re.sub(r'&#x([0-9a-fA-F]{1,4});', decode_hex_entity, xml_text)
 
     return xml_text
 
@@ -673,6 +695,15 @@ def fetch_rss_feed(source_config, max_items=15):
                 headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
                 raw_response = requests.get(source_config["url"], headers=headers, timeout=15)
                 raw_response.raise_for_status()
+
+                # Valida resposta: content-type XML e tamanho mínimo
+                content_type = raw_response.headers.get('Content-Type', '').lower()
+                if 'xml' not in content_type and 'rss' not in content_type and 'atom' not in content_type:
+                    logger.warning(f"⚠️ Content-Type inesperado para {source_config['name']}: {content_type}")
+                if len(raw_response.content) < 500:
+                    logger.warning(f"⚠️ Resposta muito pequena ({len(raw_response.content)} bytes) para {source_config['name']}")
+                    return []
+
                 raw_xml = fix_malformed_xml(raw_response.text)
                 feed = feedparser.parse(raw_xml)
             except Exception as e:
@@ -680,6 +711,11 @@ def fetch_rss_feed(source_config, max_items=15):
                 feed = feedparser.parse(source_config["url"])
         else:
             feed = feedparser.parse(source_config["url"])
+
+        # Valida se o feedparser conseguiu extrair entries
+        if not hasattr(feed, 'entries') or not feed.entries:
+            logger.warning(f"⚠️ Feed sem entries válidos: {source_config['name']}")
+            return []
 
         if feed.bozo:
             logger.warning(f"⚠️ Feed com problemas: {source_config['name']} - {feed.bozo_exception}")
@@ -788,22 +824,89 @@ def save_news(news_list, output_path="site/data/news.json"):
     logger.info(f"💾 Notícias guardadas em: {output_path}")
 
 
+def normalize_title_for_dedup(title: str) -> str:
+    """Normaliza título para deduplicação cross-source"""
+    import unicodedata
+    if not title:
+        return ""
+    # NFD para separar acentos, remove diacríticos, lowercase
+    title = unicodedata.normalize('NFD', title)
+    title = ''.join(c for c in title if unicodedata.category(c) != 'Mn')
+    title = title.lower()
+    # Remove pontuação, números, palavras vazias
+    title = re.sub(r'[^\w\s]', ' ', title)
+    title = re.sub(r'\d+', '', title)
+    stopwords = {'a','o','as','os','um','uma','uns','umas','de','da','do','das','dos','e','em','no','na','nos','nas',
+                 'para','por','com','sem','sob','sobre','entre','após','antes','depois','durante','contra','desde','até',
+                 'perto','longe','aqui','ali','lá','que','qual','quais','se','como','onde','quando','porque','pois',
+                 'mais','menos','muito','pouco','bastante','demais','ainda','já','nunca','sempre','às','vezes','frequentemente',
+                 'raramente','hoje','amanhã','ontem','agora','depois','antes','durante','enquanto','desde','até'}
+    words = [w for w in title.split() if w not in stopwords and len(w) > 2]
+    return ' '.join(words)
+
+
+def deduplicate_cross_source(news_list: list, title_threshold: float = 0.85) -> list:
+    """Remove duplicados cross-source baseando-se em similaridade de título"""
+    from difflib import SequenceMatcher
+
+    if not news_list:
+        return []
+
+    # Ordena por data (mais recente primeiro) para priorizar fontes mais recentes
+    news_sorted = sorted(news_list, key=lambda x: x.get("published_at", ""), reverse=True)
+
+    unique = []
+    for item in news_sorted:
+        norm_title = normalize_title_for_dedup(item.get("title", ""))
+        is_dup = False
+
+        for existing in unique:
+            existing_norm = normalize_title_for_dedup(existing.get("title", ""))
+            if not norm_title or not existing_norm:
+                continue
+            similarity = SequenceMatcher(None, norm_title, existing_norm).ratio()
+            if similarity >= title_threshold:
+                # Mesmo assunto - funde fontes
+                existing_sources = set(existing.get("sources", [existing.get("source", "")]))
+                existing_sources.add(item.get("source", ""))
+                existing["sources"] = list(existing_sources)
+                existing["source"] = ", ".join(existing["sources"])
+                # Mantém o URL mais completo
+                if len(item.get("url", "")) > len(existing.get("url", "")):
+                    existing["url"] = item["url"]
+                    existing["canonical_url"] = item["canonical_url"]
+                is_dup = True
+                logger.info(f"🔄 Deduplicado cross-source (sim={similarity:.2f}): {item.get('title', '')[:60]}")
+                break
+
+        if not is_dup:
+            # Adiciona campo sources para tracking
+            item["sources"] = [item.get("source", "")]
+            unique.append(item)
+
+    logger.info(f"🔄 Deduplicação cross-source: {len(news_list)} -> {len(unique)}")
+    return unique
+
+
 def main():
     logger.info("🚀 A iniciar recolha de notícias...")
 
     # Busca todas as fontes
     news = fetch_all_sources()
 
-    # Remove duplicados (mesmo URL canónico)
+    # 1. Deduplicação por URL canónico (mesmo artigo, mesmo site)
     seen = set()
-    unique_news = []
+    unique_by_url = []
     for item in news:
         key = item.get("canonical_url") or f"{item['title']}{item['url']}"
         if key not in seen:
             seen.add(key)
-            unique_news.append(item)
+            unique_by_url.append(item)
 
-    logger.info(f"📰 Notícias únicas: {len(unique_news)}")
+    # 2. Deduplicação cross-source (mesmo assunto, fontes diferentes)
+    unique_news = deduplicate_cross_source(unique_by_url)
+
+    logger.info(f"📰 Notícias únicas (após dedup): {len(unique_news)}")
 
     # Guarda
     save_news(unique_news)

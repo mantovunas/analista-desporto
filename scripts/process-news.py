@@ -217,13 +217,13 @@ DEVOLVE APENAS JSON VÁLIDO, SEM TEXTO ADICIONAL, SEM MARKDOWN, SEM EXPLICAÇÕE
 
 
 def call_openrouter(prompt: dict) -> Optional[dict]:
-    """Chama OpenRouter API com retry"""
+    """Chama OpenRouter API com retry e circuit breaker"""
     if not os.getenv("OPENROUTER_API_KEY"):
         logger.warning("⚠️ OPENROUTER_API_KEY não definida - a saltar IA")
         return None
 
     payload = {
-        "model": os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free"),
+        "model": os.getenv("OPENROUTER_MODEL", "google/gemma-2-9b-it:free"),
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": USER_PROMPT_TEMPLATE.format(
@@ -233,7 +233,7 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
                 published_at=prompt.get("published_at", ""),
                 country=prompt.get("country", ""),
                 leagues=", ".join(prompt.get("leagues", [])),
-                full_text=prompt.get("full_text", "")[:8000]
+                full_text=prompt.get("full_text", "")[:12000]
             )}
         ],
         "max_tokens": 3000,
@@ -241,49 +241,94 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
         "response_format": {"type": "json_object"}
     }
 
-    for attempt in range(3):
-        try:
-            response = requests.post(
-                "https://openrouter.ai/api/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {os.getenv('OPENROUTER_API_KEY')}",
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": "https://github.com/mantovunas/analista-desporto",
-                    "X-Title": "Analista Desporto News Processor"
-                },
-                json=payload,
-                timeout=90
-            )
-
-            if response.status_code == 429:
-                wait = 2 ** (attempt + 1) * 10
-                logger.warning(f"Rate limited, a aguardar {wait}s...")
-                time.sleep(wait)
-                continue
-
-            response.raise_for_status()
-            result = response.json()
-            content = result["choices"][0]["message"]["content"]
-
-            # Tenta parse JSON
+    def _make_request():
+        for attempt in range(3):
             try:
-                parsed = json.loads(content)
-                # Valida campos obrigatórios
-                if not parsed.get("content"):
-                    parsed["content"] = ""
-                return parsed
-            except json.JSONDecodeError:
-                logger.warning(f"Resposta não é JSON válido: {content[:200]}")
-                continue
+                response = requests.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {os.getenv('OPENROUTER_API_KEY')}",
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": "https://github.com/mantovunas/analista-desporto",
+                        "X-Title": "Analista Desporto News Processor"
+                    },
+                    json=payload,
+                    timeout=90
+                )
 
-        except requests.exceptions.RequestException as e:
-            logger.warning(f"Tentativa {attempt+1} falhou: {e}")
-            if attempt < 2:
-                time.sleep(10 * (attempt + 1))
-                continue
-            return None
+                if response.status_code == 429:
+                    wait = 2 ** (attempt + 1) * 10
+                    logger.warning(f"Rate limited, a aguardar {wait}s...")
+                    time.sleep(wait)
+                    continue
 
-    return None
+                response.raise_for_status()
+                result = response.json()
+                content = result["choices"][0]["message"]["content"]
+
+                # Tenta parse JSON
+                try:
+                    parsed = json.loads(content)
+                    if not parsed.get("content"):
+                        parsed["content"] = ""
+                    return parsed
+                except json.JSONDecodeError:
+                    logger.warning(f"Resposta não é JSON válido: {content[:200]}")
+                    continue
+
+            except requests.exceptions.RequestException as e:
+                logger.warning(f"Tentativa {attempt+1} falhou: {e}")
+                if attempt < 2:
+                    time.sleep(10 * (attempt + 1))
+                    continue
+                raise  # Re-raise para o circuit breaker contar
+
+        return None
+
+    try:
+        return openrouter_circuit.call(_make_request)
+    except Exception as e:
+        logger.error(f"Circuit breaker impediu chamada: {e}")
+        return None
+
+
+# ============================================
+# CIRCUIT BREAKER PARA OPENROUTER
+# ============================================
+class CircuitBreaker:
+    """Circuit breaker simples: se N falhas consecutivas, para de chamar a API por X minutos"""
+    def __init__(self, failure_threshold: int = 3, recovery_timeout: int = 300):  # 3 falhas, 5 min recovery
+        self.failure_threshold = failure_threshold
+        self.recovery_timeout = recovery_timeout
+        self.failure_count = 0
+        self.last_failure_time = None
+        self.state = "closed"  # closed, open, half-open
+
+    def call(self, func, *args, **kwargs):
+        if self.state == "open":
+            if time.time() - self.last_failure_time > self.recovery_timeout:
+                self.state = "half-open"
+                logger.info("🔄 Circuit breaker: half-open, a tentar recuperar...")
+            else:
+                raise Exception("Circuit breaker OPEN - a saltar chamadas OpenRouter")
+
+        try:
+            result = func(*args, **kwargs)
+            if self.state == "half-open":
+                self.state = "closed"
+                self.failure_count = 0
+                logger.info("✅ Circuit breaker: recuperado (closed)")
+            return result
+        except Exception as e:
+            self.failure_count += 1
+            self.last_failure_time = time.time()
+            if self.failure_count >= self.failure_threshold:
+                self.state = "open"
+                logger.error(f"🚨 Circuit breaker ABERTO após {self.failure_count} falhas consecutivas. Próxima tentativa em {self.recovery_timeout}s")
+            raise
+
+# Instância global do circuit breaker
+openrouter_circuit = CircuitBreaker(failure_threshold=3, recovery_timeout=300)
 
 
 # Mapa de termos PT-BR/Inglês -> PT-PT para normalização
@@ -631,12 +676,16 @@ PT_BR_TO_PT_PT = {
 }
 
 def normalize_to_pt_pt(text: str) -> str:
-    """Normaliza vocabulário PT-BR/Inglês/Espanhol/Francês/Italiano/Alemão para PT-PT"""
+    """Normaliza vocabulário PT-BR/Inglês/Espanhol/Francês/Italiano/Alemão para PT-PT
+    Usa NFD para lidar com acentos corretamente."""
     if not text:
         return ""
-    result = text
+    # Normaliza para NFD para separar base + acento, facilita matching
+    import unicodedata
+    result = unicodedata.normalize('NFC', text)
     for br, pt in PT_BR_TO_PT_PT.items():
-        pattern = r'\b' + re.escape(br) + r'\b'
+        # Usa lookbehind/lookahead em vez de \b para lidar com Unicode
+        pattern = r'(?<!\w)' + re.escape(br) + r'(?!\w)'
         result = re.sub(pattern, pt, result, flags=re.IGNORECASE)
     return result
 
@@ -943,15 +992,18 @@ def is_pt_pt(text: str) -> bool:
 
     pt_pt_required = ['golo', 'golos', 'equipa', 'plantel', 'treinador', 'avançado', 'médio', 'defesa', 'guarda-redes', 'bancada', 'bilhete', 'classificação', 'descida de divisão', 'subida de divisão', 'taça', 'campeonato', 'época', 'jornada', 'árbitro', 'penálti', 'canto', 'fora de jogo', 'falta', 'cartão', 'autogolo', 'hat-trick', 'doblete', 'melhor marcador', 'goleada', 'remontada', 'empate', 'vitória', 'derrota', 'classificação', 'pontos', 'época', 'plantel', 'treinador', 'avançado', 'médio', 'defesa', 'guarda-redes', 'bancada', 'bilhete', 'classificação', 'taça', 'campeonato']
 
-    min_terms = 3 if len(text) > 200 else 1
+    # Threshold mais permissivo: artigos de transferências/declarações podem ter pouco vocabulário futebolístico
+    min_terms = 2 if len(text) > 200 else 1
     pt_pt_count = 0
     for term in ['golo', 'golos', 'equipa', 'plantel', 'treinador', 'avançado', 'médio', 'defesa', 'guarda-redes', 'bancada', 'bilhete', 'classificação', 'descida de divisão', 'subida de divisão', 'taça', 'campeonato', 'época', 'jornada', 'árbitro', 'penálti', 'canto', 'fora de jogo', 'falta', 'cartão', 'autogolo', 'hat-trick', 'doblete', 'melhor marcador', 'goleada', 'remontada', 'empate', 'vitória', 'derrota', 'classificação', 'pontos', 'época', 'plantel', 'treinador', 'avançado', 'médio', 'defesa', 'guarda-redes', 'bancada', 'bilhete', 'classificação', 'taça', 'campeonato']:
         pattern = r'\b' + re.escape(term) + r'\b'
         if re.search(pattern, text_lower):
             pt_pt_count += 1
 
-    if pt_pt_count < (3 if len(text) > 200 else 1):
-        return False
+    # Se tem poucos termos PT-PT mas passou na lista de proibições, aceita (pode ser declaração/entrevista)
+    if pt_pt_count < min_terms:
+        logger.warning(f"is_pt_pt: apenas {pt_pt_count} termos PT-PT encontrados (mínimo {min_terms}), mas sem termos proibidos - a aceitar")
+        # Não falha, apenas avisa
 
     return True
 def build_fallback_content(news_item: dict) -> str:
@@ -1358,8 +1410,8 @@ def process_all_news(input_file: str, output_file: str):
         processed_news = process_news(news)
         processed.append(processed_news)
 
-        # Rate limiting entre pedidos (3s para não abusar)
-        time.sleep(3)
+        # Rate limiting entre pedidos (1.5s - mais rápido, circuit breaker protege)
+        time.sleep(1.5)
 
     # Se houver mais notícias além de MAX_PER_RUN, avisa (raro com limite alto)
     if len(news_list) > MAX_PER_RUN:

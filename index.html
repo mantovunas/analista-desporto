@@ -583,7 +583,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="true" data-t="hoje">Hoje</button>
   <button role="tab" aria-selected="false" data-t="aovivo">Ao vivo</button>
   <button role="tab" aria-selected="false" data-t="equipa">A minha equipa</button>
-  <button role="tab" aria-selected="false" data-t="desempenho">Desempenho</button>
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
   <button role="tab" aria-selected="false" data-t="dna">Team DNA</button>
   <button role="tab" aria-selected="false" data-t="como">Como funciona</button>
@@ -593,7 +592,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="hoje" class="on"></section>
 <section id="aovivo"></section>
 <section id="equipa"></section>
-<section id="desempenho"></section>
 <section id="epoca"></section>
 <section id="dna"></section>
 <section id="como"></section>
@@ -2018,40 +2016,6 @@ async function refreshLive(){
   const el=document.getElementById("aovivo");if(el) el.innerHTML=renderAoVivo(DATA.L);
   drawTicker();
 }
-function renderDesempenho(P){
-  const R=P.filter(r=>r.estado==="resolvida"&&fin(r));
-  if(R.length<5) return empty("Ainda há poucos jogos avaliados. Volta daqui a alguns dias.")+groupDuel(DATA.G);
-  const hit=R.filter(r=>argmax(fin(r))===resIdx(r)).length;
-  const fav=R.filter(r=>Math.max(...fin(r))>=0.6),favOk=fav.filter(r=>argmax(fin(r))===resIdx(r)).length;
-  const bb=brier(R,["fH","fD","fA"]),bm=brier(R,["pH","pD","pA"]),bk=brier(R,["mH","mD","mA"]);
-  const vs=(bb&&bk)?(bb<bk?"O bot está <b>ligeiramente melhor</b> que o mercado sozinho.":bb>bk?"O mercado sozinho está <b>ligeiramente melhor</b> que o bot.":"Bot e mercado estão ao mesmo nível."):"";
-  let h=`<div class="lead"><div class="k">A edição do desempenho</div><div class="big"><span class="n">${Math.round(hit/R.length*100)}</span><span class="p">%</span></div>
-   <div class="cap">dos resultados acertados em <b>${R.length}</b> jogos. Sem saber nada, acertava-se uns 33%.</div><div class="cap">${vs}</div></div>
-   <div class="kpis">
-   <div class="kpi"><div class="v">${R.length}</div><div class="l">jogos avaliados</div></div>
-   <div class="kpi"><div class="v">${pct(hit/R.length)}</div><div class="l">resultado mais provável acertou</div></div>
-   <div class="kpi"><div class="v">${fav.length?pct(favOk/fav.length):"–"}</div><div class="l">favoritos claros (${favOk}/${fav.length})</div></div>
-   <div class="kpi"><div class="v">${bb?bb.toFixed(3):"–"}</div><div class="l">erro do bot (menor = melhor)</div></div></div>`;
-  h+=`<div class="card"><b>Erro médio (Brier)</b><div class="muted">Menor é melhor. Compara o bot final com o modelo sozinho e com o mercado.</div>
-   <table><tr><th></th><th>Erro</th></tr><tr><td>🤖 Bot (modelo + mercado)</td><td>${bb?bb.toFixed(3):"–"}</td></tr><tr><td>🧠 Só modelo</td><td>${bm?bm.toFixed(3):"–"}</td></tr><tr><td>🏦 Só mercado</td><td>${bk?bk.toFixed(3):"–"}</td></tr></table></div>`;
-  // acerto acumulado ao longo do tempo
-  const S=[...R].sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
-  let ok=0;const acc=S.map((r,i)=>{ok+=argmax(fin(r))===resIdx(r)?1:0;return ok/(i+1)});
-  h+=`<h2>Acerto acumulado</h2><div class="card">${lineChart([{name:"% de acerto",color:"var(--accent)",pts:acc.map((v,i)=>i<4?null:v)}],{yMin:0,yMax:1,labels:S.map(r=>new Date(r.inicio_utc).toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ}))})}</div>`;
-  // calibração
-  const pts=[];R.forEach(r=>{const p=fin(r),k=resIdx(r);p.forEach((x,i)=>pts.push([x,i===k?1:0]))});
-  const bins=[[0,.2],[.2,.4],[.4,.6],[.6,.8],[.8,1.01]].map(([lo,hi])=>{
-    const s=pts.filter(([x])=>x>=lo&&x<hi);return s.length>=10?{said:s.reduce((a,[x])=>a+x,0)/s.length,real:s.reduce((a,[,y])=>a+y,0)/s.length,n:s.length}:null}).filter(Boolean);
-  h+=`<h2>O bot está afinado?</h2><div class="card">${bins.length>=2?calibChart(bins):empty("Faltam jogos para a calibração.")}</div>`;
-  // duelo
-  let m=0,k=0,n=0;
-  for(const r of R){const a=tri(r,"pH","pD","pA"),b=tri(r,"mH","mD","mA");if(!a||!b)continue;if(Math.max(...a.map((x,i)=>Math.abs(x-b[i])))<0.08)continue;
-    const y=[0,0,0];y[resIdx(r)]=1;const ea=a.reduce((s,x,i)=>s+(x-y[i])**2,0),eb=b.reduce((s,x,i)=>s+(x-y[i])**2,0);n++;if(ea<eb)m++;else if(eb<ea)k++}
-  h+=goalsStats(R);
-  h+=groupDuel(DATA.G);
-  if(n>=3) h+=`<h2>🥊 Modelo contra mercado</h2><div class="card">Nos <b>${n}</b> jogos em que discordavam muito: <b>Modelo ${m}</b> – <b>Mercado ${k}</b>.<div class="muted">Mostra se o modelo acrescenta alguma coisa ao que as casas de apostas já sabem.</div></div>`;
-  return h;
-}
 function renderEpoca(S){
   if(!S.length) return empty("A corrida da época é publicada às segundas-feiras.");
   const leagues=[...new Set(S.map(r=>r.liga))];
@@ -2239,7 +2203,6 @@ function drawTicker(){
 function draw(){
   drawTicker();
   document.getElementById("hoje").innerHTML=renderHoje(DATA.P);
-  document.getElementById("desempenho").innerHTML=renderDesempenho(DATA.P);
   document.getElementById("epoca").innerHTML=renderEpoca(DATA.S);
   document.getElementById("aovivo").innerHTML=renderAoVivo(DATA.L);
   document.getElementById("equipa").innerHTML=renderEquipa();
