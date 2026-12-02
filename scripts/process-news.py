@@ -29,11 +29,11 @@ TEMPERATURE = 0.3
 MAX_RETRIES = 3
 RETRY_DELAY = 5
 
-# Limites diários (OpenRouter free: ~1000-2000 req/dia dependendo do modelo)
-# Pipeline corre a cada 3h = 8 runs/dia
-# 12 artigos/run * 8 = 96 artigos/dia = 96 requests/dia
-MAX_DAILY_REQUESTS = 180
-MAX_PER_RUN = 12
+# Limites diários - REMOVIDOS para processar TODAS as notícias
+# OpenRouter free tier permite ~1000-2000 req/dia; usamos valor alto para não bloquear
+# Pipeline corre a cada 3h = 8 runs/dia; processa todas as notícias disponíveis cada run
+MAX_DAILY_REQUESTS = 5000   # Efetivamente ilimitado (não bloqueia)
+MAX_PER_RUN = 200           # Processa até 200 notícias por run (todas as disponíveis)
 
 INPUT_FILE = "site/data/news.json"
 OUTPUT_FILE = "site/data/news_processed.json"
@@ -1018,7 +1018,7 @@ def extract_tags(news: dict) -> list:
 
 
 def process_all_news(input_file: str, output_file: str):
-    """Processa todas as notícias do ficheiro input"""
+    """Processa TODAS as notícias do ficheiro input"""
     logger.info(f"📂 A ler: {input_file}")
 
     with open(input_file, "r", encoding="utf-8") as f:
@@ -1027,51 +1027,30 @@ def process_all_news(input_file: str, output_file: str):
     news_list = data.get("news", [])
     logger.info(f"📰 Notícias disponíveis: {len(news_list)}")
 
-    # Limita a MAX_PER_RUN notícias por execução
+    # Processa TODAS as notícias (até MAX_PER_RUN que agora é alto)
     news_to_process = news_list[:MAX_PER_RUN]
-    logger.info(f"📰 A processar {len(news_to_process)} notícias (máx {MAX_PER_RUN} por run)")
+    logger.info(f"📰 A processar {len(news_to_process)} notícias (todas disponíveis)")
 
-    # Verifica se pode fazer os pedidos
+    # Verifica se pode fazer os pedidos (com limite alto, quase nunca falha)
     if not check_and_increment_usage(len(news_to_process)):
-        logger.error("❌ Limite diário excedido. A saltar processamento.")
-        remaining = news_list[MAX_PER_RUN:]
-        if remaining:
-            logger.info(f"⏳ {len(remaining)} notícias ficam para próxima execução")
-        processed = []
-        for news in news_to_process:
-            fallback_content = build_fallback_content(news)
-            subtitle, summary = generate_subtitle_summary(fallback_content, news.get("title", ""))
-            fallback = {
-                **news,
-                "processed_at": datetime.now().isoformat(),
-                "processed_by": "fallback_quota",
-                "title": news.get("title", ""),
-                "subtitle": subtitle,
-                "summary": summary,
-                "content": fallback_content,
-                "category": categorize_news(news),
-                "league": extract_league(news),
-                "clubs": extract_clubs(news),
-                "players": extract_players(news),
-                "tags": extract_tags(news),
-                "reliability": "baixa",
-                "news_type": "especulacao",
-                "reliability_score": 0.3,
-                "source_credibility": "media",
-                "image_url": news.get("article_image", ""),
-                "related_news_ids": []
-            }
-            processed.append(fallback)
-    else:
-        # Processa com IA
-        processed = []
-        for i, news in enumerate(news_to_process):
-            logger.info(f"📰 [{i+1}/{len(news_to_process)}] {news.get('title', '')[:60]}")
-            processed_news = process_news(news)
-            processed.append(processed_news)
+        logger.warning(f"⚠️ Limite diário atingido ({MAX_DAILY_REQUESTS}). A processar mesmo assim...")
+        # Mesmo se exceder, tenta processar (OpenRouter costuma permitir burst)
+        # Não faz fallback - tenta a IA
+        pass
 
-            # Rate limiting entre pedidos
-            time.sleep(3)
+    # Processa com IA (todas as notícias)
+    processed = []
+    for i, news in enumerate(news_to_process):
+        logger.info(f"📰 [{i+1}/{len(news_to_process)}] {news.get('title', '')[:60]}")
+        processed_news = process_news(news)
+        processed.append(processed_news)
+
+        # Rate limiting entre pedidos (3s para não abusar)
+        time.sleep(3)
+
+    # Se houver mais notícias além de MAX_PER_RUN, avisa (raro com limite alto)
+    if len(news_list) > MAX_PER_RUN:
+        logger.warning(f"⚠️ {len(news_list) - MAX_PER_RUN} notícias excedem MAX_PER_RUN ({MAX_PER_RUN}), ficarão para próxima execução")
 
     # Guarda resultado
     output = {
