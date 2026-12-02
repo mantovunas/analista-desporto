@@ -2369,26 +2369,35 @@ function saveFantasyTeam(team) {
   }
 }
 
-// Load Premier League teams from Bzzoiro
-async function loadPLTeams() {
-  if (FANTASY_TEAMS_CACHE) return FANTASY_TEAMS_CACHE;
+// Load teams for a specific league from Bzzoiro
+async function loadLeagueTeams(leagueId) {
+  if (FANTASY_TEAMS_CACHE[leagueId]) return FANTASY_TEAMS_CACHE[leagueId];
 
   const token = getToken();
   if (!token) return [];
 
   try {
-    // Premier League league_id = 1 (from earlier check)
-    const resp = await fetch("https://sports.bzzoiro.com/api/v2/teams/?league_id=1", {
+    const resp = await fetch(`https://sports.bzzoiro.com/api/v2/teams/?league_id=${leagueId}`, {
       headers: {"Authorization": `Token ${getToken()}`}
     });
     if (!resp.ok) throw new Error(resp.status);
     const data = await resp.json();
-    FANTASY_TEAMS_CACHE = data.results || [];
-    return FANTASY_TEAMS_CACHE;
+    FANTASY_TEAMS_CACHE[leagueId] = data.results || [];
+    return FANTASY_TEAMS_CACHE[leagueId];
   } catch (e) {
-    console.warn("Erro a carregar equipas PL:", e);
+    console.warn(`Erro a carregar equipas da liga ${leagueId}:`, e);
     return [];
   }
+}
+
+// Load all teams for all fantasy leagues
+async function loadAllLeagueTeams() {
+  const allTeams = [];
+  for (const league of FANTASY_LEAGUES) {
+    const teams = await loadLeagueTeams(league.id);
+    allTeams.push(...teams.map(t => ({...t, leagueId: league.id, leagueName: league.name, leagueShort: league.short})));
+  }
+  return allTeams;
 }
 
 function getToken() {
@@ -2396,8 +2405,8 @@ function getToken() {
   return token;
 }
 
-// Load all players from a PL team
-async function loadPLTeamSquad(teamId) {
+// Load all players from a team
+async function loadTeamSquad(teamId) {
   const token = getToken();
   if (!token) return [];
 
@@ -2484,13 +2493,13 @@ function calculateFantasyPoints(stat, playerPosition) {
   return pts;
 }
 
-// Load all PL players with prices
-async function loadAllPLPlayers() {
-  const teams = await loadPLTeams();
+// Load all players from all fantasy leagues
+async function loadAllLeaguePlayers() {
+  const teams = await loadAllLeagueTeams();
   const allPlayers = [];
 
   for (const team of teams) {
-    const players = await loadPLTeamSquad(team.id);
+    const players = await loadTeamSquad(team.id);
     for (const p of players) {
       const pos = POS_MAP[p.position] || "MED";
       const price = calculatePlayerPrice(p);
@@ -2503,6 +2512,9 @@ async function loadAllPLPlayers() {
         teamId: team.id,
         teamName: team.name,
         teamShort: team.short_name,
+        leagueId: team.leagueId,
+        leagueName: team.leagueName,
+        leagueShort: team.leagueShort,
         jersey: p.jersey_number,
         nationality: p.nationality,
         price: price,
@@ -2526,21 +2538,23 @@ async function renderFantasy() {
   if (!window.FANTASY_ALL_PLAYERS) {
     document.getElementById("fantasy").innerHTML = `
       <div class="lead">
-        <div class="k">Fantasy Premier League</div>
+        <div class="k">Fantasy Multi-Liga</div>
         <div class="big"><span class="n" style="font-size:clamp(60px,18vw,100px)">⚽</span></div>
-        <div class="cap">A carregar jogadores da Premier League…</div>
+        <div class="cap">A carregar jogadores de todas as ligas…</div>
       </div>
     `;
-    window.FANTASY_ALL_PLAYERS = await loadAllPLPlayers();
+    window.FANTASY_ALL_PLAYERS = await loadAllLeaguePlayers();
   }
 
   const players = window.FANTASY_ALL_PLAYERS || [];
   const myPlayerIds = new Set(team.players.map(p => p.id));
   const myCaptainId = team.captainId;
+  const currentLeague = team.league || "all";
 
   // Filters
   const posFilter = document.getElementById("fantasyPosFilter")?.value || "all";
   const teamFilter = document.getElementById("fantasyTeamFilter")?.value || "all";
+  const leagueFilter = document.getElementById("fantasyLeagueFilter")?.value || currentLeague;
   const searchFilter = document.getElementById("fantasySearch")?.value?.toLowerCase() || "";
   const showOnlyAvailable = document.getElementById("fantasyShowMine")?.checked || false;
 
@@ -2548,6 +2562,7 @@ async function renderFantasy() {
   let displayPlayers = players.filter(p => {
     if (posFilter !== "all" && p.position !== posFilter) return false;
     if (teamFilter !== "all" && p.teamName !== teamFilter) return false;
+    if (leagueFilter !== "all" && p.leagueId !== leagueFilter) return false;
     if (searchFilter && !p.name.toLowerCase().includes(searchFilter)) return false;
     if (showOnlyAvailable && myPlayerIds.has(p.id)) return false;
     return true;
@@ -2565,16 +2580,22 @@ async function renderFantasy() {
 
   // Unique teams for filter
   const allTeams = [...new Set(players.map(p => p.teamName))].sort();
+  const allLeagues = [...new Set(players.map(p => p.leagueShort))].sort();
 
   let h = `
     <div class="lead" style="text-align:left">
-      <div class="k">Fantasy Premier League · MVP</div>
+      <div class="k">Fantasy Multi-Liga · MVP</div>
       <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Montar equipa</div>
       <div class="cap">Orçamento: <b>${(BUDGET - team.players.reduce((s,p)=>s+p.price,0)).toFixed(1)}M</b> / ${BUDGET}M · ${team.players.length}/11 jogadores${team.captainId ? ` · Capitão: ${team.players.find(p=>p.id===team.captainId)?.name || "?"}` : ""}</div>
     </div>
 
     <div class="card" style="margin-bottom:16px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <label style="font-size:13px;color:var(--muted)">Liga</label>
+        <select id="fantasyLeagueFilter" style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+          <option value="all">Todas as ligas</option>
+          ${FANTASY_LEAGUES.map(l=>`<option value="${l.id}" ${leagueFilter === l.id ? "selected" : ""}>${l.name} (${l.short})</option>`).join("")}
+        </select>
         <label style="font-size:13px;color:var(--muted)">Posição</label>
         <select id="fantasyPosFilter" style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
           <option value="all">Todas</option>
@@ -2586,7 +2607,7 @@ async function renderFantasy() {
         <label style="font-size:13px;color:var(--muted)">Equipa</label>
         <select id="fantasyTeamFilter" style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;max-width:180px">
           <option value="all">Todas</option>
-          ${[...new Set(window.FANTASY_ALL_PLAYERS.map(p=>p.teamName))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}
+          ${[...new Set(players.map(p=>p.teamName))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}
         </select>
         <input type="search" id="fantasySearch" placeholder="Procurar jogador..." style="flex:1;min-width:140px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer">
@@ -2683,6 +2704,11 @@ function fantasyAddPlayer(playerId) {
   const player = window.FANTASY_ALL_PLAYERS.find(p => p.id === playerId);
   if (!player) return;
 
+  // Check league compatibility (if team has a specific league set)
+  if (team.league !== "all" && player.leagueId !== team.league) {
+    return alert(`Jogador pertence a uma liga diferente (${player.leagueName}). Muda a liga da equipa ou escolhe outro jogador.`);
+  }
+
   // Check budget
   const currentSpent = team.players.reduce((s, p) => s + p.price, 0);
   if (currentSpent + player.price > BUDGET) return alert("Orçamento insuficiente");
@@ -2723,6 +2749,7 @@ async function renderFantasyTab() {
   // Bind filters
   document.getElementById("fantasyPosFilter")?.addEventListener("change", renderFantasyTab);
   document.getElementById("fantasyTeamFilter")?.addEventListener("change", renderFantasyTab);
+  document.getElementById("fantasyLeagueFilter")?.addEventListener("change", renderFantasyTab);
   document.getElementById("fantasySearch")?.addEventListener("input", debounce(renderFantasyTab, 300));
   document.getElementById("fantasyShowMine")?.addEventListener("change", renderFantasyTab);
 }
