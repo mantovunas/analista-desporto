@@ -2389,17 +2389,27 @@ async function loadLeagueTeams(leagueId) {
 
   try {
     console.log("[Fantasy] Fetching teams for leagueId:", leagueId);
-    const resp = await fetch(`https://sports.bzzoiro.com/api/v2/teams/?league_id=${leagueId}`, {
+    const url = `https://sports.bzzoiro.com/api/v2/teams/?league_id=${leagueId}`;
+    console.log("[Fantasy] Request URL:", url);
+    const resp = await fetch(url, {
       headers: {"Authorization": `Token ${getToken()}`}
     });
-    console.log("[Fantasy] Response status:", resp.status);
-    if (!resp.ok) throw new Error(resp.status);
+    console.log("[Fantasy] Response status:", resp.status, resp.statusText);
+    console.log("[Fantasy] Response headers:", [...resp.headers.entries()]);
+    if (!resp.ok) {
+      const errorText = await resp.text();
+      console.error("[Fantasy] Error response:", errorText);
+      throw new Error(`${resp.status} ${resp.statusText}: ${errorText}`);
+    }
     const data = await resp.json();
+    console.log("[Fantasy] Response data keys:", Object.keys(data));
+    console.log("[Fantasy] Results count:", data.results?.length);
     FANTASY_TEAMS_CACHE[leagueId] = data.results || [];
     console.log("[Fantasy] Cached", FANTASY_TEAMS_CACHE[leagueId]?.length, "teams for leagueId:", leagueId);
     return FANTASY_TEAMS_CACHE[leagueId];
   } catch (e) {
-    console.warn(`[Fantasy] Erro a carregar equipas da liga ${leagueId}:`, e);
+    console.warn("[Fantasy] Erro a carregar equipas da liga", leagueId, ":", e);
+    console.error(e);
     return [];
   }
 }
@@ -2412,6 +2422,9 @@ async function loadAllLeagueTeams() {
     console.log("[Fantasy] Loading teams for", league.name, "(ID:", league.id, ")");
     const teams = await loadLeagueTeams(league.id);
     console.log("[Fantasy] loadLeagueTeams returned", teams?.length, "teams for", league.name);
+    if (!teams || teams.length === 0) {
+      console.warn("[Fantasy] No teams returned for", league.name, "(ID:", league.id, ")");
+    }
     allTeams.push(...teams.map(t => ({...t, leagueId: league.id, leagueName: league.name, leagueShort: league.short})));
   }
   console.log("[Fantasy] loadAllLeagueTeams returning", allTeams.length, "teams");
