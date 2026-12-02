@@ -1152,6 +1152,7 @@ function cleanContentForDisplay(text){
   t = t.replace(/!\[([^\]]*)\]\([^)]+\)/g, '');
   t = t.replace(/\*\*([^*]+)\*\*/g, '$1');
   t = t.replace(/\*([^*]+)\*/g, '$1');
+  t = t.replace(/_([^_]+)_/g, '$1');  // markdown com underscore: _texto_
   t = t.replace(/^#{1,6}\s+/gm, '');
   t = t.replace(/^[\s]*[\*\-\+]\s+/gm, '');
 
@@ -1222,6 +1223,21 @@ function cleanContentForDisplay(text){
   t = t.replace(/(ESPN)(durante|ouviu|Brasil|Argentina|México|vai|explicando|entrou|saí)/gi, '$1 $2');
   t = t.replace(/(reportagem)(antecipou|revelou|informou)/gi, '$1 $2');
   t = t.replace(/(plantel|equipa|jogo|treinador|avançado|médio|defesa|guarda[- ]redes|época|jornada|taça|liga|campeonato)(do|da|dos|das)/gi, '$1 $2');
+
+  // Fix para nomes próprios + verbo colado SEM fronteira de palavra (ex: Bapexplicando, Jardimvai)
+  t = t.replace(/(?<=\bBap)(explicando|explicou|disse|falou)/gi, ' $1');
+  t = t.replace(/(?<=\bJardim)(vai|exercer|renovar|deixar|falar)/gi, ' $1');
+  t = t.replace(/(?<=\bBoto)(explicando|vai|disse|falou)/gi, ' $1');
+
+  // Fix genérico: nome próprio (Bap, Jardim, Boto) + minúsculas
+  t = t.replace(/\b(Bap|Jardim|Boto)\b([a-záéíóúàâêôãõç])/gi, '$1 $2');
+
+  // Fix para nomes de clubes/jogadores + minúsculas
+  t = t.replace(/\b(Flamengo|Corinthians|Palmeiras|Santos|São Paulo|Grêmio|Internacional|Atlético|Madrid|Barcelona|Real|United|City|Liverpool|Arsenal|Chelsea|Tottenham|Bayern|Dortmund|PSG|Juventus|Milan|Inter|Napoli|Roma|Lazio|Atalanta|Fiorentina|Bologna|Torino|Monza|Sassuolo|Empoli|Udinese|Verona|Cagliari|Genoa|Salernitana|Benfica|Porto|Sporting|Braga|Guimarães|Boavista|Famalicão|Arouca|Estoril|Farense|Gil Vicente|Casa Pia|Vizela|Chaves|Rio Ave|Portimonense|AVS|Nacional|Santa Clara|Moreirense)\b([a-záéíóúàâêôãõç])/g, '$1 $2');
+
+  // Fix "taça del Rey" -> "Copa del Rey" (termo misto PT-PT/ES)
+  t = t.replace(/\btaça del Rey\b/gi, 'Copa del Rey');
+  t = t.replace(/\btaça del rey\b/gi, 'Copa del Rey');
   // Fix comum missing spaces after punctuation
   t = t.replace(/([.!?])([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])/g, '$1 $2');
   // Fix missing space after .com.br/.com/.pt followed by word

@@ -342,6 +342,7 @@ def clean_jina_artifacts(text: str) -> str:
     t = re.sub(r'!\[([^\]]*)\]\([^)]+\)', '', t)
     t = re.sub(r'\*\*([^*]+)\*\*', r'\1', t)
     t = re.sub(r'\*([^*]+)\*', r'\1', t)
+    t = re.sub(r'_([^_]+)_', r'\1', t)  # markdown com underscore: _texto_
     t = re.sub(r'^#{1,6}\s+', '', t, flags=re.MULTILINE)
     t = re.sub(r'^[\s]*[\*\-\+]\s+', '', t, flags=re.MULTILINE)
 
@@ -414,6 +415,21 @@ def clean_jina_artifacts(text: str) -> str:
     t = re.sub(r'(ESPN)(durante|ouviu|Brasil|Argentina|México|vai|explicando|entrou|saí)', r'\1 \2', t, flags=re.IGNORECASE)
     t = re.sub(r'(reportagem)(antecipou|revelou|informou)', r'\1 \2', t, flags=re.IGNORECASE)
     t = re.sub(r'(plantel|equipa|jogo|treinador|avançado|médio|defesa|guarda[- ]redes|época|jornada|taça|liga|campeonato)(do|da|dos|das)', r'\1 \2', t, flags=re.IGNORECASE)
+
+    # Fix para nomes próprios + verbo colado SEM fronteira de palavra (ex: Bapexplicando, Jardimvai)
+    t = re.sub(r'(?<=\bBap)(explicando|explicou|disse|falou)', r' \1', t, flags=re.IGNORECASE)
+    t = re.sub(r'(?<=\bJardim)(vai|exercer|renovar|deixar|falar)', r' \1', t, flags=re.IGNORECASE)
+    t = re.sub(r'(?<=\bBoto)(explicando|vai|disse|falou)', r' \1', t, flags=re.IGNORECASE)
+
+    # Fix genérico: nome próprio (Bap, Jardim, Boto) + minúsculas
+    t = re.sub(r'\b(Bap|Jardim|Boto)\b([a-záéíóúàâêôãõç])', r'\1 \2', t, flags=re.IGNORECASE)
+
+    # Fix para nomes de clubes/jogadores + minúsculas
+    t = re.sub(r'\b(Flamengo|Corinthians|Palmeiras|Santos|São Paulo|Grêmio|Internacional|Atlético|Madrid|Barcelona|Real|United|City|Liverpool|Arsenal|Chelsea|Tottenham|Bayern|Dortmund|PSG|Juventus|Milan|Inter|Napoli|Roma|Lazio|Atalanta|Fiorentina|Bologna|Torino|Monza|Sassuolo|Empoli|Udinese|Verona|Cagliari|Genoa|Salernitana|Benfica|Porto|Sporting|Braga|Guimarães|Boavista|Famalicão|Arouca|Estoril|Farense|Gil Vicente|Casa Pia|Vizela|Chaves|Rio Ave|Portimonense|AVS|Nacional|Santa Clara|Moreirense)\b([a-záéíóúàâêôãõç])', r'\1 \2', t)
+
+    # Fix "taça del Rey" -> "Copa del Rey" (termo misto PT-PT/ES)
+    t = re.sub(r'\btaça del Rey\b', 'Copa del Rey', t, flags=re.IGNORECASE)
+    t = re.sub(r'\btaça del rey\b', 'Copa del Rey', t, flags=re.IGNORECASE)
     # Fix common missing spaces after punctuation
     t = re.sub(r'([.!?])([A-ZÁÉÍÓÚÀÂÊÔÃÕÇ])', r'\1 \2', t)
     # Fix missing space after .com.br/.com/.pt followed by word

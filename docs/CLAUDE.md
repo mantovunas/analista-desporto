@@ -23,7 +23,6 @@ As chaves estão nos **GitHub Secrets** (`Settings > Secrets and variables > Act
 Se o utilizador colar uma chave no chat, avisa-o para a revogar imediatamente (ex.: no @BotFather faz `/revoke`).
 
 ## 4. Estrutura do projeto
-```
 analista-desporto/
 ├── bot.py                    # Programa principal
 ├── requirements.txt          # Dependências (requests)
@@ -36,18 +35,15 @@ analista-desporto/
 ├── historico/                # CSVs gerados pelo bot (sugestoes.csv, previsoes.csv, etc.)
 ├── dados/                    # CSVs de épocas anteriores (football-data.co.uk)
 └── index.html                # Site "Radar do Golo" (GitHub Pages)
-```
 
 ## 5. Como correr o bot localmente (para testes)
 1. Cria um ficheiro `.env` na raiz (nunca o commits):
-   ```
    FOOTBALL_DATA_KEY=...
    ODDS_API_KEY=...
    TELEGRAM_TOKEN=...
    TELEGRAM_CHAT_ID=...
    GEMINI_API_KEY=...        # opcional
    APIFOOTBALL_KEY=...       # opcional
-   ```
 2. Instala dependências: `pip install -r requirements.txt`
 3. Corre: `python bot.py`
 
@@ -75,14 +71,12 @@ analista-desporto/
 - `historico/equipas.csv` — mapeamento liga → equipas (para o site)
 
 ## 9. Variáveis de ambiente no bot.py
-```python
 FD_KEY = os.environ["FOOTBALL_DATA_KEY"]
 ODDS_KEY = os.environ["ODDS_API_KEY"]
 TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
 TG_CHAT = os.environ["TELEGRAM_CHAT_ID"]
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
 AF_KEY = os.getenv("APIFOOTBALL_KEY", "")
-```
 
 ## 10. Regras de ouro
 1. **Não prometas lucros nem acertos garantidos.** O bot dá estimativas estatísticas.
@@ -93,6 +87,19 @@ AF_KEY = os.getenv("APIFOOTBALL_KEY", "")
 6. **O site (index.html)** lê os CSVs do histórico via `raw.githubusercontent.com` — não precisa de rebuild no Pages.
 7. **Nunca alteres `worker/worker.js` nem o formato das chaves VAPID** (raw base64url) sem eu pedir. A versão atual funciona (cifra RFC 8291 + JWT ES256 só com Web Crypto da Cloudflare); erros passados foram por usar `web-push` e PKCS#8 — não repitas.
 
----
+## 11. Regras de trabalho
+- Idioma: responde sempre em português de Portugal, linguagem simples (o utilizador é iniciante). Passos numerados.
+- Nunca reescrevas ficheiros inteiros. Edita só as linhas necessárias. Antes de cada commit valida: node --check nos scripts do index.html e python -m py_compile nos .py.
+- Não acrescentes funções vazias ("stubs"). Se faltar uma função, avisa o utilizador.
+- Não digas "feito/✅" sem teres testado. Se não testaste, escreve "não testado".
+- Nunca alteres: worker/worker.js, dados/, historico/ (dados do bot). Não alteres bot.py sem pedido explícito.
+- Chaves só em variáveis de ambiente e Secrets do GitHub. Nunca em ficheiros, commits ou chat. .env fica no .gitignore.
+- Tudo gratuito. Sem dependências novas sem avisar.
+- Não apagues ficheiros que não criaste.
+- Tarefas longas: por fases, parando no fim de cada uma à espera de "avança".
+- O n8n corre só no PC do utilizador: não o uses para automações que têm de correr sozinhas (usa GitHub Actions).
+- Direitos de autor: as fotos dos jogadores não são nossas. Mostrar só a partir do endereço da fonte (Bzzoiro), pequenas e para identificar jogadores, sem as guardar no repositório. Não usar ?sor=true. Sem scraping.
+- Chave BZZOIRO_TOKEN: só em .env e nos Secrets do GitHub; nunca a mostres em respostas, logs ou commits.
+- Visão do projeto de fotos e fantasy: docs/VISAO_FOTOS_FANTASY.md.
 
 > **Para outra IA no futuro:** "Lê o PROJETO.md e este CLAUDE.md. Sou iniciante, falo português de Portugal. Quero [melhoria]. Dá-me passos numerados e o código completo dos ficheiros que mudarem. Não prometas resultados garantidos."

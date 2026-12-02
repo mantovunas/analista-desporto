@@ -2,6 +2,3 @@ requests
 feedparser
 trafilatura
 python-dateutil
-feedparser
-trafilatura
-python-dateutil
