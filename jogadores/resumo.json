@@ -1,0 +1,9 @@
+{
+  "total_pedidos": 1,
+  "total_jogadores": 2831,
+  "ligas_processadas": 2,
+  "erros": [
+    "Premier League/Norwich City: HTTPSConnectionPool(host='sports.bzzoiro.com', port=443): Read timed out. (read timeout=15)"
+  ],
+  "updated_at": "2026-12-02T18:57:44.390645"
+}
