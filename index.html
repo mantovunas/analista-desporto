@@ -587,6 +587,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="dna">Team DNA</button>
   <button role="tab" aria-selected="false" data-t="fantasy">Fantasy</button>
   <button role="tab" aria-selected="false" data-t="fantasy-matchday">Jornadas</button>
+  <button role="tab" aria-selected="false" data-t="amigos">Amigos</button>
   <button role="tab" aria-selected="false" data-t="como">Como funciona</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
 </nav>
@@ -598,6 +599,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="dna"></section>
 <section id="fantasy"></section>
 <section id="fantasy-matchday"></section>
+<section id="amigos"></section>
 <section id="como"></section>
 <section id="noticias"></section>
 <dialog id="dlg"></dialog>
@@ -3037,6 +3039,7 @@ function draw(){
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
   document.getElementById("fantasy").innerHTML=""; // será preenchido por renderFantasyTab
   document.getElementById("fantasy-matchday").innerHTML=""; // será preenchido por renderFantasyMatchdayTab
+  document.getElementById("amigos").innerHTML=""; // será preenchido por renderAmigosTab
   bindTeamButtons();updateTeamBtn();
   const a=document.getElementById("selL"),b=document.getElementById("selM");
   if(a) a.onchange=()=>{renderEpoca.st.liga=a.value;draw()};
@@ -3048,6 +3051,9 @@ function draw(){
   }
   if (document.getElementById("fantasy-matchday").classList.contains("on")) {
     renderFantasyMatchdayTab();
+  }
+  if (document.getElementById("amigos").classList.contains("on")) {
+    renderAmigosTab();
   }
 }
 let dnaLoaded=false;
@@ -3101,6 +3107,253 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   document.getElementById("upd").textContent=last?"Última análise: "+new Date(last).toLocaleString("pt-PT",{dateStyle:"long",timeStyle:"short",timeZone:TZ}):"Ainda sem dados";
   const h=location.hash.slice(1);const b=document.querySelector(`nav button[data-t="${h}"]`);if(b)b.click();
 })();
+
+// ==================== AMIGOS - FANTASY LIGAS PRIVADAS ====================
+
+const AMIGOS_WORKER_URL = "https://fantasy-leagues.seu-subdominio.workers.dev"; // TODO: substituir pelo teu Worker URL
+const AMIGOS_KEY = "radar_amigos";
+
+// Load amigos data from localStorage
+function loadAmigosData() {
+  try {
+    const data = localStorage.getItem("radar_amigos");
+    return data ? JSON.parse(data) : { leagues: {}, currentLeague: null, myTeamId: null };
+  } catch (e) {
+    return { leagues: {}, currentLeague: null, myTeamId: null };
+  }
+}
+
+function saveAmigosData(data) {
+  try {
+    data.updatedAt = new Date().toISOString();
+    localStorage.setItem("radar_amigos", JSON.stringify(data));
+    return true;
+  } catch (e) {
+    console.error("Erro a guardar dados amigos:", e);
+    return false;
+  }
+}
+
+async function amigosApi(endpoint, options = {}) {
+  const url = `${AMIGOS_WORKER_URL}${endpoint}`;
+  const opts = {
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+    ...options
+  };
+  if (options.body && typeof options.body === 'object') {
+    opts.body = JSON.stringify(options.body);
+  }
+  try {
+    const resp = await fetch(url, opts);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    return data;
+  } catch (e) {
+    console.error('Amigos API error:', e);
+    throw e;
+  }
+}
+
+// Render Amigos tab
+async function renderAmigosTab() {
+  const amigosData = loadAmigosData();
+  const currentLeague = amigosData.currentLeague;
+  const myLeagues = Object.entries(amigosData.leagues || {}).map(([code, l]) => ({ code, ...l }));
+
+  let h = `
+    <div class="lead" style="text-align:left">
+      <div class="k">Fantasy - Amigos</div>
+      <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Ligas Privadas</div>
+      <div class="cap">Cria ligas privadas com amigos. Só alcunha + código de 6 letras. Sem emails, sem contas.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <button class="btn" id="amigosCreateBtn">➕ Criar Liga</button>
+        <button class="btn sec" id="amigosJoinBtn">🔗 Entrar na Liga</button>
+      </div>
+    </div>
+  `;
+
+  if (myLeagues.length === 0) {
+    h += `
+      <div class="card">
+        <p class="muted" style="text-align:center;padding:20px">
+          Ainda não tens ligas. Clica em "Criar Liga" ou "Entrar na Liga" para começar.
+        </p>
+      </div>
+    `;
+  } else {
+    h += `
+      <div class="card">
+        <h3 style="margin:0 0 12px">As tuas Ligas (${myLeagues.length})</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+    `;
+    for (const league of myLeagues) {
+      const isCurrent = league.code === currentLeague;
+      h += `
+        <div class="card" style="padding:12px;${isCurrent ? 'border:2px solid var(--accent);' : ''}">
+          <div style="font-weight:700;margin-bottom:4px">${esc(league.name)}</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+            Código: <b style="color:var(--accent);font-family:monospace">${league.code}</b> · ${league.teams ? Object.keys(league.teams).length : 0} membros
+          </div>
+          <div style="display:flex;gap:6px;margin-top:8px">
+            ${currentLeague === league.code ? `
+              <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosLeaveLeague('${league.code}')">Sair</button>
+            ` : `
+              <button class="btn" style="flex:1;font-size:11px;padding:6px" onclick="amigosSwitchLeague('${league.code}')">Entrar</button>
+              <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosLeaveLeague('${league.code}')">Sair</button>
+            `}
+            <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosCopyCode('${league.code}')">📋 Código</button>
+          </div>
+        </div>
+      `;
+    }
+    h += `
+        </div>
+      </div>
+    `;
+    }
+
+  if (currentLeague) {
+    const league = loadAmigosData().leagues[currentLeague];
+    if (league) {
+      h += await renderAmigosLeagueDetail(currentLeague, league);
+    }
+  }
+
+  document.getElementById("amigos").innerHTML = h;
+
+  // Bind events
+  document.getElementById("amigosCreateBtn")?.addEventListener("click", amigosCreateLeague);
+  document.getElementById("amigosJoinBtn")?.addEventListener("click", amigosJoinLeague);
+}
+
+async function renderAmigosLeagueDetail(code, league) {
+  const myTeamId = loadAmigosData().myTeamId;
+  const myTeam = myTeamId ? league.teams[myTeamId] : null;
+
+  let h = `
+    <div class="card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h3 style="margin:0">${esc(league.name)} <span style="font-size:12px;font-weight:400;color:var(--muted)">(${league.code})</span></h3>
+        <button class="btn sec" onclick="amigosLeaveLeague('${code}')">Sair da Liga</button>
+      </div>
+
+      <div class="card" style="margin-bottom:12px">
+        <h4 style="margin:0 0 8px">Classificação</h4>
+  `;
+
+  h += `
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+  `;
+
+  for (const [teamId, tdata] of Object.entries(league.teams)) {
+    const isMe = tdata.teamId === loadAmigosData().myTeamId;
+    h += `
+      <div class="card" style="padding:8px;${tdata.teamId === loadAmigosData().myTeamId ? 'border:2px solid var(--accent);' : ''}">
+        <div style="font-weight:700;font-size:12px">${esc(tdata.nickname)}${tdata.teamId === loadAmigosData().myTeamId ? ' 👤' : ''}</div>
+        <div style="font-size:11px;color:var(--muted)">${tdata.teamData?.players?.length || 0}/11 jogadores</div>
+        <div style="font-size:11px;color:var(--muted)">Pontos: ${tdata.totalPoints || 0}</div>
+      </div>
+    `;
+  }
+
+  h += `
+        </div>
+      </div>
+
+      ${loadAmigosData().myTeamId && league.teams[loadAmigosData().myTeamId] ? `
+        <div class="card" style="margin-top:12px">
+          <h4 style="margin:0 0 8px">A tua Equipa</h4>
+          <button class="btn" style="width:100%" onclick="amigosOpenTeamEditor()">Gerir Equipa</button>
+        </div>
+      ` : `
+        <div class="card" style="margin-top:12px">
+          <button class="btn" style="width:100%" onclick="amigosJoinLeague('${code}')">Entrar nesta Liga (criar equipa)</button>
+        </div>
+      `}
+    </div>
+  `;
+
+  return h;
+}
+
+// Amigos actions
+async function amigosCreateLeague() {
+  const name = prompt("Nome da liga (3-50 chars):");
+  if (!name || name.length < 3) return;
+
+  try {
+    const result = await amigosApi('/api/leagues/create', { method: 'POST', body: { name } });
+    const amigosData = loadAmigosData();
+    amigosData.leagues[result.code] = { code: result.code, name: name, teams: {} };
+    amigosData.currentLeague = result.code;
+    amigosData.myTeamId = result.teamId;
+    saveAmigosData(amigosData);
+    alert(`Liga criada! Código: ${result.code}`);
+    renderAmigosTab();
+  } catch (e) {
+    alert('Erro: ' + e.message);
+  }
+}
+
+async function amigosJoinLeague(code = null) {
+  const codeInput = code || prompt("Código da liga (6 letras):");
+  if (!codeInput) return;
+  const nickname = prompt("Tua alcunha (2-20 chars):");
+  if (!nickname) return;
+
+  try {
+    const result = await amigosApi('/api/leagues/join', {
+      method: 'POST',
+      body: { code: codeInput.toUpperCase(), nickname }
+    });
+    const amigosData = loadAmigosData();
+    amigosData.leagues[result.leagueCode] = { code: result.leagueCode, name: 'Liga', teams: {} };
+    amigosData.currentLeague = result.leagueCode;
+    amigosData.myTeamId = result.teamId;
+    saveAmigosData(amigosData);
+    alert(`Entrou na liga!`);
+    renderAmigosTab();
+  } catch (e) {
+    alert('Erro: ' + e.message);
+  }
+}
+
+async function amigosSwitchLeague(code) {
+  const amigosData = loadAmigosData();
+  amigosData.currentLeague = code;
+  saveAmigosData(amigosData);
+  renderAmigosTab();
+}
+
+async function amigosLeaveLeague(code) {
+  if (!confirm(`Sair da liga? Vais perder a tua equipa nesta liga.`)) return;
+
+  const amigosData = loadAmigosData();
+  delete amigosData.leagues[code];
+  if (amigosData.currentLeague === code) {
+    amigosData.currentLeague = null;
+    amigosData.myTeamId = null;
+  }
+  saveAmigosData(amigosData);
+  renderAmigosTab();
+}
+
+async function amigosCopyCode(code) {
+  await navigator.clipboard.writeText(code);
+  alert(`Código ${code} copiado!`);
+}
+
+async function amigosOpenTeamEditor() {
+  // Open fantasy tab and scroll to team editor
+  document.querySelector('nav button[data-t="fantasy"]').click();
+  setTimeout(() => {
+    const fantasyEl = document.getElementById("fantasy");
+    if (fantasyEl) fantasyEl.scrollIntoView({ behavior: 'smooth' });
+  }, 100);
+}
 
 /* ---------- aparecer ao fazer scroll ---------- */
 (function(){
