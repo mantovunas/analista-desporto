@@ -585,6 +585,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="equipa">A minha equipa</button>
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
   <button role="tab" aria-selected="false" data-t="dna">Team DNA</button>
+  <button role="tab" aria-selected="false" data-t="fantasy">Fantasy</button>
   <button role="tab" aria-selected="false" data-t="como">Como funciona</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
 </nav>
@@ -594,6 +595,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="equipa"></section>
 <section id="epoca"></section>
 <section id="dna"></section>
+<section id="fantasy"></section>
 <section id="como"></section>
 <section id="noticias"></section>
 <dialog id="dlg"></dialog>
@@ -2313,6 +2315,422 @@ function renderEquipa(){
 }
 function bindTeamButtons(){const b=document.getElementById("pick");if(b)b.onclick=()=>openTeamDialog(false)}
 
+/* ==================== FANTASY (Premier League MVP) ==================== */
+// Configuração
+const FANTASY_KEY = "radar_fantasy";
+const BUDGET = 100.0; // milhões
+const FORMATION_RULES = {GR: {min: 1, max: 1}, DEF: {min: 3, max: 5}, MED: {min: 2, max: 5}, AVA: {min: 1, max: 3}};
+const MAX_PER_CLUB = 3;
+
+// Positions mapping Bzzoiro -> Fantasy
+const POS_MAP = {G: "GR", D: "DEF", M: "MED", A: "AVA"};
+
+// Preços base por posição (médias de mercado, ajustados depois por rating)
+const BASE_PRICES = {GR: 4.5, DEF: 5.0, MED: 6.5, AVA: 7.5};
+
+// Pontuação fantasy
+const FANTASY_POINTS = {
+  appearance_1_59: 1,
+  appearance_60_plus: 2,
+  goal_GR: 6, goal_DEF: 6, goal_MED: 5, goal_AVA: 4,
+  assist: 3,
+  clean_sheet_GR: 4, clean_sheet_DEF: 4, clean_sheet_MED: 1,
+  saves_3: 1, // 3 defesas = 1pt (GR)
+  yellow_card: -1,
+  red_card: -3,
+  own_goal: -2,
+  penalty_missed: -2,
+  captain_multiplier: 2
+};
+
+// Cache
+let FANTASY_PLAYERS_CACHE = null;
+let FANTASY_TEAMS_CACHE = null;
+
+// Load fantasy team from localStorage
+function loadFantasyTeam() {
+  try {
+    const data = localStorage.getItem(FANTASY_KEY);
+    return data ? JSON.parse(data) : {players: [], captainId: null, budget: BUDGET, updated: null};
+  } catch (e) {
+    return {players: [], captainId: null, budget: BUDGET, updated: null};
+  }
+}
+
+// Save fantasy team to localStorage
+function saveFantasyTeam(team) {
+  try {
+    team.updated = new Date().toISOString();
+    localStorage.setItem(FANTASY_KEY, JSON.stringify(team));
+    return true;
+  } catch (e) {
+    console.error("Erro a guardar equipa fantasy:", e);
+    return false;
+  }
+}
+
+// Load Premier League teams from Bzzoiro
+async function loadPLTeams() {
+  if (FANTASY_TEAMS_CACHE) return FANTASY_TEAMS_CACHE;
+
+  const token = getToken();
+  if (!token) return [];
+
+  try {
+    // Premier League league_id = 1 (from earlier check)
+    const resp = await fetch("https://sports.bzzoiro.com/api/v2/teams/?league_id=1", {
+      headers: {"Authorization": `Token ${getToken()}`}
+    });
+    if (!resp.ok) throw new Error(resp.status);
+    const data = await resp.json();
+    FANTASY_TEAMS_CACHE = data.results || [];
+    return FANTASY_TEAMS_CACHE;
+  } catch (e) {
+    console.warn("Erro a carregar equipas PL:", e);
+    return [];
+  }
+}
+
+function getToken() {
+  const token = localStorage.getItem("BZZOIRO_TOKEN") || "";
+  return token;
+}
+
+// Load all players from a PL team
+async function loadPLTeamSquad(teamId) {
+  const token = getToken();
+  if (!token) return [];
+
+  try {
+    const resp = await fetch(`https://sports.bzzoiro.com/api/v2/teams/${teamId}/squad`, {
+      headers: {"Authorization": `Token ${getToken()}`}
+    });
+    if (!resp.ok) throw new Error(resp.status);
+    const data = await resp.json();
+    return data.players || [];
+  } catch (e) {
+    console.warn(`Erro a carregar plantel ${teamId}:`, e);
+    return [];
+  }
+}
+
+// Calculate player price based on position and rating
+function calculatePlayerPrice(player) {
+  const pos = POS_MAP[player.position] || "MED";
+  let price = BASE_PRICES[pos] || 5.0;
+
+  // Adjust by rating (60-90 scale)
+  if (player.rating) {
+    const ratingFactor = (player.rating - 60) / 30; // 0 to 1
+    price *= (0.7 + ratingFactor * 0.6); // 0.7 to 1.3
+  }
+
+  // Market value adjustment
+  if (player.market_value_eur) {
+    const mv = player.market_value_eur / 1e6; // millions
+    price = Math.max(price, mv * 0.5); // at least half market value
+  }
+
+  return Math.round(price * 10) / 10; // 1 decimal
+}
+
+// Calculate fantasy points for a player in a match
+function calculateFantasyPoints(stat, playerPosition) {
+  if (!stat || !stat.minutes_played || stat.minutes_played === 0) return 0;
+
+  let pts = 0;
+  const pos = playerPosition;
+  const mins = stat.minutes_played;
+
+  // Appearance
+  if (mins >= 60) pts += FANTASY_POINTS.appearance_60_plus;
+  else if (mins > 0) pts += FANTASY_POINTS.appearance_1_59;
+
+  // Goals
+  const goals = stat.goals || 0;
+  if (goals > 0) {
+    const goalPts = pos === "GR" ? FANTASY_POINTS.goal_GR :
+                    pos === "DEF" ? FANTASY_POINTS.goal_DEF :
+                    pos === "MED" ? FANTASY_POINTS.goal_MED : FANTASY_POINTS.goal_AVA;
+    pts += goals * goalPts;
+  }
+
+  // Assists
+  const assists = stat.goal_assist || 0;
+  pts += assists * FANTASY_POINTS.assist;
+
+  // Clean sheet (only if played 60+ mins)
+  if (mins >= 60 && (stat.goals_conceded || 0) === 0) {
+    if (pos === "GR" || pos === "DEF") pts += FANTASY_POINTS.clean_sheet_GR;
+    else if (pos === "MED") pts += FANTASY_POINTS.clean_sheet_MED;
+  }
+
+  // Saves (3 saves = 1pt for GK)
+  if (pos === "GR") {
+    const saves = stat.saves || 0;
+    pts += Math.floor(saves / 3) * FANTASY_POINTS.saves_3;
+  }
+
+  // Cards
+  pts += (stat.yellow_card || 0) * FANTASY_POINTS.yellow_card;
+  pts += (stat.red_card || 0) * FANTASY_POINTS.red_card;
+
+  // Own goal
+  pts += (stat.own_goal || 0) * FANTASY_POINTS.own_goal;
+
+  // Penalty missed
+  pts += (stat.penalty_missed || 0) * FANTASY_POINTS.penalty_missed;
+
+  return pts;
+}
+
+// Load all PL players with prices
+async function loadAllPLPlayers() {
+  const teams = await loadPLTeams();
+  const allPlayers = [];
+
+  for (const team of teams) {
+    const players = await loadPLTeamSquad(team.id);
+    for (const p of players) {
+      const pos = POS_MAP[p.position] || "MED";
+      const price = calculatePlayerPrice(p);
+      allPlayers.push({
+        id: p.id,
+        name: p.name,
+        shortName: p.short_name,
+        position: pos,
+        bzPosition: p.position,
+        teamId: team.id,
+        teamName: team.name,
+        teamShort: team.short_name,
+        jersey: p.jersey_number,
+        nationality: p.nationality,
+        price: price,
+        rating: p.rating,
+        marketValue: p.market_value_eur,
+        photo: p.tem_foto ? `https://sports.bzzoiro.com/img/player/${p.id}/` : null,
+        temFoto: p.tem_foto
+      });
+    }
+  }
+  return allPlayers;
+}
+
+// Render Fantasy tab
+async function renderFantasy() {
+  const team = loadFantasyTeam();
+  const totalSpent = team.players.reduce((sum, p) => sum + p.price, 0);
+  const remaining = BUDGET - totalSpent;
+
+  // Load players if not cached
+  if (!window.FANTASY_ALL_PLAYERS) {
+    document.getElementById("fantasy").innerHTML = `
+      <div class="lead">
+        <div class="k">Fantasy Premier League</div>
+        <div class="big"><span class="n" style="font-size:clamp(60px,18vw,100px)">⚽</span></div>
+        <div class="cap">A carregar jogadores da Premier League…</div>
+      </div>
+    `;
+    window.FANTASY_ALL_PLAYERS = await loadAllPLPlayers();
+  }
+
+  const players = window.FANTASY_ALL_PLAYERS || [];
+  const myPlayerIds = new Set(team.players.map(p => p.id));
+  const myCaptainId = team.captainId;
+
+  // Filters
+  const posFilter = document.getElementById("fantasyPosFilter")?.value || "all";
+  const teamFilter = document.getElementById("fantasyTeamFilter")?.value || "all";
+  const searchFilter = document.getElementById("fantasySearch")?.value?.toLowerCase() || "";
+  const showOnlyAvailable = document.getElementById("fantasyShowMine")?.checked || false;
+
+  // Filter players
+  let displayPlayers = players.filter(p => {
+    if (posFilter !== "all" && p.position !== posFilter) return false;
+    if (teamFilter !== "all" && p.teamName !== teamFilter) return false;
+    if (searchFilter && !p.name.toLowerCase().includes(searchFilter)) return false;
+    if (showOnlyAvailable && myPlayerIds.has(p.id)) return false;
+    return true;
+  });
+
+  // Sort: my players first, then by position, then by price desc
+  displayPlayers.sort((a, b) => {
+    const aMine = myPlayerIds.has(a.id);
+    const bMine = myPlayerIds.has(b.id);
+    if (aMine !== bMine) return bMine - aMine;
+    const posOrder = {GR: 0, DEF: 1, MED: 2, AVA: 3};
+    if (posOrder[a.position] !== posOrder[b.position]) return posOrder[a.position] - posOrder[b.position];
+    return b.price - a.price;
+  });
+
+  // Unique teams for filter
+  const allTeams = [...new Set(players.map(p => p.teamName))].sort();
+
+  let h = `
+    <div class="lead" style="text-align:left">
+      <div class="k">Fantasy Premier League · MVP</div>
+      <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Montar equipa</div>
+      <div class="cap">Orçamento: <b>${(BUDGET - team.players.reduce((s,p)=>s+p.price,0)).toFixed(1)}M</b> / ${BUDGET}M · ${team.players.length}/11 jogadores${team.captainId ? ` · Capitão: ${team.players.find(p=>p.id===team.captainId)?.name || "?"}` : ""}</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <label style="font-size:13px;color:var(--muted)">Posição</label>
+        <select id="fantasyPosFilter" style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+          <option value="all">Todas</option>
+          <option value="GR">Guarda-redes</option>
+          <option value="DEF">Defesa</option>
+          <option value="MED">Médio</option>
+          <option value="AVA">Avançado</option>
+        </select>
+        <label style="font-size:13px;color:var(--muted)">Equipa</label>
+        <select id="fantasyTeamFilter" style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;max-width:180px">
+          <option value="all">Todas</option>
+          ${[...new Set(window.FANTASY_ALL_PLAYERS.map(p=>p.teamName))].sort().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}
+        </select>
+        <input type="search" id="fantasySearch" placeholder="Procurar jogador..." style="flex:1;min-width:140px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer">
+          <input type="checkbox" id="fantasyShowMine" ${!document.getElementById("fantasyShowMine")?.checked ? "" : "checked"}> Só disponíveis
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px">
+  `;
+
+  for (const p of displayPlayers) {
+    const isMine = myPlayerIds.has(p.id);
+    const isCaptain = p.id === team.captainId;
+    const currentSpent = team.players.reduce((s, pl) => sl + pl.price, 0);
+    const canAfford = p.price <= (BUDGET - currentSpent) || isMine;
+    const posFull = {GR: "GR", DEF: "Defesa", MED: "Médio", AVA: "Avançado"}[p.position];
+
+    // Count position
+    const posCount = team.players.filter(x => x.position === p.position).length;
+    const posLimit = FORMATION_RULES[p.position]?.max || 3;
+    const atLimit = posCount >= posLimit && !isMine;
+    const clubLimit = team.players.filter(x => x.teamId === p.teamId).length >= MAX_PER_CLUB && !isMine;
+
+    const disabled = (!canAfford || atLimit || clubLimit) && !isMine;
+
+    h += `
+      <div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px;${isMine ? "border:2px solid var(--accent);" : ""}${disabled ? " opacity:0.5;" : ""}>
+        ${p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" style="width:100%;height:80px;object-fit:cover;border-radius:8px;${p.temFoto ? "" : "display:none;"}" onerror="this.style.display='none'">` : `<div style="height:80px;background:var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:24px;font-weight:700">${p.name.charAt(0)}</div>`}
+        <div style="font-weight:700;font-size:13px;line-height:1.2;color:var(--ink)">${esc(p.name)}</div>
+        <div style="display:flex;gap:6px;font-size:11px;color:var(--muted);flex-wrap:wrap">
+          <span style="background:var(--accent);color:#fff;padding:2px 6px;border-radius:4px">${p.position}</span>
+          <span>${esc(p.teamShort)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">
+          <span style="font-weight:700;color:var(--accent)">${p.price.toFixed(1)}M</span>
+          ${isCaptain ? `<span style="color:gold;font-weight:700">👑</span>` : ""}
+        </div>
+        <div style="display:flex;gap:6px">
+          ${!isMine ? `
+            <button class="btn ${disabled ? "sec" : ""}" style="flex:1;font-size:12px;padding:6px" ${disabled ? "disabled" : ""} onclick="fantasyAddPlayer('${p.id}')">
+              ${isMine ? "✅ Na equipa" : "➕ Adicionar"}
+            </button>
+          ` : `
+            <button class="btn sec" style="flex:1;font-size:12px;padding:6px" onclick="fantasyRemovePlayer('${p.id}')">❌ Remover</button>
+            <button class="btn ${isCaptain ? "" : "sec"}" style="flex:1;font-size:12px;padding:6px" onclick="fantasySetCaptain('${p.id}')">${isCaptain ? "👑 Capitão" : "👑 Capitão"}</button>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  h += `
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3 style="margin:0 0 12px">A minha equipa (${team.players.length}/11)</h3>
+      ${team.players.length === 0 ? `<p class="muted" style="text-align:center;padding:20px">Ainda não tens jogadores. Adiciona da lista acima.</p>` : `
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">
+        ${team.players.map(p => {
+          const isCaptain = p.id === team.captainId;
+          return `
+            <div class="card" style="padding:10px;${isCaptain ? "border:2px solid gold;" : ""}">
+              ${p.photo ? `<img src="${p.photo}" alt="${esc(p.name)}" style="width:100%;height:60px;object-fit:cover;border-radius:6px" onerror="this.style.display='none'">` : ""}
+              <div style="font-weight:700;font-size:12px;margin:6px 0 2px">${esc(p.name)}${isCaptain ? " 👑" : ""}</div>
+              <div style="font-size:11px;color:var(--muted)">${p.position} · ${p.teamShort}</div>
+              <div style="font-weight:700;color:var(--accent);font-size:12px;margin-top:4px">${p.price.toFixed(1)}M</div>
+              <div style="display:flex;gap:4px;margin-top:8px">
+                ${p.id !== team.captainId ? `<button class="btn sec" style="flex:1;font-size:11px;padding:4px" onclick="fantasySetCaptain('${p.id}')">${isCaptain ? "👑 Capitão" : "👑 Capitão"}</button>` : ""}
+                <button class="btn" style="flex:1;font-size:11px;padding:4px" onclick="fantasyRemovePlayer('${p.id}')">❌</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      `}
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+        <span style="align-self:center;font-size:13px;color:var(--muted)">Total: <b>${team.players.reduce((s,p)=>s+p.price,0).toFixed(1)}M</b> / ${BUDGET}M</span>
+        <span style="align-self:center;font-size:13px;color:var(--muted)">${team.players.length}/11 jogadores</span>
+      </div>
+    </div>
+  `;
+
+  return h;
+}
+
+// Fantasy actions
+function fantasyAddPlayer(playerId) {
+  const team = loadFantasyTeam();
+  if (team.players.length >= 11) return alert("Equipa cheia (11/11)");
+
+  const player = window.FANTASY_ALL_PLAYERS.find(p => p.id === playerId);
+  if (!player) return;
+
+  // Check budget
+  const currentSpent = team.players.reduce((s, p) => s + p.price, 0);
+  if (currentSpent + player.price > BUDGET) return alert("Orçamento insuficiente");
+
+  // Check position limit
+  const posCount = team.players.filter(p => p.position === player.position).length;
+  const limit = FORMATION_RULES[player.position]?.max || 3;
+  if (posCount >= limit) return alert(`Limite de ${player.position} atingido (${limit})`);
+
+  // Check club limit
+  const clubCount = team.players.filter(p => p.teamId === player.teamId).length;
+  if (clubCount >= MAX_PER_CLUB) return alert(`Máx. ${MAX_PER_CLUB} jogadores do mesmo clube`);
+
+  // Add
+  team.players.push({...player});
+  saveFantasyTeam(team);
+  renderFantasyTab();
+}
+
+function fantasyRemovePlayer(playerId) {
+  const team = loadFantasyTeam();
+  team.players = team.players.filter(p => p.id !== playerId);
+  if (team.captainId === playerId) team.captainId = null;
+  saveFantasyTeam(team);
+  renderFantasyTab();
+}
+
+function fantasySetCaptain(playerId) {
+  const team = loadFantasyTeam();
+  team.captainId = team.captainId === playerId ? null : playerId;
+  saveFantasyTeam(team);
+  renderFantasyTab();
+}
+
+async function renderFantasyTab() {
+  document.getElementById("fantasy").innerHTML = await renderFantasy();
+
+  // Bind filters
+  document.getElementById("fantasyPosFilter")?.addEventListener("change", renderFantasyTab);
+  document.getElementById("fantasyTeamFilter")?.addEventListener("change", renderFantasyTab);
+  document.getElementById("fantasySearch")?.addEventListener("input", debounce(renderFantasyTab, 300));
+  document.getElementById("fantasyShowMine")?.addEventListener("change", renderFantasyTab);
+}
+
+function debounce(fn, ms) {
+  let t; return (...args) => {clearTimeout(t); t=setTimeout(()=>fn(...args),ms)};
+}
+
 /* ---------- arranque ---------- */
 let DATA={};
 
@@ -2343,10 +2761,16 @@ function draw(){
   document.getElementById("equipa").innerHTML=renderEquipa();
   document.getElementById("como").innerHTML=renderComo();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
+  document.getElementById("fantasy").innerHTML=""; // será preenchido por renderFantasyTab
   bindTeamButtons();updateTeamBtn();
   const a=document.getElementById("selL"),b=document.getElementById("selM");
   if(a) a.onchange=()=>{renderEpoca.st.liga=a.value;draw()};
   if(b) b.onchange=()=>{renderEpoca.st.met=b.value;draw()};
+
+  // Render fantasy tab if visible
+  if (document.getElementById("fantasy").classList.contains("on")) {
+    renderFantasyTab();
+  }
 }
 let dnaLoaded=false;
 async function loadDNA(){
