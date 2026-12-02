@@ -179,60 +179,6 @@ async function handleLeagueInfo(request, env, code) {
   });
 }
 
-async function handleJoinLeague(request, env) {
-  const { code, nickname } = await request.json();
-  const codeUpper = code.toUpperCase();
-
-  if (!codeUpper || codeUpper.length !== 6) {
-    return jsonResponse({ error: 'Código inválido (6 caracteres)' }, 400);
-  }
-  if (!nickname || nickname.length < 2 || nickname.length > 20) {
-    return jsonResponse({ error: 'Alcunha deve ter 2-20 caracteres' }, 400);
-  }
-
-  const league = await getLeague(env, codeUpper);
-  if (!league) {
-    return jsonResponse({ error: 'Liga não encontrada' }, 404);
-  }
-
-  // Check if nickname already taken in this league
-  for (const [tid, tdata] of Object.entries(league.teams)) {
-    if (tdata.nickname.toLowerCase() === nickname.toLowerCase()) {
-      return jsonResponse({ error: 'Alcunha já usada nesta liga' }, 400);
-    }
-  }
-
-  const teamId = generateTeamId();
-  const teamData = {
-    players: [],
-    captainId: null,
-    budget: 100,
-    league: 'all',
-    matchdayHistory: {}
-  };
-
-  const team = {
-    teamId,
-    leagueCode: code.toUpperCase(),
-    nickname,
-    teamData,
-    joinedAt: new Date().toISOString()
-  };
-
-  // Save team
-  await env.FANTASY_KV.put(`team:${teamId}`, JSON.stringify(team));
-
-  // Add to league
-  league.teams[teamId] = { nickname, joinedAt: new Date().toISOString() };
-  await env.FANTASY_KV.put(`league:${codeUpper}`, JSON.stringify(league));
-
-  return jsonResponse({
-    success: true,
-    teamId,
-    leagueCode: codeUpper,
-    message: `Entrou na liga como "${nickname}"!`
-  });
-}
 
 async function handleStandings(request, env, code) {
   const league = await getLeague(env, code.toUpperCase());
