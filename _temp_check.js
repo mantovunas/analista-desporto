@@ -2379,7 +2379,30 @@ function fantasySetCaptain(playerId) {
 }
 
 async function renderFantasyTab() {
-  document.getElementById("fantasy").innerHTML = await renderFantasy();
+  const el = document.getElementById("fantasy");
+  // Show loading state immediately
+  el.innerHTML = `
+    <div class="lead" style="text-align:center;padding:40px">
+      <div style="font-size:32px">⚽</div>
+      <div class="muted" style="margin-top:8px">A carregar jogadores da Fantasy...</div>
+      <div class="muted" style="margin-top:4px;font-size:12px">A buscar dados da Bzzoiro (pode demorar alguns segundos)...</div>
+    </div>
+  `;
+
+  try {
+    el.innerHTML = await renderFantasy();
+  } catch (e) {
+    console.error("Erro no Fantasy:", e);
+    el.innerHTML = `
+      <div class="lead" style="text-align:center;padding:40px">
+        <div style="font-size:32px">⚠️</div>
+        <div class="muted" style="margin-top:8px">Erro ao carregar Fantasy</div>
+        <div class="muted" style="margin-top:4px;font-size:12px">${e.message}</div>
+        <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
+      </div>
+    `;
+    return;
+  }
 
   // Bind filters
   document.getElementById("fantasyPosFilter")?.addEventListener("change", renderFantasyTab);
@@ -2496,7 +2519,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
 
 // ==================== AMIGOS - FANTASY LIGAS PRIVADAS ====================
 
-const AMIGOS_WORKER_URL = "https://fantasy-leagues.seu-subdominio.workers.dev"; // TODO: substituir pelo teu Worker URL
+const AMIGOS_WORKER_URL = "fantasy-leagues.mantovunascomercial.workers.dev"; // TODO: substituir pelo teu Worker URL
 const AMIGOS_KEY = "radar_amigos";
 
 // Load amigos data from localStorage
@@ -2542,77 +2565,103 @@ async function amigosApi(endpoint, options = {}) {
 
 // Render Amigos tab
 async function renderAmigosTab() {
-  const amigosData = loadAmigosData();
-  const currentLeague = amigosData.currentLeague;
-  const myLeagues = Object.entries(amigosData.leagues || {}).map(([code, l]) => ({ code, ...l }));
-
-  let h = `
-    <div class="lead" style="text-align:left">
-      <div class="k">Fantasy - Amigos</div>
-      <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Ligas Privadas</div>
-      <div class="cap">Cria ligas privadas com amigos. Só alcunha + código de 6 letras. Sem emails, sem contas.</div>
-    </div>
-
-    <div class="card" style="margin-bottom:16px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
-        <button class="btn" id="amigosCreateBtn">➕ Criar Liga</button>
-        <button class="btn sec" id="amigosJoinBtn">🔗 Entrar na Liga</button>
-      </div>
+  const el = document.getElementById("amigos");
+  // Show loading state immediately
+  el.innerHTML = `
+    <div class="lead" style="text-align:center;padding:40px">
+      <div style="font-size:32px">👥</div>
+      <div class="muted" style="margin-top:8px">A carregar ligas de amigos...</div>
+      <div class="muted" style="margin-top:4px;font-size:12px">A ligar ao Worker (pode demorar alguns segundos)...</div>
     </div>
   `;
 
-  if (myLeagues.length === 0) {
-    h += `
-      <div class="card">
-        <p class="muted" style="text-align:center;padding:20px">
-          Ainda não tens ligas. Clica em "Criar Liga" ou "Entrar na Liga" para começar.
-        </p>
+  try {
+    const amigosData = loadAmigosData();
+    const currentLeague = amigosData.currentLeague;
+    const myLeagues = Object.entries(amigosData.leagues || {}).map(([code, l]) => ({ code, ...l }));
+
+    let h = `
+      <div class="lead" style="text-align:left">
+        <div class="k">Fantasy - Amigos</div>
+        <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Ligas Privadas</div>
+        <div class="cap">Cria ligas privadas com amigos. Só alcunha + código de 6 letras. Sem emails, sem contas.</div>
+      </div>
+      
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;gap:8px;flex_wrap:wrap;margin-bottom:12px;align-items:center">
+          <button class="btn" id="amigosCreateBtn">➕ Criar Liga</button>
+          <button class="btn sec" id="amigosJoinBtn">🔗 Entrar na Liga</button>
+        </div>
       </div>
     `;
-  } else {
-    h += `
-      <div class="card">
-        <h3 style="margin:0 0 12px">As tuas Ligas (${myLeagues.length})</h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
-    `;
-    for (const league of myLeagues) {
-      const isCurrent = league.code === currentLeague;
+
+    if (myLeagues.length === 0) {
       h += `
-        <div class="card" style="padding:12px;${isCurrent ? 'border:2px solid var(--accent);' : ''}">
-          <div style="font-weight:700;margin-bottom:4px">${esc(league.name)}</div>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
-            Código: <b style="color:var(--accent);font-family:monospace">${league.code}</b> · ${league.teams ? Object.keys(league.teams).length : 0} membros
+        <div class="card">
+          <div style="text-align:center;padding:30px">
+            <div style="font-size:48px">🏆</div>
+            <div class="muted" style="margin-top:8px">Ainda não tens ligas</div>
+            <div class="muted" style="margin-top:4px;font-size:13px">Clica em "Criar Liga" ou "Entrar na Liga" para começar</div>
           </div>
-          <div style="display:flex;gap:6px;margin-top:8px">
-            ${currentLeague === league.code ? `
-              <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosLeaveLeague('${league.code}')">Sair</button>
-            ` : `
-              <button class="btn" style="flex:1;font-size:11px;padding:6px" onclick="amigosSwitchLeague('${league.code}')">Entrar</button>
-              <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosLeaveLeague('${league.code}')">Sair</button>
-            `}
+        </div>
+      `;
+    } else {
+      h += `
+        <div class="card">
+          <h3 style="margin:0 0 12px">As tuas Ligas (${myLeagues.length})</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+          `;
+      for (const league of myLeagues) {
+        const isCurrent = league.code === currentLeague;
+        h += `
+          <div class="card" style="padding:12px;${isCurrent ? 'border:2px solid var(--accent);' : ''}">
+            <div style="font-weight:700;margin-bottom:4px">${esc(league.name)}</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+              Código: <b style="color:var(--accent);font-family:monospace">${league.code}</b> · ${league.teams ? Object.keys(league.teams).length : 0} membros
+            </div>
+            <div style="display:flex;gap:6px;margin-top:8px">
+              ${currentLeague === league.code ? `
+                <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosLeaveLeague('${league.code}')">Sair</button>
+              ` : `
+                <button class="btn" style="flex:1;font-size:11px;padding:6px" onclick="amigosSwitchLeague('${league.code}')">Entrar</button>
+                <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosLeaveLeague('${league.code}')">Sair</button>
+              `}
             <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosCopyCode('${league.code}')">📋 Código</button>
           </div>
         </div>
       `;
     }
     h += `
+          </div>
         </div>
       </div>
     `;
     }
 
-  if (currentLeague) {
-    const league = loadAmigosData().leagues[currentLeague];
-    if (league) {
-      h += await renderAmigosLeagueDetail(currentLeague, league);
+    if (currentLeague) {
+      const league = loadAmigosData().leagues[currentLeague];
+      if (league) {
+        h += await renderAmigosLeagueDetail(currentLeague, league);
+      }
     }
+
+    el.innerHTML = h;
+
+    // Bind events
+    document.getElementById("amigosCreateBtn")?.addEventListener("click", amigosCreateLeague);
+    document.getElementById("amigosJoinBtn")?.addEventListener("click", amigosJoinLeague);
+  } catch (e) {
+    console.error("Erro no Amigos:", e);
+    el.innerHTML = `
+      <div class="lead" style="text-align:center;padding:40px">
+        <div style="font-size:32px">⚠️</div>
+        <div class="muted" style="margin-top:8px">Erro ao carregar Amigos</div>
+        <div class="muted" style="margin-top:4px;font-size:12px">${e.message}</div>
+        <button class="btn sec" style="margin-top:16px" onclick="renderAmigosTab()">Tentar novamente</button>
+      </div>
+    `;
+    return;
   }
-
-  document.getElementById("amigos").innerHTML = h;
-
-  // Bind events
-  document.getElementById("amigosCreateBtn")?.addEventListener("click", amigosCreateLeague);
-  document.getElementById("amigosJoinBtn")?.addEventListener("click", amigosJoinLeague);
 }
 
 async function renderAmigosLeagueDetail(code, league) {
