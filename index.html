@@ -3174,6 +3174,9 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   try{history.replaceState(null,"","#"+btn.dataset.t)}catch(e){}
   window.scrollTo(0,0);
   if(btn.dataset.t==="dna") loadDNA();
+  if(btn.dataset.t==="fantasy") renderFantasyTab();
+  if(btn.dataset.t==="fantasy-matchday") renderFantasyMatchdayTab();
+  if(btn.dataset.t==="amigos") renderAmigosTab();
 });
 (async()=>{
   // Carrega dados principais + duelo_grupo (pode não existir) + news_final de site/data/
