@@ -1927,13 +1927,26 @@ async function renderFantasy() {
   // Load players if not cached
   if (!window.FANTASY_ALL_PLAYERS) {
     document.getElementById("fantasy").innerHTML = `
-      <div class="lead">
-        <div class="k">Fantasy Multi-Liga</div>
-        <div class="big"><span class="n" style="font-size:clamp(60px,18vw,100px)">⚽</span></div>
-        <div class="cap">A carregar jogadores de todas as ligas…</div>
+      <div class="lead" style="text-align:center;padding:40px">
+        <div style="font-size:32px">⚽</div>
+        <div class="muted" style="margin-top:8px">A carregar jogadores de todas as ligas…</div>
+        <div class="muted" style="margin-top:4px;font-size:12px">A buscar dados da Bzzoiro (pode demorar alguns segundos)...</div>
       </div>
     `;
-    window.FANTASY_ALL_PLAYERS = await loadAllLeaguePlayers();
+    try {
+      window.FANTASY_ALL_PLAYERS = await loadAllLeaguePlayers();
+    } catch (e) {
+      console.error("Erro ao carregar jogadores:", e);
+      document.getElementById("fantasy").innerHTML = `
+        <div class="lead" style="text-align:center;padding:40px">
+          <div style="font-size:32px">⚠️</div>
+          <div class="muted" style="margin-top:8px">Erro ao carregar jogadores</div>
+          <div class="muted" style="margin-top:4px;font-size:12px">${e.message}</div>
+          <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
+        </div>
+      `;
+      return;
+    }
   }
 
   const players = window.FANTASY_ALL_PLAYERS || [];
