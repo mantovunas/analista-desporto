@@ -584,9 +584,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="aovivo">Ao vivo</button>
   <button role="tab" aria-selected="false" data-t="equipa">A minha equipa</button>
   <button role="tab" aria-selected="false" data-t="desempenho">Desempenho</button>
-  <button role="tab" aria-selected="false" data-t="banca">Banca</button>
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
-  <button role="tab" aria-selected="false" data-t="jogos">Jogos</button>
   <button role="tab" aria-selected="false" data-t="dna">Team DNA</button>
   <button role="tab" aria-selected="false" data-t="como">Como funciona</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
@@ -596,9 +594,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="aovivo"></section>
 <section id="equipa"></section>
 <section id="desempenho"></section>
-<section id="banca"></section>
 <section id="epoca"></section>
-<section id="jogos"></section>
 <section id="dna"></section>
 <section id="como"></section>
 <section id="noticias"></section>
@@ -2056,22 +2052,6 @@ function renderDesempenho(P){
   if(n>=3) h+=`<h2>🥊 Modelo contra mercado</h2><div class="card">Nos <b>${n}</b> jogos em que discordavam muito: <b>Modelo ${m}</b> – <b>Mercado ${k}</b>.<div class="muted">Mostra se o modelo acrescenta alguma coisa ao que as casas de apostas já sabem.</div></div>`;
   return h;
 }
-function renderBanca(K){
-  const R=K.filter(r=>(r.estado==="ganha"||r.estado==="perdida")&&num(r.lucro)!==null).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
-  if(R.length<3) return empty("Ainda há poucas sugestões resolvidas.");
-  let c=0;const cum=R.map(r=>(c+=num(r.lucro)));
-  const wins=R.filter(r=>r.estado==="ganha").length;
-  const lo=Math.min(0,...cum),hi=Math.max(1,...cum);
-  let h=`<div class="lead"><div class="k">A edição da banca</div><div class="big"><span class="n ${c>=0?"ok":"no"}">${c>=0?"+":"−"}${Math.abs(c).toFixed(1)}</span></div><div class="cap">unidades em ${R.length} sugestões · ROI ${(c/R.length*100).toFixed(0)}%</div></div><div class="kpis">
-   <div class="kpi"><div class="v ${c>=0?"ok":"no"}">${c>=0?"+":""}${c.toFixed(2)}</div><div class="l">unidades (1 por sugestão)</div></div>
-   <div class="kpi"><div class="v">${(c/R.length*100).toFixed(0)}%</div><div class="l">ROI</div></div>
-   <div class="kpi"><div class="v">${R.length}</div><div class="l">sugestões resolvidas</div></div>
-   <div class="kpi"><div class="v">${pct(wins/R.length)}</div><div class="l">ganhas (${wins})</div></div></div>`;
-  h+=`<div class="card"><b>Evolução da banca virtual</b>${lineChart([{name:"unidades",color:"var(--accent)",pts:cum}],{yMin:Math.floor(lo),yMax:Math.ceil(hi),fmt:v=>(v>0?"+":"")+v.toFixed(0)})}</div>`;
-  h+=`<div class="warn">Simulação: 1 unidade em cada sugestão do bot. Resultados passados não garantem nada, e com poucas sugestões a sorte pesa muito.</div>`;
-  h+=`<h2>Últimas sugestões</h2><div class="card">`+[...R].reverse().slice(0,12).map(r=>`<div class="res"><div class="m"><b>${esc(r.sugestao)}</b> @ ${num(r.odd)?.toFixed(2)}<div class="muted">${esc(short(r.casa))} ${r.golos_casa}–${r.golos_fora} ${esc(short(r.fora))}</div></div><div class="s ${r.estado==="ganha"?"ok":"no"}">${num(r.lucro)>0?"+":""}${num(r.lucro).toFixed(2)}</div></div>`).join("")+`</div>`;
-  return h;
-}
 function renderEpoca(S){
   if(!S.length) return empty("A corrida da época é publicada às segundas-feiras.");
   const leagues=[...new Set(S.map(r=>r.liga))];
@@ -2095,21 +2075,6 @@ function renderEpoca(S){
     return `<tr><td>${esc(short(t))}</td><td>${v!=null?(v*100).toFixed(v<.1?1:0)+"%":"–"}</td><td class="${d>0.4?"ok":(d<-0.4?"no":"")}">${d==null?"–":(d>0.4?"▲ ":(d<-0.4?"▼ ":""))+Math.abs(d).toFixed(1)}</td><td>${pts??"–"}</td></tr>`}).join("")+`</table></div>`;
   return h;
 }
-function renderJogos(P){
-  const R=P.filter(r=>r.estado==="resolvida"&&fin(r)).sort((a,b)=>b.inicio_utc.localeCompare(a.inicio_utc));
-  if(!R.length) return empty("Ainda não há jogos resolvidos.");
-  const leagues=["Todas",...new Set(R.map(r=>r.liga))];
-  const st=renderJogos.st||(renderJogos.st={liga:"Todas"});
-  const rows=R.filter(r=>st.liga==="Todas"||r.liga===st.liga);
-  let h=`<select id="selJ" aria-label="Liga">${leagues.map(l=>`<option ${l===st.liga?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
-  const hitN=rows.filter(r=>argmax(fin(r))===resIdx(r)).length;
-  h+=`<div class="lead"><div class="k">Arquivo · ${esc(st.liga)}</div><div class="big"><span class="n">${hitN}</span><span class="p" style="color:var(--muted)">/${rows.length}</span></div><div class="cap">palpites certos do bot neste arquivo</div></div>`;
-  h+=`<div class="card">`+rows.slice(0,60).map(r=>{
-    const f=fin(r),top=argmax(f),ok=top===resIdx(r),d=new Date(r.inicio_utc);
-    return `<div class="res"><div class="m"><b>${esc(short(r.casa))}</b> <span class="sc">${r.golos_casa}–${r.golos_fora}</span> <b>${esc(short(r.fora))}</b><div class="muted">${d.toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ})} · ${esc(r.liga)} · previsto ${["casa","empate","fora"][top]} ${pct(f[top])}</div></div><div class="s ${ok?"ok":"no"}">${ok?"✅":"❌"}</div></div>`}).join("")+`</div>`;
-  if(rows.length>60) h+=`<div class="muted">A mostrar os 60 mais recentes de ${rows.length}.</div>`;
-  return h;
-}
 
 function renderComo(){
   let qn=0;const q=(t,a)=>`<details class="card faq"><summary><span class="qn">${String(++qn).padStart(2,"0")}</span><b>${t}</b></summary><p class="muted" style="font-size:14.5px;margin:10px 0 0">${a}</p></details>`;
@@ -2118,8 +2083,7 @@ function renderComo(){
   q("O bot dá conselhos de apostas?","Não. As sugestões são odds que ficam acima do consenso, e servem para medir se o bot encontra valor. Um palpite provável não é o mesmo que um bom negócio: quanto mais provável, mais baixa a odd. Aposta com responsabilidade.")+
   q("Como sei que não apagam os falhanços?","As previsões são gravadas num repositório público do GitHub antes dos jogos, com a hora de cada alteração. Qualquer pessoa pode ver o histórico completo.")+
   q("O que é a “confiança”?","Indica quantos jogos o modelo tem de cada equipa e se há sinais de incerteza: muitas baixas ou casas de apostas em desacordo fazem-na descer. Não muda as percentagens.")+
-  q("O que é a banca virtual?","Uma simulação: 1 unidade em cada sugestão do bot, para ver se compensaria seguir as sugestões. Com poucas sugestões, a sorte pesa muito.")+
-  q("O que é “o bot está afinado?”","Compara o que o bot diz com o que acontece. Se disser 60% muitas vezes e acontecer perto de 60% das vezes, está bem calibrado.")+
+    q("O que é “o bot está afinado?”","Compara o que o bot diz com o que acontece. Se disser 60% muitas vezes e acontecer perto de 60% das vezes, está bem calibrado.")+
   q("E o ao vivo?","Para o jogo escolhido pelo grupo, a mensagem do Telegram atualiza-se durante o jogo com a probabilidade recalculada pelo resultado e pelo tempo que falta. Há um pequeno atraso em relação à televisão.")+
   q("Limites","Não conta lesões nem onzes (exceto lesões da Premier League), nem transferências, nem motivação. São estimativas estatísticas e podem falhar.");
 }
@@ -2276,18 +2240,15 @@ function draw(){
   drawTicker();
   document.getElementById("hoje").innerHTML=renderHoje(DATA.P);
   document.getElementById("desempenho").innerHTML=renderDesempenho(DATA.P);
-  document.getElementById("banca").innerHTML=renderBanca(DATA.K);
   document.getElementById("epoca").innerHTML=renderEpoca(DATA.S);
-  document.getElementById("jogos").innerHTML=renderJogos(DATA.P);
   document.getElementById("aovivo").innerHTML=renderAoVivo(DATA.L);
   document.getElementById("equipa").innerHTML=renderEquipa();
   document.getElementById("como").innerHTML=renderComo();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
   bindTeamButtons();updateTeamBtn();
-  const a=document.getElementById("selL"),b=document.getElementById("selM"),c=document.getElementById("selJ");
+  const a=document.getElementById("selL"),b=document.getElementById("selM");
   if(a) a.onchange=()=>{renderEpoca.st.liga=a.value;draw()};
   if(b) b.onchange=()=>{renderEpoca.st.met=b.value;draw()};
-  if(c) c.onchange=()=>{renderJogos.st.liga=c.value;draw()};
 }
 let dnaLoaded=false;
 async function loadDNA(){
