@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # ============================================
-# jogadores.py — Recolha automática de plantéis de todas as equipas
-# Fase 2: GitHub Actions (cron diário + manual), max 5.000 pedidos/dia
+# jogadores.py — Recolha automática de plantéis (Premier League MVP)
+# GitHub Actions (cron diário), max 5.000 pedidos/dia
+# Escreve JSON estáticos em jogadores/ para o site ler sem chave
 # ============================================
 
 import os
@@ -9,17 +10,20 @@ import sys
 import json
 import time
 import requests
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 # Configuração
 BASE_URL = "https://sports.bzzoiro.com/api/v2"
 PHOTO_BASE = "https://sports.bzzoiro.com/img/player"
 DATA_DIR = Path("jogadores")
-OUTPUT_FILE = DATA_DIR / "jogadores.json"
-PROGRESS_FILE = DATA_DIR / "progresso.json"
-RESUMO_FILE = DATA_DIR / "resumo.json"
-CREDITOS_FILE = DATA_DIR / "CREDITOS.md"
+
+# Ficheiros de saída (JSON estáticos para o site)
+LIGAS_FILE = DATA_DIR / "ligas.json"
+EQUIPAS_FILE = DATA_DIR / "equipas.json"
+JOGADORES_FILE = DATA_DIR / "jogadores.json"
+ATUALIZADO_FILE = DATA_DIR / "atualizado.json"
+USAGE_FILE = DATA_DIR / "usage.json"
 
 # Limites
 MAX_REQUESTS_PER_DAY = 5000
@@ -30,6 +34,7 @@ MIN_SLEEP_BETWEEN_REQUESTS = 1.0 / MAX_REQUESTS_PER_SECOND  # 0.2s
 REQUEST_COUNT = 0
 REQUEST_COUNT_TODAY = 0
 LAST_RESET_DATE = None
+RATELIMIT_HEADERS = {}  # guarda últimos headers de rate limit
 
 def load_token():
     """Carrega token do .env (local) ou variável de ambiente (GitHub Actions)"""
@@ -47,12 +52,11 @@ def load_token():
 def load_usage():
     """Carrega contador de uso diário"""
     global REQUEST_COUNT_TODAY, LAST_RESET_DATE
-    usage_file = DATA_DIR / "usage.json"
     today = datetime.now().date().isoformat()
 
-    if usage_file.exists():
+    if USAGE_FILE.exists():
         try:
-            with open(usage_file) as f:
+            with open(USAGE_FILE) as f:
                 data = json.load(f)
             if data.get("date") == today:
                 REQUEST_COUNT_TODAY = data.get("count", 0)
@@ -67,8 +71,7 @@ def load_usage():
 def save_usage():
     """Guarda contador de uso diário"""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    usage_file = DATA_DIR / "usage.json"
-    with open(usage_file, "w") as f:
+    with open(USAGE_FILE, "w") as f:
         json.dump({
             "date": LAST_RESET_DATE or datetime.now().date().isoformat(),
             "count": REQUEST_COUNT_TODAY
@@ -83,8 +86,8 @@ def check_rate_limit():
     return True
 
 def make_request(method, url, headers, timeout=15):
-    """Faz request com rate limiting e contador"""
-    global REQUEST_COUNT, REQUEST_COUNT_TODAY
+    """Faz request com rate limiting, contador e guarda headers de rate limit"""
+    global REQUEST_COUNT, REQUEST_COUNT_TODAY, RATELIMIT_HEADERS
 
     if not check_rate_limit():
         return None
@@ -99,7 +102,12 @@ def make_request(method, url, headers, timeout=15):
     else:
         raise ValueError(f"Método não suportado: {method}")
 
-    # Pausa para respeitar rate limit
+    # Guarda headers de rate limit para relatório final
+    for h in ("ratelimit-limit", "ratelimit-remaining", "ratelimit-reset", "retry-after", "x-ratelimit-limit", "x-ratelimit-remaining"):
+        if h in resp.headers:
+            RATELIMIT_HEADERS[h] = resp.headers[h]
+
+    # Pausa para respeitar rate limit (10 pedidos/s = 0.1s, mas usamos 5/s = 0.2s por segurança)
     time.sleep(MIN_SLEEP_BETWEEN_REQUESTS)
 
     # Trata 429 Too Many Requests
@@ -115,71 +123,26 @@ def make_request(method, url, headers, timeout=15):
 
     return resp
 
-def load_progress():
-    """Carrega progresso da recolha"""
-    if PROGRESS_FILE.exists():
-        try:
-            with open(PROGRESS_FILE) as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {
-        "ultima_liga_id": None,
-        "ultima_equipa_index": 0,
-        "jogadores_processados": 0,
-        "updated_at": None
-    }
-
-def save_progress(progress):
-    """Guarda progresso"""
+def atomic_write(path: Path, data):
+    """Escrita atómica: ficheiro temporário + renomear"""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    progress["updated_at"] = datetime.now().isoformat()
-    with open(PROGRESS_FILE, "w") as f:
-        json.dump(progress, f, ensure_ascii=False, indent=2)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    tmp.replace(path)  # atómico no mesmo filesystem
 
-def load_jogadores():
-    """Carrega ficheiro de jogadores existente"""
-    if OUTPUT_FILE.exists():
-        try:
-            with open(OUTPUT_FILE) as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return []
-
-def save_jogadores(jogadores):
-    """Guarda ficheiro de jogadores"""
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        json.dump(jogadores, f, ensure_ascii=False, indent=2)
-
-def load_resumo():
-    """Carrega resumo"""
-    if RESUMO_FILE.exists():
-        try:
-            with open(RESUMO_FILE) as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {"total_pedidos": 0, "total_jogadores": 0, "ligas_processadas": 0, "erros": []}
-
-def save_resumo(resumo):
-    """Guarda resumo"""
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    resumo["updated_at"] = datetime.now().isoformat()
-    with open(RESUMO_FILE, "w", encoding="utf-8") as f:
-        json.dump(resumo, f, ensure_ascii=False, indent=2)
-
-def check_photo(player_id):
-    """Verifica se jogador tem foto (HEAD request)"""
-    url = f"{PHOTO_BASE}/{player_id}/"
-    try:
-        resp = make_request("HEAD", url, headers={}, timeout=5)
-        if resp:
-            return resp.status_code == 200
-    except Exception as e:
-        print(f"  ⚠️ Erro a verificar foto do jogador {player_id}: {e}")
-    return False
+def load_token():
+    """Carrega token do .env (local) ou variável de ambiente (GitHub Actions)"""
+    token = os.environ.get("BZZOIRO_TOKEN")
+    if not token:
+        env_path = Path(".env")
+        if env_path.exists():
+            with open(env_path) as f:
+                for line in f:
+                    if line.startswith("BZZOIRO_TOKEN="):
+                        token = line.strip().split("=", 1)[1]
+                        break
+    return token
 
 def get_leagues(token):
     """Obtém todas as ligas disponíveis"""
@@ -208,65 +171,16 @@ def get_squad(token, team_id):
     data = resp.json()
     return data.get("players", [])
 
-def process_team(token, team, league_name, country, existing_jogadores_map):
-    """Processa uma equipa: busca plantel, verifica fotos, actualiza dados"""
-    team_id = team.get("id")
-    team_name = team.get("name")
-
-    print(f"  ⚽ {team_name} (ID: {team_id})...")
-
-    players = get_squad(token, team_id)
-    if not players:
-        print(f"    ⚠️ Sem plantel ou erro")
-        return 0, 0
-
-    count_new = 0
-    count_updated = 0
-
-    for p in players:
-        player_id = p.get("id")
-        nome = p.get("name")
-        posicao = p.get("position")  # D, M, A, G
-
-        # Verifica foto
-        tem_foto = False
-        try:
-            resp = make_request("HEAD", f"{PHOTO_BASE}/{player_id}/", headers={}, timeout=5)
-            if resp:
-                tem_foto = (resp.status_code == 200)
-        except Exception:
-            pass
-
-        # Chave única
-        key = str(player_id)
-
-        if key in existing_jogadores_map:
-            # Actualiza
-            existing_jogadores_map[key].update({
-                "nome": nome,
-                "posicao": posicao,
-                "equipa": team_name,
-                "competicao": league_name,
-                "pais": country,
-                "tem_foto": tem_foto,
-                "data_verificacao": datetime.now().isoformat()
-            })
-            count_updated += 1
-        else:
-            # Novo
-            existing_jogadores_map[key] = {
-                "id_bzzoiro": player_id,
-                "nome": nome,
-                "posicao": posicao,
-                "equipa": team_name,
-                "competicao": league_name,
-                "pais": country,
-                "tem_foto": tem_foto,
-                "data_verificacao": datetime.now().isoformat()
-            }
-            count_new += 1
-
-    return count_new, count_updated
+def check_photo(player_id):
+    """Verifica se jogador tem foto (HEAD request)"""
+    url = f"{PHOTO_BASE}/{player_id}/"
+    try:
+        resp = make_request("HEAD", url, headers={}, timeout=5)
+        if resp:
+            return resp.status_code == 200
+    except Exception as e:
+        print(f"  ⚠️ Erro a verificar foto do jogador {player_id}: {e}")
+    return False
 
 def main():
     token = load_token()
@@ -274,16 +188,8 @@ def main():
         print("❌ BZZOIRO_TOKEN não encontrado")
         sys.exit(1)
 
-    print("🚀 Iniciando recolha de plantéis")
+    print("🚀 Iniciando recolha de plantéis (Premier League MVP)")
     print(f"📅 {datetime.now().isoformat()}")
-
-    # Carregar estado
-    progress = load_progress()
-    jogadores = load_jogadores()
-    resumo = load_resumo()
-
-    # Mapa para lookup rápido
-    jogadores_map = {str(j["id_bzzoiro"]): j for j in jogadores}
 
     # Obter ligas
     leagues = get_leagues(token)
@@ -291,110 +197,145 @@ def main():
         print("❌ Falha ao obter ligas")
         sys.exit(1)
 
-    # Filtrar ligas europeias principais (ordem do VISAO_FOTOS_FANTASY.md)
-    priority_leagues = [
-        "Premier League", "Liga Portugal", "La Liga", "Serie A",
-        "Bundesliga", "Ligue 1", "Eredivisie"
-    ]
+    # Apenas Premier League (id 39 na Bzzoiro)
+    target_league = None
+    for l in leagues:
+        if l.get("name") == "Premier League" and l.get("current_season"):
+            target_league = l
+            break
 
-    target_leagues = []
-    for pl in priority_leagues:
-        for l in leagues:
-            if l.get("name") == pl and l.get("current_season"):
-                target_leagues.append(l)
-                break
+    if not target_league:
+        print("❌ Premier League não encontrada ou sem época atual")
+        sys.exit(1)
 
-    print(f"🎯 Ligas alvo: {len(target_leagues)}")
-    for l in target_leagues:
-        print(f"   - {l['name']} ({l['country']}) - season: {l['current_season']['id']}")
+    league_id = target_league.get("id")
+    league_name = target_league.get("name")
+    country = target_league.get("country")
+    season_id = target_league.get("current_season", {}).get("id")
 
+    print(f"🎯 Liga alvo: {league_name} ({country}) - season: {season_id}")
+
+    # 1. Obter equipas
+    print(f"\n🏟️  A obter equipas da {league_name}...")
+    teams = get_teams_for_league(token, league_id)
+    if not teams:
+        print("❌ Sem equipas encontradas")
+        sys.exit(1)
+    print(f"  ✅ {len(teams)} equipas")
+
+    # 2. Preparar estrutura de ligas
+    ligas_data = [{
+        "id_bzzoiro": league_id,
+        "nome": league_name,
+        "pais": country,
+        "epoca_atual": season_id
+    }]
+
+    # 3. Preparar estrutura de equipas
+    equipas_data = []
+    for t in teams:
+        equipas_data.append({
+            "id_bzzoiro": t.get("id"),
+            "nome": t.get("name"),
+            "nome_normalizado": t.get("name", "").lower().strip(),
+            "liga_id": league_id,
+            "short_name": t.get("short_name", "")
+        })
+
+    # 4. Processar plantéis e verificar fotos
+    jogadores_data = []
     total_new = 0
-    total_updated = 0
-    ligas_processadas = 0
-    erros = []
 
-    for league in target_leagues:
-        league_id = league.get("id")
-        league_name = league.get("name")
-        country = league.get("country")
+    print(f"\n⚽ A processar {len(teams)} equipas...")
+    for i, team in enumerate(teams, 1):
+        if not check_rate_limit():
+            print(f"\n⏹️ Limite diário atingido ({MAX_REQUESTS_PER_DAY}). A parar.")
+            break
 
-        # Verifica se já processou esta liga
-        if progress["ultima_liga_id"] and league_id <= progress["ultima_liga_id"]:
-            if league_id == progress["ultima_liga_id"]:
-                print(f"\n⏭️  Retomando liga: {league_name} (índice equipa: {progress['ultima_equipa_index']})")
-            else:
-                print(f"\n⏭️  Liga já processada: {league_name}")
-                continue
+        team_id = team.get("id")
+        team_name = team.get("name")
+        print(f"  [{i}/{len(teams)}] {team_name}...")
 
-        print(f"\n🏆 Liga: {league_name} ({country})")
-
-        teams = get_teams_for_league(token, league_id)
-        if not teams:
-            print(f"  ⚠️ Sem equipas encontradas")
-            erros.append(f"{league_name}: sem equipas")
+        players = get_squad(token, team_id)
+        if not players:
+            print(f"    ⚠️ Sem plantel")
             continue
 
-        print(f"  🏟️  {len(teams)} equipas")
+        for p in players:
+            player_id = p.get("id")
+            nome = p.get("name")
+            posicao = p.get("position")  # D, M, A, G
+            jersey = p.get("jersey_number")
+            nationality = p.get("nationality")
+            rating = p.get("rating")
+            market_value = p.get("market_value_eur")
 
-        start_index = progress["ultima_equipa_index"] if league_id == progress["ultima_liga_id"] else 0
-        progress["ultima_liga_id"] = league_id
+            # Mapear posição Bzzoiro -> Fantasy
+            pos_map = {"G": "GR", "D": "DEF", "M": "MED", "A": "AVA"}
+            pos_fantasy = pos_map.get(posicao, "MED")
 
-        for i, team in enumerate(teams[start_index:], start=start_index):
-            if not check_rate_limit():
-                print(f"\n⏹️ Limite diário atingido. Progresso guardado.")
-                save_progress(progress)
-                save_jogadores(list(jogadores_map.values()))
-                save_resumo(resumo)
-                return
+            # Verifica foto
+            tem_foto = check_photo(player_id)
 
-            progress["ultima_equipa_index"] = i
+            jogadores_data.append({
+                "id_bzzoiro": player_id,
+                "nome": nome,
+                "posicao": pos_fantasy,
+                "posicao_bz": posicao,
+                "equipa": team_name,
+                "equipa_id": team_id,
+                "liga_id": league_id,
+                "camisola": jersey,
+                "idade": None,  # Bzzoiro não devolve idade directamente
+                "nacionalidade": nationality,
+                "rating": rating,
+                "valor_mercado": market_value,
+                "tem_foto": tem_foto,
+                "data_verificacao": datetime.now().isoformat()
+            })
+            total_new += 1
 
-            try:
-                new_count, updated_count = process_team(
-                    token, team, league_name, country, jogadores_map
-                )
-                total_new += new_count
-                total_updated += updated_count
+        if total_new % 50 == 0:
+            print(f"    → {total_new} jogadores até agora")
 
-                if new_count > 0 or updated_count > 0:
-                    print(f"    ✅ {team['name']}: {new_count} novos, {updated_count} actualizados")
+    # 5. Escrever ficheiros JSON (escrita atómica)
+    print(f"\n💾 A escrever {len(jogadores_data)} jogadores em JSON...")
 
-            except Exception as e:
-                print(f"    ❌ Erro em {team['name']}: {e}")
-                erros.append(f"{league_name}/{team['name']}: {e}")
+    atomic_write(LIGAS_FILE, ligas_data)
+    print(f"  ✅ {LIGAS_FILE}")
 
-        ligas_processadas += 1
-        progress["ultima_equipa_index"] = 0
-        save_progress(progress)
-        save_jogadores(list(jogadores_map.values()))
+    atomic_write(EQUIPAS_FILE, equipas_data)
+    print(f"  ✅ {EQUIPAS_FILE}")
 
-        # Actualiza resumo
-        resumo["total_pedidos"] = REQUEST_COUNT_TODAY
-        resumo["total_jogadores"] = len(jogadores_map)
-        resumo["ligas_processadas"] = ligas_processadas
-        resumo["erros"] = erros
-        save_resumo(resumo)
+    atomic_write(JOGADORES_FILE, jogadores_data)
+    print(f"  ✅ {JOGADORES_FILE}")
 
-    # Finalização
-    print("\n" + "="*50)
-    print("✅ RECOLHA CONCLUÍDA")
-    print("="*50)
-    print(f"📊 Total jogadores: {len(jogadores_map)}")
-    print(f"➕ Novos: {total_new}")
-    print(f"🔄 Actualizados: {total_updated}")
-    print(f"🏆 Ligas processadas: {ligas_processadas}")
-    print(f"🌐 Pedidos hoje: {REQUEST_COUNT_TODAY}")
-    print(f"❌ Erros: {len(erros)}")
+    # 6. Ficheiro de atualização
+    atualizado_data = {
+        "data_hora": datetime.now().isoformat(),
+        "total_pedidos": REQUEST_COUNT_TODAY,
+        "total_jogadores": total_new,
+        "total_equipas": len(equipas_data),
+        "ligas": [league_name],
+        "ratelimit_headers": RATELIMIT_HEADERS
+    }
+    atomic_write(ATUALIZADO_FILE, atualizado_data)
+    print(f"  ✅ {ATUALIZADO_FILE}")
 
-    # Limpa progresso se completou tudo
-    if ligas_processadas == len(target_leagues):
-        progress = {"ultima_liga_id": None, "ultima_equipa_index": 0, "jogadores_processados": len(jogadores_map), "updated_at": datetime.now().isoformat()}
-        save_progress(progress)
-        print("🔄 Progresso reiniciado para próxima execução (ciclo completo)")
-
-    save_jogadores(list(jogadores_map.values()))
-    save_resumo(resumo)
+    # 7. Guardar usage
     save_usage()
+
+    # Relatório final
+    print("\n" + "="*50)
+    print("✅ RECOLHA CONCLUÍDA (Premier League)")
+    print("="*50)
+    print(f"🏆 Liga: {league_name}")
+    print(f"🏟️  Equipas: {len(equipas_data)}")
+    print(f"⚽ Jogadores: {total_new}")
+    print(f"🌐 Pedidos hoje: {REQUEST_COUNT_TODAY}")
+    if RATELIMIT_HEADERS:
+        print(f"📋 Rate limit headers: {RATELIMIT_HEADERS}")
+    print(f"📁 Ficheiros criados em {DATA_DIR}/")
 
 if __name__ == "__main__":
     main()

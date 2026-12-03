@@ -1,4 +1,4 @@
-name: Recolha Plantéis Jogadores
+name: Recolha Plantéis Jogadores (Premier League MVP)
 
 on:
   schedule:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   jogadores:
-    name: Recolher Plantéis
+    name: Recolher Plantéis (Premier League)
     runs-on: ubuntu-latest
     timeout-minutes: 120  # 2 horas (suficiente para 5.000 pedidos com pausas)
 
@@ -54,7 +54,7 @@ jobs:
 
       - name: Executar recolha de plantéis
         run: |
-          echo "🚀 A iniciar recolha de plantéis..."
+          echo "🚀 A iniciar recolha de plantéis (Premier League)..."
           python scripts/jogadores.py
 
       - name: Verificar alterações
@@ -73,7 +73,7 @@ jobs:
         run: |
           echo "💾 A fazer commit das alterações..."
           git add jogadores/
-          git commit -m "📸 Actualização plantéis: $(date -u +'%Y-%m-%d %H:%M') UTC ($(git diff --stat jogadores/ | head -1))"
+          git commit -m "📸 Actualização plantéis PL: $(date -u +'%Y-%m-%d %H:%M') UTC ($(git diff --stat jogadores/ | head -1))"
           git pull --rebase --autostash
           git push
           echo "✅ Push concluído"
