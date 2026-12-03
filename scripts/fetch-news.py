@@ -560,9 +560,9 @@ def fetch_via_jina(url: str, timeout: int = 20) -> dict:
     return {"full_text": "", "error": "jina_failed"}
 
 
-def fetch_full_article(url: str, timeout: int = 15, use_jina: bool = False) -> dict:
+def fetch_full_article(url: str, timeout: int = 30, use_jina: bool = False, max_retries: int = 3) -> dict:
     """Extrai artigo completo - tenta trafilatura primeiro, fallback jina.ai
-    Usa cache para evitar re-scraping da mesma URL."""
+    Usa cache para evitar re-scraping da mesma URL. Retry com backoff exponencial."""
     global SCRAPE_CACHE
 
     # Cache key: URL canónica
@@ -578,20 +578,53 @@ def fetch_full_article(url: str, timeout: int = 15, use_jina: bool = False) -> d
             # Expirado, remove do cache
             del SCRAPE_CACHE[cache_key]
 
+    # Headers realistas para evitar bloqueios
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+        "Accept-Language": "pt-PT,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Connection": "keep-alive",
+        "Upgrade-Insecure-Requests": "1",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "none",
+        "Sec-Fetch-User": "?1",
+        "Cache-Control": "max-age=0",
+    }
+
     # Se marcado para usar jina.ai (sites que bloqueiam), vai direto
     if use_jina:
-        result = fetch_via_jina(url, timeout)
-    else:
-        try:
-            # Headers para evitar bloqueios
-            headers = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-                "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
-            }
+        return fetch_via_jina_with_retry(url, timeout, max_retries)
 
+    # Tenta com trafilatura primeiro (com retry)
+    for attempt in range(max_retries):
+        try:
             response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+
+            # Log status para diagnóstico
+            logger.info(f"📡 {url[:80]}... Status: {response.status_code}")
+
+            if response.status_code == 403:
+                logger.warning(f"🚫 403 Forbidden para {url[:60]}... Tentando jina.ai")
+                return fetch_via_jina_with_retry(url, timeout, max_retries)
+
+            if response.status_code == 429:
+                retry_after = int(response.headers.get("Retry-After", 60))
+                logger.warning(f"⚠️ Rate limited (429). Aguardando {retry_after}s...")
+                time.sleep(retry_after)
+                continue
+
             response.raise_for_status()
+
+            # Verifica content-type
+            content_type = response.headers.get("content-type", "")
+            if "xml" in content_type or "rss" in content_type or "atom" in content_type:
+                # É um feed RSS/XML, não artigo HTML
+                logger.info(f"📄 Feed XML detectado para {url[:60]}")
+                return {"full_text": "", "error": "rss_feed", "content_type": content_type}
+
+            response.encoding = response.apparent_encoding or "utf-8"
 
             # Usa trafilatura para extrair artigo
             downloaded = response.text
@@ -624,28 +657,60 @@ def fetch_full_article(url: str, timeout: int = 15, use_jina: bool = False) -> d
                         "sitename": parsed.get("sitename", ""),
                         "language": parsed.get("language", ""),
                     }
+                    logger.info(f"✅ Artigo extraído: {len(full_text)} chars")
+                    return save_to_cache_and_return(cache_key, result)
                 else:
-                    result = fetch_via_jina(url, timeout)
+                    logger.warning(f"⚠️ Conteúdo curto/bloqueado ({len(full_text)} chars). Tentando jina.ai...")
+                    return fetch_via_jina_with_retry(url, timeout, max_retries)
             else:
-                result = fetch_via_jina(url, timeout)
+                logger.warning(f"⚠️ Trafilatura falhou para {url[:60]}. Tentando jina.ai...")
+                return fetch_via_jina_with_retry(url, timeout, max_retries)
 
         except requests.exceptions.Timeout:
-            logger.warning(f"⏱️ Timeout a buscar: {url}")
-            result = fetch_via_jina(url, timeout)
+            logger.warning(f"⏱️ Timeout ({timeout}s) a buscar: {url[:60]}... Tentativa {attempt+1}/{max_retries}")
+            if attempt == max_retries - 1:
+                return fetch_via_jina_with_retry(url, timeout, max_retries)
+            time.sleep(2 ** attempt)  # backoff exponencial
         except requests.exceptions.RequestException as e:
-            logger.warning(f"❌ Erro HTTP a buscar {url}: {e}")
-            result = fetch_via_jina(url, timeout)
+            logger.warning(f"❌ Erro HTTP a buscar {url[:60]}: {e}. Tentativa {attempt+1}/{max_retries}")
+            if attempt == max_retries - 1:
+                return fetch_via_jina_with_retry(url, timeout, max_retries)
+            time.sleep(2 ** attempt)
         except Exception as e:
-            logger.warning(f"❌ Erro a extrair artigo {url}: {e}")
-            result = fetch_via_jina(url, timeout)
+            logger.warning(f"❌ Erro a extrair artigo {url[:60]}: {e}. Tentativa {attempt+1}/{max_retries}")
+            if attempt == max_retries - 1:
+                return fetch_via_jina_with_retry(url, timeout, max_retries)
+            time.sleep(2 ** attempt)
 
-    # Guarda no cache (mesmo se falhou, para não re-tentar imediatamente)
+    # Se chegou aqui, todas as tentativas falharam
+    return fetch_via_jina_with_retry(url, timeout, max_retries)
+
+
+def fetch_via_jina_with_retry(url: str, timeout: int = 30, max_retries: int = 2) -> dict:
+    """Wrapper para jina.ai com retry"""
+    for attempt in range(max_retries):
+        try:
+            result = fetch_via_jina(url, timeout)
+            if result and isinstance(result, dict) and result.get("full_text"):
+                return save_to_cache_and_return(canonicalize_url(url), result)
+            if attempt < max_retries - 1:
+                time.sleep(2 ** attempt)
+        except Exception as e:
+            logger.warning(f"❌ jina.ai falhou para {url[:60]}: {e}")
+            if attempt == max_retries - 1:
+                break
+            time.sleep(2 ** attempt)
+
+    logger.error(f"❌ Todas as tentativas falharam para {url[:60]}")
+    return {"full_text": "", "error": "all_retries_failed"}
+
+
+def save_to_cache_and_return(cache_key: str, result: dict) -> dict:
+    """Guarda no cache e retorna resultado"""
     if result and isinstance(result, dict):
         SCRAPE_CACHE[cache_key] = (result, time.time())
-        # Guarda cache periodicamente (a cada 10 entradas novas)
         if len(SCRAPE_CACHE) % 10 == 0:
             save_scrape_cache(SCRAPE_CACHE)
-
     return result
 
 
