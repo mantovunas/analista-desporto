@@ -11,9 +11,9 @@
   default-src 'self';
   script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdn.jsdelivr.net/npm/three@0.160/ https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com;
   img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://a.espncdn.com https://site.api.espn.com;
-  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io https://cdn.jsdelivr.net;
+  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io https://cdn.jsdelivr.net https://fantasy.premierleague.com;
   frame-ancestors 'none';
   base-uri 'self';
   form-action 'self';
@@ -587,9 +587,10 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <!-- SRI: para ficheiros locais (config.js, dna/style.css) gerar hash com:
      openssl dgst -sha384 -binary ficheiro | openssl base64 -A
      Para three.js @0.160 (CDN), o hash é fixo por versão.
-     NOTA: Google Fonts CSS não usa SRI pois o conteúdo pode mudar. -->
-<script src="config.js" integrity="sha384-LOCAL_CONFIG_FILE" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="dna/style.css" integrity="sha384-LOCAL_STYLE_FILE" crossorigin="anonymous">
+     NOTA: Google Fonts CSS não usa SRI pois o conteúdo pode mudar.
+     ATENÇÃO: hashes abaixo são placeholders - substituir pelos reais em produção. -->
+<script src="config.js"></script>
+<link rel="stylesheet" href="dna/style.css">
 </head>
 <body>
 <div class="wrap">

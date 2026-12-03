@@ -103,3 +103,18 @@ AF_KEY = os.getenv("APIFOOTBALL_KEY", "")
 - Visão do projeto de fotos e fantasy: docs/VISAO_FOTOS_FANTASY.md.
 
 > **Para outra IA no futuro:** "Lê o PROJETO.md e este CLAUDE.md. Sou iniciante, falo português de Portugal. Quero [melhoria]. Dá-me passos numerados e o código completo dos ficheiros que mudarem. Não prometas resultados garantidos."
+
+---
+
+## Regras novas (pós-auditoria 2024-12-19)
+
+1. **Worker Cloudflare é só leitura** — nunca alterar `worker/worker.js` localmente; dar passos para utilizador colar no Dashboard.
+2. **CSP via meta tag** — GitHub Pages não permite headers HTTP; CSP só via `<meta http-equiv="Content-Security-Policy">`.
+3. **SRI em ficheiros locais** — hashes variam a cada mudança; não usar placeholders. Ou calcular hash real (`openssl dgst -sha384 -binary ficheiro | openssl base64 -A`) ou omitir.
+4. **`placar.yml` cron madrugada** — `*/10 0-1 * * *` UTC = 1h-2h Lisboa no verão. Usar `TZ: Europe/Lisbon` no cron ou remover.
+5. **Duplicação agendamento** — cron-job.org + GitHub Actions cron ambos disparam; proteção `ultimo_envio.txt` só cobre mensagem 9h.
+6. **Logos 404** — `ICON_ALIASES` deve mapear exatamente para nomes de ficheiro em `icons/clubs/` (case-sensitive no GitHub Pages).
+7. **`escHtml()` deve escapar apóstrofo** — `'` → `&#39;` para prevenir XSS em atributos HTML.
+8. **Limpeza só em `docs/LIMPEZA.md`** — nunca apagar ficheiros directamente; só propor.
+9. **Rate limiting Bzzoiro** — frontend tem `API_RATE_LIMIT` client-side mas não persistente; `jogadores.py` tem seu próprio rate limiting server-side.
+10. **`requirements.txt` versões fixadas** — usar `pacote==versão` para reprodutibilidade.

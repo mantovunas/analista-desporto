@@ -1930,3 +1930,30 @@ requests
   3. ❌ Não criem ficheiros de conversão de chaves (ex.: `converter.html` — foi apagado).
   4. ❌ Não mudes o formato das variáveis `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` para JWK ou PEM.
 - **Limites conhecidos:** atraso até ~1 min + latência da ESPN; jogo que vire a meia-noite pode sair da scoreboard; plano gratuito do Worker = 100.000 req/dia (suficiente).
+
+---
+
+## 15. Auditoria 2024-12-19
+
+**Resumo:** 3 ALTO, 8 MÉDIO, 15 BAIXO. 6 corrigidos nesta execução.
+
+**Principais achados:**
+1. **Worker Cloudflare (ALTO ×3):** SSRF em `/sub`, CORS permissivo, `/unsub` sem validação de ownership — **ação necessária no Cloudflare Dashboard** (ver `docs/AUDITORIA.md` Bloco E).
+2. **`placar.yml` cron madrugada (MÉDIO):** `*/10 0-1 * * *` UTC = 1h-2h Lisboa no verão (acorda utilizador). Solução: usar `TZ: Europe/Lisbon` ou remover cron noturno.
+3. **Duplicação agendamento (MÉDIO):** cron-job.org + GitHub Actions cron ambos disparam `daily.yml`; proteção `ultimo_envio.txt` só cobre mensagem 9h, não resultados (23h30).
+4. **Logos 404 em produção (BAIXO):** causa = mapeamento `ICON_ALIASES` incompleto vs ficheiros reais em `icons/clubs/` (GitHub Pages distingue maiúsculas/minúsculas).
+
+**Corrigidos nesta execução:**
+- `scripts/fetch-news.py`: IndentationError linha 641 corrigido.
+- `index.html`: CSP duplicatas removidas (`img-src`, `font-src`); `connect-src` adicionado para `cdn.jsdelivr.net` e `fantasy.premierleague.com`.
+- `index.html`: SRI placeholders removidos de `config.js` e `dna/style.css`.
+- `.env.example`: criado com placeholders para onboarding.
+- `index.html`: `escHtml()` agora escapa apóstrofo (`'`) além de `& < > "` para prevenir XSS em atributos.
+
+**Para decidir (lista curta):**
+1. Corrigir Worker (SSRF/CORS/unsub) no Cloudflare Dashboard — **ALTO**.
+2. Remover/ajustar cron `0-1` do `placar.yml` — **MÉDIO**.
+3. Unificar agendamento (só cron-job.org) ou adicionar proteção para modo `resultados` — **MÉDIO**.
+4. Fixar versões em `requirements.txt` — **BAIXO**.
+5. Completar `ICON_ALIASES` para logos — **BAIXO**.
+6. Apagar ficheiros lixo (ver `docs/LIMPEZA.md`) — **BAIXO**.

@@ -614,6 +614,15 @@ def fetch_full_article(url: str, timeout: int = 15, use_jina: bool = False) -> d
                 if full_text and len(full_text) > 200 and not is_blocked_content(full_text):
                     result = {
                         "full_text": full_text,
+                        "title": parsed.get("title", ""),
+                        "author": parsed.get("author", ""),
+                        "date": parsed.get("date", ""),
+                        "description": parsed.get("description", ""),
+                        "categories": parsed.get("categories", []),
+                        "tags": parsed.get("tags", []),
+                        "image_url": parsed.get("image", ""),
+                        "sitename": parsed.get("sitename", ""),
+                        "language": parsed.get("language", ""),
                     }
                 else:
                     result = fetch_via_jina(url, timeout)
@@ -638,30 +647,6 @@ def fetch_full_article(url: str, timeout: int = 15, use_jina: bool = False) -> d
             save_scrape_cache(SCRAPE_CACHE)
 
     return result
-                    "title": parsed.get("title", ""),
-                    "author": parsed.get("author", ""),
-                    "date": parsed.get("date", ""),
-                    "description": parsed.get("description", ""),
-                    "categories": parsed.get("categories", []),
-                    "tags": parsed.get("tags", []),
-                    "image_url": parsed.get("image", ""),
-                    "sitename": parsed.get("sitename", ""),
-                    "language": parsed.get("language", ""),
-                }
-
-        # Fallback: jina.ai se trafilatura falhou ou conteúdo bloqueado
-        logger.info(f"🔄 Trafilatura falhou/insuficiente, a tentar jina.ai para {url}")
-        return fetch_via_jina(url, timeout)
-
-    except requests.exceptions.Timeout:
-        logger.warning(f"⏱️ Timeout a buscar: {url}")
-        return fetch_via_jina(url, timeout)
-    except requests.exceptions.RequestException as e:
-        logger.warning(f"❌ Erro HTTP a buscar {url}: {e}")
-        return fetch_via_jina(url, timeout)
-    except Exception as e:
-        logger.warning(f"❌ Erro a extrair artigo {url}: {e}")
-        return fetch_via_jina(url, timeout)
 
 
 def is_blocked_content(text: str) -> bool:
