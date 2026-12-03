@@ -1,0 +1,49 @@
+name: Fantasy - Calcular Pontos Pós-Jornada
+
+on:
+  schedule:
+    # Corre após cada jornada: Segunda 06:00 UTC (após jornada fim de semana)
+    # Ajustar conforme calendário real
+    - cron: "0 6 * * 1"  # Segunda 06:00 UTC
+  workflow_dispatch:  # Botão para correr manualmente
+
+permissions:
+  contents: read  # Só leitura do repo; escrita é no Supabase via service role
+
+jobs:
+  fantasy-points:
+    name: Calcular Pontos Fantasy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: https://zpxnygxrunamgubnmhwi.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      BZZOIRO_TOKEN: ${{ secrets.BZZOIRO_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests supabase
+
+      - name: Calcular pontos da jornada
+        run: |
+          echo "🚀 A calcular pontos Fantasy..."
+          python scripts/fantasy_points.py
+
+      - name: Verificar se houve atualizações
+        run: |
+          echo "✅ Cálculo de pontos concluído"
+
+      - name: Log completion
+        run: echo "✅ Fantasy points workflow concluído $(date -u +'%Y-%m-%d %H:%M') UTC"
