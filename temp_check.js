@@ -552,12 +552,21 @@ function clubIconImg(teamName, size = 28, options = {}) {
   const radiusStyle = `border-radius:${radius}px;`;
   const shadowStyle = shadow ? 'box-shadow:0 1px 2px rgba(0,0,0,.08);' : '';
   const imgStyle = `width:${size}px;height:${size}px;${radiusStyle}object-fit:contain;${bgStyle}${borderStyle}${shadowStyle}`;
-  const onError = `this.onerror=null;this.style.display='none';`;
+
+  // Placeholder com iniciais do clube
+  const initials = teamName
+    .split(' ')
+    .map(w => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 3);
+  const placeholderStyle = `width:${size}px;height:${size}px;${radiusStyle}background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;font-size:${Math.max(10, size * 0.35)}px;`;
+  const onError = `this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';`;
 
   if (noWrap) {
-    return `<img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" onerror="${onError}">`;
+    return `<img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" onerror="${onError}"><span class="club-placeholder" style="${placeholderStyle}" aria-hidden="true">${escHtml(initials)}</span>`;
   }
-  return `<span class="club-icon-wrap" style="display:inline-flex;align-items:center;vertical-align:middle;line-height:0"><img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" onerror="${onError}"></span>`;
+  return `<span class="club-icon-wrap" style="display:inline-flex;align-items:center;vertical-align:middle;line-height:0;position:relative"><img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" onerror="${onError}"><span class="club-placeholder" style="${placeholderStyle}" aria-hidden="true">${escHtml(initials)}</span></span>`;
 }
 
 // Pré-carrega ícones (opcional: aquece cache do browser)
