@@ -111,44 +111,7 @@ jobs:
         if: always()
         run: |
           echo "🧹 A limpar notícias antigas (>6 meses) no archive..."
-          python -c "
-import json, os
-from datetime import datetime, timedelta
-
-archive_path = 'site/data/news_archive.json'
-retention_days = 180
-
-if os.path.exists(archive_path):
-    with open(archive_path, 'r', encoding='utf-8') as f:
-        data = json.load(f)
-
-    news = data.get('news', [])
-    cutoff = datetime.now() - timedelta(days=retention_days)
-    filtered = []
-    removed = 0
-    for n in news:
-        dt_str = n.get('published_at') or n.get('processed_at') or ''
-        try:
-            dt = datetime.fromisoformat(dt_str.replace('Z', '+00:00'))
-            if dt >= cutoff:
-                filtered.append(n)
-            else:
-                removed += 1
-        except:
-            filtered.append(n)  # mantém se data inválida
-
-    if removed > 0:
-        data['news'] = filtered
-        data['updated_at'] = datetime.now().isoformat()
-        data['total'] = len(filtered)
-        with open(archive_path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        print(f'🗑️ Removidas {removed} notícias antigas (>180 dias)')
-    else:
-        print('ℹ️ Nenhuma notícia para remover')
-else:
-    print('ℹ️ Archive não existe, nada a limpar')
-  "
+          python scripts/cleanup_news_archive.py
 
       - name: Check if final changed
         id: check_final
