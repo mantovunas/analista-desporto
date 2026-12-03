@@ -2791,17 +2791,28 @@ async function deleteAccount() {
     await client.from("membros_liga").delete().eq("utilizador", currentUser.id);
     await client.from("perfis").delete().eq("id", currentUser.id);
 
-    // Apaga utilizador do Auth (precisa service_role, mas tentamos)
-    const { error } = await client.auth.admin.deleteUser(currentUser.id);
-    if (error) console.warn("[Supabase] Apagar auth user (precisa service_role):", error);
+    // Apaga utilizador do Auth via Edge Function (usa service_role no backend)
+    const response = await fetch(`${window.SUPABASE_URL}/functions/v1/delete-user`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${window.SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ user_id: currentUser.id }),
+    })
 
-    currentUser = null;
-    localStorage.removeItem("radar_fantasy");
-    renderFantasyTab();
-    alert("Conta apagada.");
+    const result = await response.json()
+    if (!response.ok) {
+      console.warn("[Supabase] Erro ao apagar auth user:", result.error)
+    }
+
+    currentUser = null
+    localStorage.removeItem("radar_fantasy")
+    renderFantasyTab()
+    alert("Conta apagada com sucesso.")
   } catch (e) {
-    console.error("[Supabase] Erro a apagar conta:", e);
-    alert("Erro a apagar conta: " + e.message);
+    console.error("[Supabase] Erro a apagar conta:", e)
+    alert("Erro a apagar conta: " + e.message)
   }
 }
 
