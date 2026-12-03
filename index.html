@@ -2442,9 +2442,10 @@ const FANTASY_POINTS = {
   captain_multiplier: 2
 };
 
-// Cache
-let FANTASY_PLAYERS_CACHE = null;
+// Cache dos dados estáticos (carregados dos ficheiros JSON do GitHub Actions)
+let FANTASY_LEAGUES_CACHE = null;
 let FANTASY_TEAMS_CACHE = null;
+let FANTASY_PLAYERS_CACHE = null;
 
 // Load fantasy team from localStorage
 function loadFantasyTeam() {
@@ -2468,48 +2469,84 @@ function saveFantasyTeam(team) {
   }
 }
 
-// Load teams for a specific league from Bzzoiro
-async function loadLeagueTeams(leagueId) {
-  console.log("[Fantasy] loadLeagueTeams called for leagueId:", leagueId);
-  if (FANTASY_TEAMS_CACHE[leagueId]) {
-    console.log("[Fantasy] Cache hit for leagueId:", leagueId);
-    return FANTASY_TEAMS_CACHE[leagueId];
-  }
-
-  const token = getToken();
-  if (!token) {
-    console.warn("[Fantasy] No token for loadLeagueTeams");
-    return [];
-  }
+// Carrega ligas do ficheiro JSON estático (gerado pelo GitHub Actions)
+async function loadLeaguesFromJSON() {
+  if (FANTASY_LEAGUES_CACHE) return FANTASY_LEAGUES_CACHE;
 
   try {
-    console.log("[Fantasy] Fetching teams for leagueId:", leagueId);
-    const url = `https://sports.bzzoiro.com/api/v2/teams/?league_id=${leagueId}`;
-    console.log("[Fantasy] Request URL:", url);
-    const resp = await fetchWithTimeout(url, {
-      headers: {"Authorization": `Token ${getToken()}`}
-    }, 10000);
-    console.log("[Fantasy] Response status:", resp.status, resp.statusText);
-    console.log("[Fantasy] Response headers:", [...resp.headers.entries()]);
-    if (!resp.ok) {
-      const errorText = await resp.text();
-      console.error("[Fantasy] Error response:", errorText);
-      throw new Error(`${resp.status} ${resp.statusText}: ${errorText}`);
-    }
+    const base = ON_PAGES ? `https://raw.githubusercontent.com/${REPO}/main/jogadores/` : "jogadores/";
+    const resp = await fetchWithTimeout(base + "ligas.json?t=" + Math.floor(Date.now()/60000), {}, 10000);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
-    console.log("[Fantasy] Response data keys:", Object.keys(data));
-    console.log("[Fantasy] Results count:", data.results?.length);
-    FANTASY_TEAMS_CACHE[leagueId] = data.results || [];
-    console.log("[Fantasy] Cached", FANTASY_TEAMS_CACHE[leagueId]?.length, "teams for leagueId:", leagueId);
-    return FANTASY_TEAMS_CACHE[leagueId];
+    FANTASY_LEAGUES_CACHE = data;
+    return data;
   } catch (e) {
-    console.warn("[Fantasy] Erro a carregar equipas da liga", leagueId, ":", e);
-    console.error(e);
+    console.warn("[Fantasy] Erro a carregar ligas.json:", e);
     return [];
   }
 }
 
-// Load all teams for all fantasy leagues
+// Carrega equipas do ficheiro JSON estático
+async function loadTeamsFromJSON(leagueId) {
+  const cacheKey = `teams_${leagueId}`;
+  if (FANTASY_TEAMS_CACHE && FANTASY_TEAMS_CACHE[cacheKey]) {
+    return FANTASY_TEAMS_CACHE[cacheKey];
+  }
+
+  try {
+    const base = ON_PAGES ? `https://raw.githubusercontent.com/${REPO}/main/jogadores/` : "jogadores/";
+    const resp = await fetchWithTimeout(base + "equipas.json?t=" + Math.floor(Date.now()/60000), {}, 10000);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const allTeams = await resp.json();
+    // Filtrar por liga
+    const teams = allTeams.filter(t => t.liga_id === leagueId);
+    if (!FANTASY_TEAMS_CACHE) FANTASY_TEAMS_CACHE = {};
+    FANTASY_TEAMS_CACHE[cacheKey] = teams;
+    return teams;
+  } catch (e) {
+    console.warn("[Fantasy] Erro a carregar equipas.json:", e);
+    return [];
+  }
+}
+
+// Carrega jogadores do ficheiro JSON estático
+async function loadPlayersFromJSON(leagueId) {
+  const cacheKey = `players_${leagueId}`;
+  if (FANTASY_PLAYERS_CACHE && FANTASY_PLAYERS_CACHE[cacheKey]) {
+    return FANTASY_PLAYERS_CACHE[cacheKey];
+  }
+
+  try {
+    const base = ON_PAGES ? `https://raw.githubusercontent.com/${REPO}/main/jogadores/` : "jogadores/";
+    const resp = await fetchWithTimeout(base + "jogadores.json?t=" + Math.floor(Date.now()/60000), {}, 10000);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const allPlayers = await resp.json();
+    // Filtrar por liga
+    const players = allPlayers.filter(p => p.liga_id === leagueId);
+    if (!FANTASY_PLAYERS_CACHE) FANTASY_PLAYERS_CACHE = {};
+    FANTASY_PLAYERS_CACHE[cacheKey] = players;
+    return players;
+  } catch (e) {
+    console.warn("[Fantasy] Erro a carregar jogadores.json:", e);
+    return [];
+  }
+}
+
+// Verifica se os dados da Fantasy estão disponíveis
+async function checkFantasyDataAvailable() {
+  const leagues = await loadLeaguesFromJSON();
+  return leagues.length > 0;
+}
+
+// Substitui loadLeagueTeams - lê do JSON estático
+async function loadLeagueTeams(leagueId) {
+  console.log("[Fantasy] loadLeagueTeams called for leagueId:", leagueId);
+  const teams = await loadTeamsFromJSON(leagueId);
+  console.log("[Fantasy] loadLeagueTeams returned", teams?.length, "teams for leagueId:", leagueId);
+  return teams;
+}
+
+// Load all teams for all fantasy leagues (do JSON)
 async function loadAllLeagueTeams() {
   console.log("[Fantasy] loadAllLeagueTeams called");
   const allTeams = [];
@@ -2526,34 +2563,53 @@ async function loadAllLeagueTeams() {
   return allTeams;
 }
 
-function getToken() {
-  const token = localStorage.getItem("BZZOIRO_TOKEN") || "";
-  return token;
+// Load all players from all fantasy leagues (do JSON)
+async function loadAllLeaguePlayers() {
+  console.log("[Fantasy] loadAllLeaguePlayers called");
+  const teams = await loadAllLeagueTeams();
+  console.log("[Fantasy] loadAllLeagueTeams returned", teams?.length, "teams");
+  const allPlayers = [];
+
+  for (const team of teams) {
+    console.log("[Fantasy] Loading squad for", team.name, "(ID:", team.id, ")");
+    const players = await loadPlayersFromJSON(team.leagueId);
+    const teamPlayers = players.filter(p => p.equipa_id === team.id_bzzoiro);
+    console.log("[Fantasy] loadPlayersFromJSON returned", teamPlayers?.length, "players for", team.name);
+    for (const p of teamPlayers) {
+      const pos = POS_MAP[p.posicao_bz] || "MED";
+      const price = calculatePlayerPrice(p);
+      allPlayers.push({
+        id: p.id_bzzoiro,
+        name: p.nome,
+        shortName: null, // Bzzoiro não tem short_name no JSON actual
+        position: pos,
+        bzPosition: p.posicao_bz,
+        teamId: p.equipa_id,
+        teamName: p.equipa,
+        teamShort: team.short_name,
+        leagueId: p.liga_id,
+        leagueName: team.leagueName,
+        leagueShort: team.leagueShort,
+        jersey: p.camisola,
+        nationality: p.nacionalidade,
+        price: price,
+        rating: p.rating,
+        marketValue: p.valor_mercado,
+        photo: p.tem_foto ? `https://sports.bzzoiro.com/img/player/${p.id_bzzoiro}/` : null,
+        temFoto: p.tem_foto
+      });
+    }
+  }
+  console.log("[Fantasy] loadAllLeaguePlayers returning", allPlayers.length, "players");
+  return allPlayers;
 }
 
-// Load all players from a team
-async function loadTeamSquad(teamId) {
-  console.log("[Fantasy] loadTeamSquad called for teamId:", teamId);
-  const token = getToken();
-  if (!token) {
-    console.warn("[Fantasy] No token for loadTeamSquad");
-    return [];
+// Mantém jogadorFoto para pedir fotos directamente à Bzzoiro (sem chave)
+async function jogadorFoto(idBzzoiro, nome, equipa) {
+  if (idBzzoiro) {
+    return `https://sports.bzzoiro.com/img/player/${idBzzoiro}/`;
   }
-
-  try {
-    console.log("[Fantasy] Fetching squad for teamId:", teamId);
-    const resp = await fetchWithTimeout(`https://sports.bzzoiro.com/api/v2/teams/${teamId}/squad`, {
-      headers: {"Authorization": `Token ${getToken()}`}
-    }, 10000);
-    console.log("[Fantasy] Response status:", resp.status);
-    if (!resp.ok) throw new Error(resp.status);
-    const data = await resp.json();
-    console.log("[Fantasy] Squad data received, players:", data.players?.length);
-    return data.players || [];
-  } catch (e) {
-    console.warn(`[Fantasy] Erro a carregar plantel ${teamId}:`, e);
-    return [];
-  }
+  return null;
 }
 
 // Calculate player price based on position and rating
@@ -2857,32 +2913,12 @@ async function renderFantasy() {
 let FANTASY_STATS_CACHE = {};
 let FANTASY_MATCHDAY_LOCK = null; // matchday number that is locked
 
-// Load player stats for a specific matchday from Bzzoiro
+// Load player stats for a specific matchday — DESACTIVADO no browser
+// Os stats de jornada não estão nos ficheiros JSON estáticos.
+// Para activar: gerar ficheiro stats.json no GitHub Actions e ler daqui.
 async function loadPlayerMatchdayStats(playerId, matchday) {
-  const cacheKey = `${playerId}-${matchday}`;
-  if (FANTASY_STATS_CACHE[cacheKey]) return FANTASY_STATS_CACHE[cacheKey];
-
-  const token = getToken();
-  if (!token) return null;
-
-  try {
-    // Bzzoiro stats endpoint returns all matches for a player
-    const resp = await fetchWithTimeout(`https://sports.bzzoiro.com/api/v2/players/${playerId}/stats/`, {
-      headers: {"Authorization": `Token ${getToken()}`}
-    }, 10000);
-    if (!resp.ok) throw new Error(resp.status);
-    const data = await resp.json();
-
-    // Filter stats for the specific matchday
-    // Bzzoiro stats have event_id, we need to match with matchday
-    // For simplicity, we'll use the event date to determine matchday
-    const stats = data.results || [];
-    FANTASY_STATS_CACHE[cacheKey] = stats;
-    return stats;
-  } catch (e) {
-    console.warn(`Erro a carregar stats do jogador ${playerId}:`, e);
-    return null;
-  }
+  console.warn("[Fantasy] loadPlayerMatchdayStats desactivado — stats de jornada não disponíveis no JSON estático");
+  return null;
 }
 
 // Calculate fantasy points for a player in a specific match
@@ -3150,21 +3186,21 @@ async function renderFantasyTab() {
   el.innerHTML = `
     <div class="lead" style="text-align:center;padding:40px">
       <div style="font-size:32px">⚽</div>
-      <div class="muted" style="margin-top:8px">A carregar jogadores da Fantasy...</div>
-      <div class="muted" style="margin-top:4px;font-size:12px">A buscar dados da Bzzoiro (pode demorar alguns segundos)...</div>
+      <div class="muted" style="margin-top:8px">A carregar dados da Fantasy...</div>
+      <div class="muted" style="margin-top:4px;font-size:12px">A ler ficheiros JSON (gerados pelo GitHub Actions)...</div>
     </div>
   `;
 
   try {
-    console.log("[Fantasy] Checking token...");
-    const token = getToken();
-    console.log("[Fantasy] Token:", token ? "present" : "MISSING!");
-    if (!token) {
+    console.log("[Fantasy] Checking JSON data availability...");
+    const dataAvailable = await checkFantasyDataAvailable();
+    console.log("[Fantasy] Data available:", dataAvailable);
+    if (!dataAvailable) {
       el.innerHTML = `
         <div class="lead" style="text-align:center;padding:40px">
-          <div style="font-size:32px">🔑</div>
-          <div class="muted" style="margin-top:8px">Token BZZOIRO_TOKEN não encontrado</div>
-          <div class="muted" style="margin-top:4px;font-size:12px">Adiciona o token no localStorage: localStorage.setItem('BZZOIRO_TOKEN', 'o_teu_token')</div>
+          <div style="font-size:32px">📦</div>
+          <div class="muted" style="margin-top:8px">Dados da Fantasy ainda não disponíveis</div>
+          <div class="muted" style="margin-top:4px;font-size:12px">O GitHub Actions corre às 03:00 UTC para gerar os ficheiros JSON.<br>Se acabou de activar o workflow, aguarde alguns minutos.</div>
           <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
         </div>
       `;
