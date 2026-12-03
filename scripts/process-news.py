@@ -23,6 +23,14 @@ logger = logging.getLogger(__name__)
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free")
 
+# Modelos de fallback (tentados em ordem se o principal falhar)
+FALLBACK_MODELS = [
+    "meta-llama/llama-3.1-8b-instruct:free",
+    "google/gemma-2-9b-it:free",
+    "microsoft/phi-3-mini-128k-instruct:free",
+    "qwen/qwen-2.5-7b-instruct:free",
+]
+
 # Limites
 MAX_TOKENS = 3000
 TEMPERATURE = 0.3
@@ -217,13 +225,16 @@ DEVOLVE APENAS JSON VÁLIDO, SEM TEXTO ADICIONAL, SEM MARKDOWN, SEM EXPLICAÇÕE
 
 
 def call_openrouter(prompt: dict) -> Optional[dict]:
-    """Chama OpenRouter API com retry e circuit breaker"""
+    """Chama OpenRouter API com retry, circuit breaker e fallback de modelos"""
     if not os.getenv("OPENROUTER_API_KEY"):
         logger.warning("⚠️ OPENROUTER_API_KEY não definida - a saltar IA")
         return None
 
-    payload = {
-        "model": os.getenv("OPENROUTER_MODEL", "google/gemma-2-9b-it:free"),
+    # Constrói lista de modelos a tentar (principal + fallbacks)
+    primary_model = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free")
+    models_to_try = [primary_model] + [m for m in FALLBACK_MODELS if m != primary_model]
+
+    base_payload = {
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": USER_PROMPT_TEMPLATE.format(
@@ -236,12 +247,15 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
                 full_text=prompt.get("full_text", "")[:12000]
             )}
         ],
-        "max_tokens": 3000,
-        "temperature": 0.3,
+        "max_tokens": MAX_TOKENS,
+        "temperature": TEMPERATURE,
         "response_format": {"type": "json_object"}
     }
 
-    def _make_request():
+    def _make_request_with_model(model: str) -> Optional[dict]:
+        """Tenta chamar a API com um modelo específico"""
+        payload = {**base_payload, "model": model}
+
         for attempt in range(3):
             try:
                 response = requests.post(
@@ -258,9 +272,16 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
 
                 if response.status_code == 429:
                     wait = 2 ** (attempt + 1) * 10
-                    logger.warning(f"Rate limited, a aguardar {wait}s...")
+                    logger.warning(f"[{model}] Rate limited, a aguardar {wait}s...")
                     time.sleep(wait)
                     continue
+
+                if response.status_code >= 500:
+                    logger.warning(f"[{model}] Erro servidor {response.status_code}, tentativa {attempt+1}")
+                    if attempt < 2:
+                        time.sleep(10 * (attempt + 1))
+                        continue
+                    return None
 
                 response.raise_for_status()
                 result = response.json()
@@ -271,25 +292,39 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
                     parsed = json.loads(content)
                     if not parsed.get("content"):
                         parsed["content"] = ""
+                    logger.info(f"✅ [{model}] Resposta OK ({len(content)} chars)")
                     return parsed
                 except json.JSONDecodeError:
-                    logger.warning(f"Resposta não é JSON válido: {content[:200]}")
+                    logger.warning(f"[{model}] Resposta não é JSON válido: {content[:200]}")
                     continue
 
             except requests.exceptions.RequestException as e:
-                logger.warning(f"Tentativa {attempt+1} falhou: {e}")
+                logger.warning(f"[{model}] Tentativa {attempt+1} falhou: {e}")
                 if attempt < 2:
                     time.sleep(10 * (attempt + 1))
                     continue
-                raise  # Re-raise para o circuit breaker contar
+                return None
 
         return None
 
-    try:
-        return openrouter_circuit.call(_make_request)
-    except Exception as e:
-        logger.error(f"Circuit breaker impediu chamada: {e}")
-        return None
+    # Tenta modelos em ordem
+    for model in models_to_try:
+        logger.info(f"🤖 A tentar modelo: {model}")
+        result = None
+        try:
+            result = openrouter_circuit.call(_make_request_with_model, model)
+        except Exception as e:
+            logger.error(f"[{model}] Circuit breaker impediu chamada: {e}")
+            result = None
+
+        if result:
+            logger.info(f"✅ Modelo {model} funcionou!")
+            return result
+        else:
+            logger.warning(f"❌ Modelo {model} falhou, a tentar próximo...")
+
+    logger.error("❌ Todos os modelos falharam")
+    return None
 
 
 # ============================================
