@@ -1,0 +1,352 @@
+[
+  {
+    "id_bzzoiro": 18,
+    "nome": "Arsenal",
+    "nome_normalizado": "arsenal",
+    "liga_id": 1,
+    "short_name": "Arsenal"
+  },
+  {
+    "id_bzzoiro": 3,
+    "nome": "Aston Villa",
+    "nome_normalizado": "aston villa",
+    "liga_id": 1,
+    "short_name": "Aston Villa"
+  },
+  {
+    "id_bzzoiro": 1414,
+    "nome": "Barnsley",
+    "nome_normalizado": "barnsley",
+    "liga_id": 1,
+    "short_name": "Barnsley"
+  },
+  {
+    "id_bzzoiro": 199,
+    "nome": "Birmingham City",
+    "nome_normalizado": "birmingham city",
+    "liga_id": 1,
+    "short_name": "Birmingham"
+  },
+  {
+    "id_bzzoiro": 218,
+    "nome": "Blackburn Rovers",
+    "nome_normalizado": "blackburn rovers",
+    "liga_id": 1,
+    "short_name": "Blackburn"
+  },
+  {
+    "id_bzzoiro": 1246,
+    "nome": "Blackpool",
+    "nome_normalizado": "blackpool",
+    "liga_id": 1,
+    "short_name": "Blackpool"
+  },
+  {
+    "id_bzzoiro": 1247,
+    "nome": "Bolton Wanderers",
+    "nome_normalizado": "bolton wanderers",
+    "liga_id": 1,
+    "short_name": "Bolton"
+  },
+  {
+    "id_bzzoiro": 2,
+    "nome": "Bournemouth",
+    "nome_normalizado": "bournemouth",
+    "liga_id": 1,
+    "short_name": "Bournemouth"
+  },
+  {
+    "id_bzzoiro": 1416,
+    "nome": "Bradford City",
+    "nome_normalizado": "bradford city",
+    "liga_id": 1,
+    "short_name": "Bradford"
+  },
+  {
+    "id_bzzoiro": 16,
+    "nome": "Brentford",
+    "nome_normalizado": "brentford",
+    "liga_id": 1,
+    "short_name": "Brentford"
+  },
+  {
+    "id_bzzoiro": 5,
+    "nome": "Brighton & Hove Albion",
+    "nome_normalizado": "brighton & hove albion",
+    "liga_id": 1,
+    "short_name": "Brighton"
+  },
+  {
+    "id_bzzoiro": 10,
+    "nome": "Burnley",
+    "nome_normalizado": "burnley",
+    "liga_id": 1,
+    "short_name": "Burnley"
+  },
+  {
+    "id_bzzoiro": 201,
+    "nome": "Charlton Athletic",
+    "nome_normalizado": "charlton athletic",
+    "liga_id": 1,
+    "short_name": "Charlton"
+  },
+  {
+    "id_bzzoiro": 13,
+    "nome": "Chelsea",
+    "nome_normalizado": "chelsea",
+    "liga_id": 1,
+    "short_name": "Chelsea"
+  },
+  {
+    "id_bzzoiro": 203,
+    "nome": "Coventry City",
+    "nome_normalizado": "coventry city",
+    "liga_id": 1,
+    "short_name": "Coventry"
+  },
+  {
+    "id_bzzoiro": 14,
+    "nome": "Crystal Palace",
+    "nome_normalizado": "crystal palace",
+    "liga_id": 1,
+    "short_name": "Crystal Palace"
+  },
+  {
+    "id_bzzoiro": 216,
+    "nome": "Derby County",
+    "nome_normalizado": "derby county",
+    "liga_id": 1,
+    "short_name": "Derby"
+  },
+  {
+    "id_bzzoiro": 20,
+    "nome": "Everton",
+    "nome_normalizado": "everton",
+    "liga_id": 1,
+    "short_name": "Everton"
+  },
+  {
+    "id_bzzoiro": 6,
+    "nome": "Fulham",
+    "nome_normalizado": "fulham",
+    "liga_id": 1,
+    "short_name": "Fulham"
+  },
+  {
+    "id_bzzoiro": 1250,
+    "nome": "Huddersfield Town",
+    "nome_normalizado": "huddersfield town",
+    "liga_id": 1,
+    "short_name": "Huddersfield"
+  },
+  {
+    "id_bzzoiro": 204,
+    "nome": "Hull City",
+    "nome_normalizado": "hull city",
+    "liga_id": 1,
+    "short_name": "Hull"
+  },
+  {
+    "id_bzzoiro": 200,
+    "nome": "Ipswich Town",
+    "nome_normalizado": "ipswich town",
+    "liga_id": 1,
+    "short_name": "Ipswich"
+  },
+  {
+    "id_bzzoiro": 19,
+    "nome": "Leeds United",
+    "nome_normalizado": "leeds united",
+    "liga_id": 1,
+    "short_name": "Leeds"
+  },
+  {
+    "id_bzzoiro": 221,
+    "nome": "Leicester City",
+    "nome_normalizado": "leicester city",
+    "liga_id": 1,
+    "short_name": "Leicester"
+  },
+  {
+    "id_bzzoiro": 1,
+    "nome": "Liverpool FC",
+    "nome_normalizado": "liverpool fc",
+    "liga_id": 1,
+    "short_name": "Liverpool"
+  },
+  {
+    "id_bzzoiro": 1251,
+    "nome": "Luton Town",
+    "nome_normalizado": "luton town",
+    "liga_id": 1,
+    "short_name": "Luton"
+  },
+  {
+    "id_bzzoiro": 12,
+    "nome": "Manchester City",
+    "nome_normalizado": "manchester city",
+    "liga_id": 1,
+    "short_name": "Man City"
+  },
+  {
+    "id_bzzoiro": 17,
+    "nome": "Manchester United",
+    "nome_normalizado": "manchester united",
+    "liga_id": 1,
+    "short_name": "Man Utd"
+  },
+  {
+    "id_bzzoiro": 207,
+    "nome": "Middlesbrough",
+    "nome_normalizado": "middlesbrough",
+    "liga_id": 1,
+    "short_name": "Middlesbrough"
+  },
+  {
+    "id_bzzoiro": 1256,
+    "nome": "Milton Keynes Dons",
+    "nome_normalizado": "milton keynes dons",
+    "liga_id": 1,
+    "short_name": "MK Dons"
+  },
+  {
+    "id_bzzoiro": 4,
+    "nome": "Newcastle United",
+    "nome_normalizado": "newcastle united",
+    "liga_id": 1,
+    "short_name": "Newcastle"
+  },
+  {
+    "id_bzzoiro": 209,
+    "nome": "Norwich City",
+    "nome_normalizado": "norwich city",
+    "liga_id": 1,
+    "short_name": "Norwich"
+  },
+  {
+    "id_bzzoiro": 15,
+    "nome": "Nottingham Forest",
+    "nome_normalizado": "nottingham forest",
+    "liga_id": 1,
+    "short_name": "Forest"
+  },
+  {
+    "id_bzzoiro": 1446,
+    "nome": "Oldham Athletic",
+    "nome_normalizado": "oldham athletic",
+    "liga_id": 1,
+    "short_name": "Oldham"
+  },
+  {
+    "id_bzzoiro": 212,
+    "nome": "Portsmouth",
+    "nome_normalizado": "portsmouth",
+    "liga_id": 1,
+    "short_name": "Portsmouth"
+  },
+  {
+    "id_bzzoiro": 213,
+    "nome": "Queens Park Rangers",
+    "nome_normalizado": "queens park rangers",
+    "liga_id": 1,
+    "short_name": "QPR"
+  },
+  {
+    "id_bzzoiro": 1248,
+    "nome": "Reading",
+    "nome_normalizado": "reading",
+    "liga_id": 1,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 219,
+    "nome": "Sheffield United",
+    "nome_normalizado": "sheffield united",
+    "liga_id": 1,
+    "short_name": "Sheffield Utd"
+  },
+  {
+    "id_bzzoiro": 222,
+    "nome": "Sheffield Wednesday",
+    "nome_normalizado": "sheffield wednesday",
+    "liga_id": 1,
+    "short_name": "Sheffield Wed"
+  },
+  {
+    "id_bzzoiro": 205,
+    "nome": "Southampton",
+    "nome_normalizado": "southampton",
+    "liga_id": 1,
+    "short_name": "Southampton"
+  },
+  {
+    "id_bzzoiro": 215,
+    "nome": "Stoke City",
+    "nome_normalizado": "stoke city",
+    "liga_id": 1,
+    "short_name": "Stoke"
+  },
+  {
+    "id_bzzoiro": 7,
+    "nome": "Sunderland",
+    "nome_normalizado": "sunderland",
+    "liga_id": 1,
+    "short_name": "Sunderland"
+  },
+  {
+    "id_bzzoiro": 1440,
+    "nome": "Swindon Town",
+    "nome_normalizado": "swindon town",
+    "liga_id": 1,
+    "short_name": "Swindon"
+  },
+  {
+    "id_bzzoiro": 9,
+    "nome": "Tottenham Hotspur",
+    "nome_normalizado": "tottenham hotspur",
+    "liga_id": 1,
+    "short_name": "Tottenham"
+  },
+  {
+    "id_bzzoiro": 202,
+    "nome": "Watford",
+    "nome_normalizado": "watford",
+    "liga_id": 1,
+    "short_name": "Watford"
+  },
+  {
+    "id_bzzoiro": 217,
+    "nome": "West Bromwich Albion",
+    "nome_normalizado": "west bromwich albion",
+    "liga_id": 1,
+    "short_name": "West Brom"
+  },
+  {
+    "id_bzzoiro": 8,
+    "nome": "West Ham United",
+    "nome_normalizado": "west ham united",
+    "liga_id": 1,
+    "short_name": "West Ham"
+  },
+  {
+    "id_bzzoiro": 1245,
+    "nome": "Wigan Athletic",
+    "nome_normalizado": "wigan athletic",
+    "liga_id": 1,
+    "short_name": "Wigan"
+  },
+  {
+    "id_bzzoiro": 11,
+    "nome": "Wolverhampton",
+    "nome_normalizado": "wolverhampton",
+    "liga_id": 1,
+    "short_name": "Wolves"
+  },
+  {
+    "id_bzzoiro": 1249,
+    "nome": "Cardiff City",
+    "nome_normalizado": "cardiff city",
+    "liga_id": 1,
+    "short_name": "Cardiff"
+  }
+]
