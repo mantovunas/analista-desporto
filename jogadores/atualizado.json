@@ -1,0 +1,10 @@
+{
+  "data_hora": "2026-12-04T03:50:04.310330",
+  "total_pedidos": 1,
+  "total_jogadores": 1454,
+  "total_equipas": 50,
+  "ligas": [
+    "Premier League"
+  ],
+  "ratelimit_headers": {}
+}
