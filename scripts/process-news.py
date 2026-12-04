@@ -336,141 +336,351 @@ def normalize_to_pt_pt(text: str) -> str:
 
 def is_pt_pt(text: str) -> bool:
     """
-    Validação de Português de Portugal (PT-PT).
-    Retorna True se o texto for PT-PT válido.
+    Validação RIGOROSA de Português de Portugal (PT-PT).
+    Retorna True apenas se o texto for claramente PT-PT.
+    Rejeita: PT-BR, Inglês, Espanhol, Francês, Italiano, Alemão.
     """
-    if not text or len(text.strip()) < 30:
+    if not text or len(text.strip()) < 20:
         return False
 
     text_lower = text.lower()
 
-    # Termos que NUNCA aparecem em PT-PT genuíno
-    forbidden_terms = [
-        'gol', 'gols', 'time', 'times', 'temporada', 'rodada', 'elenco', 'técnico',
-        'atacante', 'meia', 'zagueiro', 'goleiro', 'arquibancada', 'ingresso',
-        'tabela', 'rebaixamento', 'rebaixado', 'brasileirão', 'cartola', 'mitar',
-        'escalado', 'escalados',
-        'goal', 'goals', 'match', 'team', 'squad', 'coach', 'striker', 'midfielder',
-        'defender', 'goalkeeper', 'relegation', 'promotion', 'cup', 'league',
-        'transfer', 'signing', 'loan', 'injury', 'suspended', 'called up', 'debut',
-        'assist', 'yellow card', 'red card', 'penalty', 'corner', 'throw-in',
-        'referee', 'var', 'own goal', 'hat-trick', 'hattrick', 'brace', 'treble',
-        'top scorer', 'shots', 'shot', 'saves', 'thrashing', 'comeback', 'draw',
-        'win', 'loss', 'standings', 'points',
-        'partido', 'equipo', 'temporada', 'plantilla', 'entrenador', 'delantero',
-        'centrocampista', 'portero', 'grada', 'entrada', 'tabla', 'descenso',
-        'traspaso', 'fichaje', 'préstamo', 'libre', 'renovación', 'lesión',
-        'lesionado', 'suspendido', 'convocado', 'asistencia', 'tarjeta amarilla',
-        'tarjeta roja', 'penalti', 'córner', 'saque de banda', 'árbitro', 'var',
-        'doblete', 'triplete', 'póker', 'goleada', 'remontada', 'victoria',
-        'derrota', 'clasificación', 'puntos',
-        'but', 'buts', 'match', 'équipe', 'saison', 'journée', 'effectif',
-        'entraîneur', 'attaquant', 'milieu', 'défenseur', 'gardien', 'tribune',
-        'billet', 'classement', 'relégation', 'relégué', 'montée', 'coupe',
-        'ligue', 'championnat', 'transfert', 'recrue', 'prêt', 'blessure',
-        'blessé', 'suspendu', 'convocato', 'début', 'passe décisive',
-        'carton jaune', 'carton rouge', 'pénalty', 'corners', 'coup franc',
-        'hors-jeu', 'faute', 'arbitre', 'but contre son camp', 'coup du chapeau',
-        'doublé', 'triplé', 'meilleur buteur', 'goleada', 'remontada',
-        'match nul', 'victoire', 'défaite', 'classement', 'points',
+    # ===== TERMOS PROIBIDOS (nunca aparecem em PT-PT genuíno) =====
+
+    # PT-BR exclusivos
+    pt_br = [
+        r'\bgol\b', r'\bgols\b', r'\btime\b', r'\btimes\b', r'\btemporada\b', r'\brodada\b',
+        r'\belenco\b', r'\bt[eé]cnico\b', r'\batacante\b', r'\bmeia\b', r'\bzagueiro\b',
+        r'\bgoleiro\b', r'\barquibancada\b', r'\bingresso\b', r'\btabela\b',
+        r'\brebaixamento\b', r'\brebaixado\b', r'\bbrasileir[ãa]o\b', r'\bcartola\b', r'\bmitar\b',
+        r'\bescalado\b', r'\bescalados\b',
     ]
 
-    for term in forbidden_terms:
-        pattern = r'\b' + re.escape(term) + r'\b'
+    # Inglês exclusivo - expandido com stopwords comuns
+    en = [
+        r'\bgoal\b', r'\bgoals\b', r'\bmatch\b', r'\bteam\b', r'\bsquad\b', r'\bcoach\b',
+        r'\bstriker\b', r'\bmidfielder\b', r'\bdefender\b', r'\bgoalkeeper\b',
+        r'\brelegation\b', r'\bpromotion\b', r'\bcup\b', r'\bleague\b',
+        r'\btransfer\b', r'\bsigning\b', r'\bloan\b', r'\binjury\b', r'\bsuspended\b',
+        r'\bcalled up\b', r'\bdebut\b', r'\bassist\b', r'\byellow card\b', r'\bred card\b',
+        r'\bpenalty\b', r'\bcorner\b', r'\bthrow.in\b', r'\breferee\b', r'\bvar\b',
+        r'\bown goal\b', r'\bhat.trick\b', r'\bhattrick\b', r'\bbrace\b', r'\btreble\b',
+        r'\btop scorer\b', r'\bshots?\b', r'\bsaves\b', r'\bthrashing\b', r'\bcomeback\b',
+        r'\bdraw\b', r'\bwin\b', r'\bloss\b', r'\bstandings\b', r'\bpoints\b',
+        # Stopwords inglesas comuns que NÃO existem em PT-PT
+        r'\bthe\b', r'\band\b', r'\bfor\b', r'\bare\b', r'\bwith\b', r'\bfrom\b',
+        r'\bwill\b', r'\bwould\b', r'\bcould\b', r'\bshould\b', r'\bthis\b',
+        r'\bthat\b', r'\bhave\b', r'\bhas\b', r'\bhad\b', r'\bbeen\b',
+        r'\bnot\b', r'\bbut\b', r'\bor\b', r'\bas\b', r'\bat\b', r'\bby\b',
+        r'\bbeen\b', r'\btheir\b', r'\bhis\b', r'\bher\b', r'\bit\b',
+        r'\bprotest\b', r'\bagainst\b', r'\bplans\b', r'\binside\b',
+        r'\bmental\b', r'\bstate\b', r'\bsays\b', r'\bnew\b', r'\bold\b',
+    ]
+
+    # Espanhol exclusivo (apenas termos que NÃO existem em português)
+    es = [
+        r'\bpartido\b', r'\bequipo\b', r'\bplantilla\b', r'\bentrenador\b',
+        r'\bdelantero\b', r'\bcentrocampista\b', r'\bportero\b', r'\bgrada\b', r'\bentrada\b',
+        r'\btabla\b', r'\bdescenso\b', r'\btraspaso\b', r'\bfichaje\b', r'\bpr[eé]stamo\b',
+        r'\blibre\b', r'\brenovaci[oó]n\b', r'\blesi[oó]n\b', r'\blesionado\b', r'\bsuspendido\b',
+        r'\basistencia\b', r'\btarjeta amarilla\b', r'\btarjeta roja\b', r'\bpenalti\b',
+        r'\bc[oó]rner\b', r'\bsaque de banda\b', r'\b[aá]rbitro\b',
+        r'\bdoblete\b', r'\btriplete\b', r'\bp[oó]ker\b', r'\bgoleada\b', r'\bremontada\b',
+        r'\bvictoria\b', r'\bderrota\b', r'\bclasificaci[oó]n\b', r'\bpuntos\b',
+        r'\bel\b', r'\bla\b', r'\blos\b', r'\blas\b', r'\bun\b', r'\buna\b', r'\bunos\b', r'\bunas\b',
+        r'\bdel\b', r'\by\b', r'\bcon\b', r'\bcuando\b', r'\bdonde\b',
+        r'\bpero\b', r'\bs[ií]\b', r'\bm[aá]s\b', r'\bmuy\b', r'\bpoco\b',
+        r'\bya\b', r'\bsiempre\b', r'\bhoy\b', r'\bayer\b', r'\bmañana\b', r'\bahora\b',
+        r'\baqu[ií]\b', r'\ball[ií]\b', r'\ball[aá]\b', r'\best[aá]\b', r'\besa\b', r'\beso\b',
+        r'\baqu[eé]l\b', r'\bmi\b', r'\btu\b', r'\bsu\b', r'\bnuestr\b', r'\bvuestr\b',
+        r'\btiene\b', r'\bhace\b',
+    ]
+
+    # Francês exclusivo
+    fr = [
+        r'\bbut\b', r'\bequipe\b', r'\bsaison\b', r'\bjourn[eé]e\b', r'\beffectif\b',
+        r'\bentra[iî]neur\b', r'\battaquant\b', r'\bmilieu\b', r'\bd[eé]fenseur\b',
+        r'\bgardien\b', r'\btribune\b', r'\bbillet\b', r'\bclassement\b', r'\brel[eé]gation\b',
+        r'\brel[eé]gu[eé]\b', r'\bmont[eé]e\b', r'\bcoupe\b', r'\bligue\b', r'\bchampionnat\b',
+        r'\btransfert\b', r'\brecrue\b', r'\bpr[eé]t\b', r'\bblessure\b', r'\bbless[eé]\b',
+        r'\bsuspendu\b', r'\bconvocato\b', r'\bd[eé]but\b', r'\bpasse d[eé]cisive\b',
+        r'\bcarton jaune\b', r'\bcarton rouge\b', r'\bp[eé]nalty\b', r'\bcorners\b',
+        r'\bcoup franc\b', r'\bhors.jeu\b', r'\bfaute\b', r'\barbitre\b',
+        r'\bbut contre son camp\b', r'\bcoup du chapeau\b', r'\bdoubl[eé]\b', r'\btripl[eé]\b',
+        r'\bmeilleur buteur\b', r'\bgoleada\b', r'\bremontada\b', r'\bmatch nul\b',
+        r'\bvictoire\b', r'\bd[eé]faite\b', r'\bclassement\b', r'\bpoints\b',
+    ]
+
+    # Italiano exclusivo
+    it = [
+        r'\bpartita\b', r'\bsquadra\b', r'\bstagione\b', r'\bgiornata\b', r'\brosa\b',
+        r'\ballenatore\b', r'\battaccante\b', r'\bcentrocampista\b', r'\bdifensore\b',
+        r'\bportiere\b', r'\btribuna\b', r'\bbiglietto\b', r'\bclassifica\b',
+        r'\bretrocessione\b', r'\bretrocesso\b', r'\bpromozione\b', r'\bcoppa\b',
+        r'\blega\b', r'\bcampionato\b', r'\btrasferimento\b', r'\bacquisto\b',
+        r'\bprestito\b', r'\blibero\b', r'\bfine contratto\b', r'\brinnovo\b',
+        r'\binfortunio\b', r'\binfortunato\b', r'\bsqualificato\b', r'\bconvocato\b',
+        r'\besordio\b', r'\bcartellino giallo\b', r'\bcartellino rosso\b', r'\brigore\b',
+        r'\bcalcio d.angolo\b', r'\bfuorigioco\b', r'\bfallo\b', r'\barbitro\b',
+        r'\bautogol\b', r'\btripletta\b', r'\bdoppietta\b', r'\bpoker\b', r'\bcapocannoniere\b',
+        r'\bgoleada\b', r'\brimonta\b', r'\bpareggio\b', r'\bvittoria\b', r'\bsconfitta\b',
+        r'\bclassifica\b', r'\bpunti\b',
+    ]
+
+    # Alemão exclusivo
+    de = [
+        r'\btor\b', r'\btore\b', r'\bspiel\b', r'\bmannschaft\b', r'\bsaison\b', r'\bspieltag\b',
+        r'\bkader\b', r'\btrainer\b', r'\bst[uü]rmer\b', r'\bmittelfeldspieler\b',
+        r'\bverteidiger\b', r'\btorwart\b', r'\btrib[uü]ne\b', r'\bkarte\b', r'\btabelle\b',
+        r'\babstieg\b', r'\babgestiegen\b', r'\baufstieg\b', r'\bpokal\b', r'\bliga\b',
+        r'\bmeisterschaft\b', r'\btransfer\b', r'\bverpflichtung\b', r'\bleihe\b',
+        r'\bfrei\b', r'\bvertragsende\b', r'\bverl[aä]ngerung\b', r'\bverletzung\b',
+        r'\bverletzt\b', r'\bgesperrt\b', r'\bsperre\b', r'\bberufen\b', r'\bdeb[uü]t\b',
+        r'\bvorlage\b', r'\bgelbe karte\b', r'\brote karte\b', r'\belfmeter\b', r'\becke\b',
+        r'\bfreisto[sz]\b', r'\babsto[sz]\b', r'\babseits\b', r'\bfoul\b', r'\bschiedsrichter\b',
+        r'\beigentor\b', r'\bhattrick\b', r'\bdoppelpack\b', r'\bdreierpack\b', r'\bviererpack\b',
+        r'\btorsch[uü]tzenk[oö]nig\b', r'\bkanone\b', r'\bklatsche\b', r'\bremis\b', r'\bsieg\b',
+        r'\bniederlage\b', r'\btabelle\b', r'\bpunkte\b',
+    ]
+
+    all_forbidden = pt_br + en + es + fr + it + de
+
+    for pattern in all_forbidden:
         if re.search(pattern, text_lower, re.IGNORECASE):
             return False
 
-    # Verifica se tem pelo menos alguns termos PT-PT
-    pt_pt_terms = ['golo', 'golos', 'equipa', 'plantel', 'treinador', 'avançado',
-                   'médio', 'defesa', 'guarda-redes', 'bancada', 'bilhete',
-                   'classificação', 'descida de divisão', 'subida de divisão',
-                   'taça', 'campeonato', 'época', 'jornada', 'árbitro', 'penálti',
-                   'canto', 'fora de jogo', 'falta', 'cartão', 'autogolo',
-                   'hat-trick', 'doblete', 'melhor marcador', 'goleada',
-                   'reviravolta', 'empate', 'vitória', 'derrota', 'pontos']
+    # ===== TERMOS OBRIGATÓRIOS PT-PT (deve ter pelo menos alguns) =====
+    pt_pt_required = [
+        r'\bgolo\b', r'\bgolos\b', r'\bequipa\b', r'\bplantel\b', r'\btreinador\b',
+        r'\bavançado\b', r'\bm[eé]dio\b', r'\bdefesa\b', r'\bguarda.redes\b',
+        r'\bbancada\b', r'\bbilhete\b', r'\bclassifica[cç][aã]o\b', r'\bjornada\b',
+        r'\b[eé]poca\b', r'\btaça\b', r'\bcampeonato\b', r'\b[aá]rbitro\b',
+        r'\bpen[aá]lti\b', r'\bcanto\b', r'\bfora de jogo\b', r'\bfalta\b',
+        r'\bcart[aã]o\b', r'\bautogolo\b', r'\bhat.trick\b', r'\bdoblete\b',
+        r'\bmelhor marcador\b', r'\bgoleada\b', r'\breviravolta\b', r'\bempate\b',
+        r'\bvit[oó]ria\b', r'\bderrota\b', r'\bpontos\b',
+        # Clubes portugueses principais
+        r'\bbenfica\b', r'\bporto\b', r'\bsporting\b', r'\bbraga\b', r'\bguimar[aã]es\b',
+        r'\blisboa\b', r'\baveiro\b', r'\bcoimbra\b', r'\baveiro\b', r'\bset[úu]bal\b',
+        r'\bfaro\b', r'\bbrag[aã]ncia\b', r'\bvila real\b', r'\bviseu\b', r'\b[cç]oimbra\b',
+    ]
 
     pt_pt_count = 0
-    for term in pt_pt_terms:
-        pattern = r'\b' + re.escape(term) + r'\b'
-        if re.search(pattern, text_lower):
+    for pattern in pt_pt_required:
+        if re.search(pattern, text_lower, re.IGNORECASE):
             pt_pt_count += 1
 
-    # Artigos curtos podem ter poucos termos - mais permissivo
-    min_terms = 1 if len(text) < 200 else 2
+    # Threshold: artigos curtos podem ter menos termos
+    min_terms = 1 if len(text) < 150 else 2
     if pt_pt_count < min_terms:
         logger.warning(f"is_pt_pt: apenas {pt_pt_count} termos PT-PT (mín {min_terms}), mas sem termos proibidos")
-        # Não falha - avisa apenas
+        # Para textos muito curtos (<50 chars), aceita se não tem termos proibidos
+        if len(text) < 50:
+            return True
+        return False
 
     return True
 
 
+def detect_language(text: str) -> str:
+    """
+    Deteta a língua principal do texto.
+    Retorna: 'pt', 'en', 'es', 'fr', 'it', 'de', 'unknown'
+    """
+    if not text or len(text.strip()) < 15:
+        return 'unknown'
+
+    text_lower = text.lower()
+
+    # Palavras de função (stopwords) únicas por língua
+    lang_markers = {
+        'pt': {
+            'words': [' a ', ' o ', ' as ', ' os ', ' um ', ' uma ', ' uns ', ' umas ',
+                      ' de ', ' da ', ' do ', ' das ', ' dos ', ' e ', ' em ', ' no ',
+                      ' na ', ' nos ', ' nas ', ' para ', ' por ', ' com ', ' sem ',
+                      ' sob ', ' sobre ', ' entre ', ' após ', ' antes ', ' depois ',
+                      ' que ', ' se ', ' como ', ' onde ', ' quando ', ' porque ',
+                      ' mas ', ' ou ', ' pois ', ' logo ', ' então ', ' também ',
+                      ' não ', ' sim ', ' mais ', ' menos ', ' muito ', ' pouco ',
+                      ' já ', ' ainda ', ' sempre ', ' nunca ', ' hoje ', ' ontem ',
+                      ' amanhã ', ' agora ', ' aqui ', ' ali ', ' lá ', ' isto ',
+                      ' isso ', ' aquilo ', ' este ', ' esta ', ' esse ', ' essa ',
+                      ' aquele ', ' aquela ', ' meus ', ' suas ', ' nosso ', ' nossa ',
+                      ' dele ', ' dela ', ' deles ', ' delas ', ' meu ', ' minha ',
+                      ' teu ', ' tua ', ' seu ', ' sua ', ' nosso ', ' nossa '],
+            'football': ['golo', 'golos', 'equipa', 'equipas', 'plantel', 'treinador',
+                         'avançado', 'médio', 'defesa', 'guarda-redes', 'bancada',
+                         'bilhete', 'classificação', 'jornada', 'época', 'taça',
+                         'campeonato', 'penálti', 'canto', 'fora de jogo', 'cartão',
+                         'autogolo', 'hat-trick', 'doblete', 'goleada', 'reviravolta',
+                         'vitória', 'derrota', 'empate', 'benfica', 'porto', 'sporting',
+                         'braga', 'guimarães', 'lisboa', 'aveiro', 'coimbra']
+        },
+        'en': {
+            'words': [' the ', ' a ', ' an ', ' and ', ' or ', ' but ', ' in ', ' on ',
+                      ' at ', ' to ', ' for ', ' of ', ' with ', ' by ', ' from ',
+                      ' as ', ' is ', ' are ', ' was ', ' were ', ' be ', ' been ',
+                      ' have ', ' has ', ' had ', ' do ', ' does ', ' did ',
+                      ' will ', ' would ', ' could ', ' should ', ' may ', ' might ',
+                      ' this ', ' that ', ' these ', ' those ', ' his ', ' her ',
+                      ' their ', ' our ', ' your ', ' my ', ' its '],
+            'football': ['goal', 'goals', 'match', 'team', 'squad', 'coach', 'manager',
+                         'striker', 'midfielder', 'defender', 'goalkeeper', 'relegation',
+                         'promotion', 'cup', 'league', 'transfer', 'signing', 'loan',
+                         'injury', 'suspended', 'debut', 'assist', 'yellow card', 'red card',
+                         'penalty', 'corner', 'referee', 'var', 'own goal', 'hat-trick',
+                         'brace', 'treble', 'top scorer', 'shots', 'saves', 'thrashing',
+                         'comeback', 'draw', 'win', 'loss', 'standings', 'points',
+                         'premier league', 'champions league', 'fa cup']
+        },
+        'es': {
+            'words': [' el ', ' la ', ' los ', ' las ', ' un ', ' una ', ' unos ', ' unas ',
+                      ' de ', ' del ', ' y ', ' en ', ' con ', ' por ', ' para ', ' que ',
+                      ' se ', ' no ', ' es ', ' al ', ' lo ', ' como ', ' mas ', ' si ',
+                      ' su ', ' sus ', ' mi ', ' tu ', ' te ', ' me ', ' nos ', ' le ',
+                      ' les ', ' esta ', ' este ', ' esa ', ' ese ', ' aquel ', ' aquella '],
+            'football': ['partido', 'equipo', 'plantilla', 'entrenador', 'delantero',
+                         'centrocampista', 'portero', 'grada', 'entrada', 'tabla', 'descenso',
+                         'traspaso', 'fichaje', 'préstamo', 'lesión', 'suspendido',
+                         'tarjeta amarilla', 'tarjeta roja', 'penalti', 'córner',
+                         'saque de banda', 'árbitro', 'doblete', 'triplete', 'goleada',
+                         'remontada', 'victoria', 'derrota', 'clasificación', 'puntos']
+        },
+        'fr': {
+            'words': [' le ', ' la ', ' les ', ' un ', ' une ', ' des ', ' et ', ' ou ',
+                      ' de ', ' du ', ' au ', ' en ', ' à ', ' pour ', ' avec ', ' par ',
+                      ' sur ', ' dans ', ' que ', ' qui ', ' ce ', ' cet ', ' cette ',
+                      ' son ', ' sa ', ' ses ', ' mon ', ' ma ', ' mes ', ' ton ', ' ta ',
+                      ' tes ', ' notre ', ' votre ', ' leur ', ' leurs '],
+            'football': ['but', 'buts', 'équipe', 'saison', 'journée', 'effectif',
+                         'entraîneur', 'attaquant', 'milieu', 'défenseur', 'gardien',
+                         'tribune', 'billet', 'classement', 'relégation', 'montée',
+                         'coupe', 'ligue', 'championnat', 'transfert', 'recrue', 'prêt',
+                         'blessure', 'suspendu', 'carton jaune', 'carton rouge', 'pénalty',
+                         'corners', 'coup franc', 'hors-jeu', 'arbitre', 'doublé', 'triplé',
+                         'meilleur buteur', 'goleada', 'match nul', 'victoire', 'défaite']
+        },
+        'it': {
+            'words': [' il ', ' la ', ' i ', ' gli ', ' le ', ' un ', ' uno ', ' una ',
+                      ' di ', ' del ', ' della ', ' dei ', ' degli ', ' e ', ' o ',
+                      ' in ', ' a ', ' per ', ' con ', ' su ', ' da ', ' che ', ' chi ',
+                      ' il ', ' lo ', ' questa ', ' quello ', ' suo ', ' sua ', ' suoi ',
+                      ' mie ', ' tua ', ' nostro ', ' vostra '],
+            'football': ['partita', 'squadra', 'stagione', 'giornata', 'rosa', 'allenatore',
+                         'attaccante', 'centrocampista', 'difensore', 'portiere', 'tribuna',
+                         'biglietto', 'classifica', 'retrocessione', 'promozione', 'coppa',
+                         'lega', 'campionato', 'trasferimento', 'acquisto', 'prestito',
+                         'infortunio', 'squalificato', 'esordio', 'cartellino giallo',
+                         'cartellino rosso', 'rigore', 'calcio d.angolo', 'fuorigioco',
+                         'arbitro', 'autogol', 'tripletta', 'doppietta', 'capocannoniere']
+        },
+        'de': {
+            'words': [' der ', ' die ', ' das ', ' ein ', ' eine ', ' einen ', ' einem ',
+                      ' und ', ' oder ', ' aber ', ' in ', ' auf ', ' zu ', ' für ',
+                      ' mit ', ' von ', ' aus ', ' bei ', ' nach ', ' wie ', ' was ',
+                      ' der ', ' die ', ' das ', ' den ', ' dem ', ' des ', ' sein ',
+                      ' seine ', ' ihr ', ' ihre ', ' mein ', ' deine ', ' unser '],
+            'football': ['tor', 'tore', 'spiel', 'mannschaft', 'saison', 'spieltag',
+                         'kader', 'trainer', 'stürmer', 'mittelfeldspieler', 'verteidiger',
+                         'torwart', 'tribüne', 'karte', 'tabelle', 'abstieg', 'aufstieg',
+                         'pokal', 'liga', 'meisterschaft', 'transfer', 'verpflichtung',
+                         'leihe', 'verletzt', 'gesperrt', 'schiedsrichter', 'eigentor',
+                         'hattrick', 'doppelpack', 'dreierpack', 'torschützenkönig']
+        }
+    }
+
+    scores = {}
+    for lang, markers in lang_markers.items():
+        score = 0
+        # Palavras de função (peso maior)
+        for w in markers['words']:
+            if w in f' {text_lower} ':
+                score += 2
+        # Termos futebolísticos
+        for w in markers['football']:
+            if re.search(r'\b' + re.escape(w) + r'\b', text_lower, re.IGNORECASE):
+                score += 3
+        scores[lang] = score
+
+    # Retorna língua com maior score (mínimo 3)
+    best_lang = max(scores, key=scores.get)
+    return best_lang if scores[best_lang] >= 3 else 'unknown'
+
+
 def is_likely_portuguese(text: str) -> bool:
     """
-    Detecção simples de português (PT-PT ou PT-BR) vs outras línguas.
-    Usa palavras comuns de português + termos futebolísticos PT-PT com word boundaries.
+    Verifica se o texto é provavelmente português (PT-PT ou PT-BR).
+    Usa detect_language para decisão precisa.
     """
     if not text or len(text.strip()) < 10:
+        return False
+    return detect_language(text) == 'pt'
+
+
+def _is_valid_pt_content(text: str) -> bool:
+    """
+    Validação leve para conteúdo PT-PT (usada no fallback).
+    Mais permissiva que is_pt_pt - adequada para títulos/sumários RSS curtos.
+    Rejeita apenas se tem termos explicitamente de outras línguas.
+    """
+    if not text or len(text.strip()) < 5:
         return False
 
     text_lower = text.lower()
 
-    # Palavras muito comuns em português (artigos, preposições, conjunções)
-    # NOTA: "el" (espanhol) NÃO está aqui para evitar false positives
-    pt_common = [
-        ' a ', ' o ', ' as ', ' os ', ' um ', ' uma ', ' uns ', ' umas ',
-        ' de ', ' da ', ' do ', ' das ', ' dos ', ' e ', ' em ', ' no ',
-        ' na ', ' nos ', ' nas ', ' para ', ' por ', ' com ', ' sem ',
-        ' sob ', ' sobre ', ' entre ', ' após ', ' antes ', ' depois ',
-        ' que ', ' se ', ' como ', ' onde ', ' quando ', ' porque ',
-        ' mas ', ' ou ', ' pois ', ' logo ', ' então ', ' também ',
-        ' não ', ' sim ', ' mais ', ' menos ', ' muito ', ' pouco ',
-        ' já ', ' ainda ', ' sempre ', ' nunca ', ' hoje ', ' ontem ',
-        ' amanhã ', ' agora ', ' aqui ', ' ali ', ' lá ', ' isto ',
-        ' isso ', ' aquilo ', ' este ', ' esta ', ' esse ', ' essa ',
-        ' aquele ', ' aquela ', ' meus ', ' suas ', ' nosso ', ' nossa ',
-        ' dele ', ' dela ', ' deles ', ' delas ', ' meu ', ' minha ',
-        ' teu ', ' tua ', ' seu ', ' sua ', ' nosso ', ' nossa '
+    # Termos que NUNCA aparecem em PT-PT genuíno (mesmo em textos curtos)
+    forbidden_short = [
+        # Inglês - stopwords muito comuns
+        r'\bthe\b', r'\band\b', r'\bfor\b', r'\bare\b', r'\bwith\b', r'\bwith\b', r'\bfrom\b',
+        r'\bwill\b', r'\bwould\b', r'\bcould\b', r'\bshould\b', r'\bthis\b',
+        r'\bthat\b', r'\bhave\b', r'\bhas\b', r'\bhad\b', r'\bbeen\b',
+        r'\bnot\b', r'\bbut\b', r'\bor\b', r'\bas\b', r'\bat\b', r'\bby\b',
+        r'\btheir\b', r'\bhis\b', r'\bher\b', r'\bit\b', r'\bprotest\b',
+        r'\bagains?\b', r'\bplans\b', r'\binside\b', r'\bmental\b', r'\bstate\b',
+        r'\bsays\b', r'\bnew\b', r'\bold\b', r'\bstarts?\b', r'\bmatch\b',
+        r'\bteam\b', r'\bcoach\b', r'\bplayer\b', r'\bleague\b', r'\bcup\b',
+
+        # Espanhol - artigos e palavras muito comuns
+        r'\bel\b', r'\bla\b', r'\blos\b', r'\blas\b', r'\bun\b', r'\buna\b',
+        r'\bdel\b', r'\by\b', r'\ben\b', r'\bque\b', r'\bcon\b', r'\bpor\b',
+        r'\bpara\b', r'\bcomo\b', r'\bcuando\b', r'\bdonde\b', r'\bporque\b',
+        r'\bpero\b', r'\bsí\b', r'\bmás\b', r'\bmenos\b', r'\bmuy\b', r'\bpoco\b',
+        r'\bya\b', r'\bsiempre\b', r'\bhoy\b', r'\bayer\b', r'\bmañana\b',
+        r'\bahora\b', r'\baquí\b', r'\ballí\b', r'\ballá\b', r'\bestá\b',
+        r'\besa\b', r'\beso\b', r'\baquél\b', r'\baquélla\b', r'\bmi\b',
+        r'\btu\b', r'\bsu\b', r'\bnuestr\b', r'\bvuestr\b', r'\btiene\b', r'\bhace\b',
+        r'\bpartido\b', r'\bequipo\b', r'\btemporada\b', r'\bjugador\b',
+        r'\bentrenador\b', r'\bdelanter\b', r'\bcentrocampista\b', r'\bporter\b',
+        r'\bdefensa\b', r'\bgrada\b', r'\bboleto\b', r'\bclasificación\b',
+        r'\bjornada\b', r'\bcopa\b', r'\bpenalti\b', r'\bcórner\b',
+        r'\bfuera de juego\b', r'\btarjeta\b', r'\bautogol\b',
+        r'\bdoblete\b', r'\btriplete\b', r'\bvictoria\b', r'\bderrota\b',
+
+        # Francês
+        r'\ble\b', r'\bla\b', r'\bles\b', r'\bune\b', r'\bdes\b', r'\bet\b',
+        r'\bde\b', r'\bdu\b', r'\bau\b', r'\bpour\b', r'\bavec\b', r'\bpar\b',
+        r'\bsur\b', r'\bdans\b', r'\bque\b', r'\bqui\b', r'\bce\b', r'\bcette\b',
+        r'\bson\b', r'\bsa\b', r'\bses\b', r'\bmon\b', r'\bma\b', r'\bmes\b',
+
+        # Italiano
+        r'\bil\b', r'\blo\b', r'\bi\b', r'\bgli\b', r'\ble\b', r'\bun\b',
+        r'\buno\b', r'\buna\b', r'\bdi\b', r'\bdel\b', r'\bdella\b', r'\bei\b',
+        r'\begli\b', r'\be\b', r'\bin\b', r'\ba\b', r'\bper\b', r'\bcon\b',
+        r'\bsu\b', r'\bda\b', r'\bche\b', r'\bchi\b', r'\bquesta\b', r'\bquello\b',
+
+        # Alemão
+        r'\bder\b', r'\bdie\b', r'\bdas\b', r'\bein\b', r'\beine\b', r'\beinen\b',
+        r'\bund\b', r'\boder\b', r'\baber\b', r'\bin\b', r'\bauf\b', r'\bzu\b',
+        r'\bfür\b', r'\bmit\b', r'\bvon\b', r'\baus\b', r'\bbei\b', r'\bnach\b',
     ]
 
-    # Termos futebolísticos PT-PT que indicam português (com word boundaries)
-    pt_futebol = [
-        r'\bgolo\b', r'\bgolos\b', r'\bequipa\b', r'\bequipas\b', r'\bplantel\b', r'\btreinador\b',
-        r'\bavançado\b', r'\bmédio\b', r'\bdefesa\b', r'\bguarda[- ]redes\b', r'\bbancada\b',
-        r'\bbilhete\b', r'\bclassifica[cç][aã]o\b', r'\bjornada\b', r'\bépoca\b', r'\btaça\b',
-        r'\bcampeonato\b', r'\bpenálti\b', r'\bcanto\b', r'\bfora de jogo\b', r'\bcartão\b',
-        r'\bautogolo\b', r'\bhat[- ]trick\b', r'\bdoblete\b', r'\bgoleada\b', r'\breviravolta\b',
-        r'\bvitória\b', r'\bderrota\b', r'\bempate\b', r'\bbenfica\b', r'\bporto\b', r'\bsporting\b',
-        r'\bbraga\b', r'\bguimarães\b', r'\blisboa\b', r'\baveiro\b', r'\bcoimbra\b'
-    ]
+    for pattern in forbidden_short:
+        if re.search(pattern, text_lower, re.IGNORECASE):
+            return False
 
-    # Termos que indicam ESPANHOL (para evitar false positives)
-    es_indicators = [
-        r'\bel\b', r'\bla\b', r'\blos\b', r'\blas\b', r'\bun\b', r'\buna\b', r'\bunos\b', r'\bunas\b',
-        r'\bde\b', r'\bdel\b', r'\by\b', r'\ben\b', r'\bque\b', r'\bno\b', r'\bcon\b', r'\bpor\b',
-        r'\bpara\b', r'\bque\b', r'\bcomo\b', r'\bcuando\b', r'\bdonde\b', r'\bporque\b',
-        r'\bpero\b', r'\bo\b', r'\bno\b', r'\bsí\b', r'\bmás\b', r'\bmenos\b', r'\bmuy\b', r'\bpoco\b',
-        r'\bya\b', r'\baún\b', r'\bsiempre\b', r'\bnunca\b', r'\bhoy\b', r'\bayer\b',
-        r'\bmañana\b', r'\bahora\b', r'\baquí\b', r'\ballí\b', r'\ballá\b', r'\best\b',
-        r'\besa\b', r'\beso\b', r'\baquél\b', r'\baquélla\b', r'\bmi\b', r'\btu\b', r'\bsu\b',
-        r'\bnuest\b', r'\bvuest\b', r'\bser\b', r'\bestá\b', r'\btiene\b', r'\bhace\b',
-        r'\bpartido\b', r'\bequipo\b', r'\btemporada\b', r'\bjugador\b', r'\bentrenador\b',
-        r'\bdelanter\b', r'\bcentrocampista\b', r'\bporter\b', r'\bdefensa\b', r'\bgrada\b',
-        r'\bboleto\b', r'\bclasificación\b', r'\bjornada\b', r'\btemporada\b', r'\bcopa\b',
-        r'\bcampeonato\b', r'\bpenalti\b', r'\bcórner\b', r'\bfuera de juego\b', r'\btarjeta\b',
-        r'\bautogol\b', r'\bhat[- ]trick\b', r'\bdoblete\b', r'\bgoleada\b', r'\bremontada\b',
-        r'\bvictoria\b', r'\bderrota\b', r'\bempate\b'
-    ]
-
-    pt_count = sum(1 for w in pt_common if w in f' {text_lower} ')
-    pt_fut_count = sum(1 for w in pt_futebol if re.search(w, text_lower))
-    es_count = sum(1 for w in es_indicators if re.search(w, text_lower))
-
-    # Se tem indicadores de espanhol, NÃO é português
-    if es_count >= 3:
-        return False
-
-    # Se tem várias palavras comuns portuguesas OU termos futebolísticos PT-PT, provavelmente é português
-    return pt_count >= 2 or pt_fut_count >= 1
+    # Se chegou aqui sem termos proibidos, aceita
+    # (para textos curtos RSS, não exigimos termos PT-PT obrigatórios)
+    return True
 
 
 def build_fallback(news_item: dict) -> dict:
@@ -492,9 +702,9 @@ def build_fallback(news_item: dict) -> dict:
     else:
         base = title
 
-    # Verifica se o conteúdo base é provavelmente português
-    if not is_likely_portuguese(base):
-        # Conteúdo em língua estrangeira - gera resumo PT-PT genérico
+    # Verifica se o conteúdo base é português válido (para fallback usa validação mais leve)
+    if not _is_valid_pt_content(base):
+        # Conteúdo em língua estrangeira ou inválido - gera resumo PT-PT genérico
         league_str = leagues[0] if leagues else "futebol"
         clubs_str = ", ".join(clubs[:2]) if clubs else "clubes não especificados"
         base = f"Notícia sobre {league_str} envolvendo {clubs_str}. Fonte: {source}. Artigo completo em: {url}"

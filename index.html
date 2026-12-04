@@ -1088,6 +1088,47 @@ const ICON_ALIASES = {
   "zwolle": "zwolle",
 };
 
+// Aliases extra (nomes de equipas que não coincidem com o nome do ficheiro em icons/clubs/)
+Object.assign(ICON_ALIASES, {
+  "brighton hove albion": "brighton & hove albion",
+  "athletic bilbao": "athletic",
+  "real sociedad futbol": "real sociedad futbol",
+  "lazio": "ss lazio",
+  "lecce": "us lecce",
+  "parma": "parma calcio 1913",
+  "napoli": "ssc napoli",
+  "bologna": "bologna 1909",
+  "udinese": "udinese calcio",
+  "sassuolo": "us sassuolo calcio",
+  "genoa": "genoa cfc",
+  "frosinone": "frosinone calcio",
+  "fiorentina": "acf fiorentina",
+  "paderborn": "paderborn 07",
+  "hoffenheim": "1899 hoffenheim",
+  "elversberg": "07 elversberg",
+  "union berlin": "1 union berlin",
+  "fsv mainz 05": "1 fsv mainz 05",
+  "troyes": "es troyes",
+  "nice": "ogc nice",
+  "auxerre": "aj auxerre",
+  "brest": "stade brestois 29",
+  "lille": "lille osc",
+  "lyon": "olympique lyonnais",
+  "angers": "angers sco",
+  "rennes": "stade rennais 1901",
+  "marseille": "olympique marseille",
+  "feyenoord": "feyenoord rotterdam",
+  "sporting lisbon": "sporting",
+  "benfica": "sport lisboa e benfica",
+  "excelsior": "sbv excelsior",
+  "cambuur": "cambuur leeuwarden",
+  "willem ii": "willem ii tilburg",
+  "leicester city": "leicester",
+  "luton town": "luton",
+  "wolverhampton": "wolverhampton wanderers",
+  "nec nijmegen": "nec",
+});
+
 function clubIconUrl(teamName) {
   // Devolve URL diretamente — sem HEAD check assíncrono
   // Ícones em falta são escondidos via CSS (onerror)
@@ -2791,14 +2832,18 @@ async function deleteAccount() {
     await client.from("membros_liga").delete().eq("utilizador", currentUser.id);
     await client.from("perfis").delete().eq("id", currentUser.id);
 
-    // Apaga utilizador do Auth via Edge Function (usa service_role no backend)
+    // Apaga utilizador do Auth via Edge Function (valida a sessão no servidor; só apaga a própria conta)
+    const { data: sess } = await client.auth.getSession()
+    const accessToken = sess && sess.session ? sess.session.access_token : ""
+    if (!accessToken) throw new Error("Sessão expirada. Entra outra vez e tenta de novo.")
     const response = await fetch(`${window.SUPABASE_URL}/functions/v1/delete-user`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${window.SUPABASE_ANON_KEY}`,
+        "apikey": window.SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${accessToken}`,
       },
-      body: JSON.stringify({ user_id: currentUser.id }),
+      body: "{}",
     })
 
     const result = await response.json()

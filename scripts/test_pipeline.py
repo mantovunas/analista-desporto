@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPTS_DIR)
+# Pasta temporária: o teste NUNCA escreve nos ficheiros reais de site/data/
+WORK_ROOT = tempfile.mkdtemp(prefix="teste_noticias_")
 
 def run_py_compile(script_path: str) -> bool:
     """Corre py_compile num script e retorna True se passar"""
@@ -136,7 +138,7 @@ def run_script(script_name: str, args: list = None) -> tuple:
     cmd = [sys.executable, script_path]
     if args:
         cmd.extend(args)
-    result = subprocess.run(cmd, capture_output=True, text=True, cwd=PROJECT_ROOT)
+    result = subprocess.run(cmd, capture_output=True, text=True, cwd=WORK_ROOT)
     return result.returncode == 0, result.stdout, result.stderr
 
 
@@ -218,7 +220,7 @@ def main():
     # 2. Cria news_processed.json de teste
     print("\n📋 2. A criar news_processed.json de teste...")
     test_data = create_test_news_processed()
-    processed_path = os.path.join(PROJECT_ROOT, "site", "data", "news_processed.json")
+    processed_path = os.path.join(WORK_ROOT, "site", "data", "news_processed.json")
     os.makedirs(os.path.dirname(processed_path), exist_ok=True)
     with open(processed_path, "w", encoding="utf-8") as f:
         json.dump(test_data, f, ensure_ascii=False, indent=2)
@@ -255,7 +257,7 @@ def main():
 
     # 5. Valida output final
     print("\n📋 5. A validar news_final.json...")
-    final_path = os.path.join(PROJECT_ROOT, "site", "data", "news_final.json")
+    final_path = os.path.join(WORK_ROOT, "site", "data", "news_final.json")
     if os.path.exists(final_path):
         if not validate_final_output(final_path):
             all_ok = False
@@ -265,7 +267,7 @@ def main():
 
     # 6. Verifica archive também
     print("\n📋 6. A verificar news_archive.json...")
-    archive_path = os.path.join(PROJECT_ROOT, "site", "data", "news_archive.json")
+    archive_path = os.path.join(WORK_ROOT, "site", "data", "news_archive.json")
     if os.path.exists(archive_path):
         try:
             with open(archive_path, "r", encoding="utf-8") as f:
@@ -291,6 +293,7 @@ def main():
         print("❌ ALGUNS TESTES FALHARAM")
     print("=" * 60)
 
+    shutil.rmtree(WORK_ROOT, ignore_errors=True)
     return 0 if all_ok else 1
 
 

@@ -14,6 +14,9 @@
  * team:{teamId} -> {nickname, players, captainId, league, createdAt, updatedAt}
  */
 
+// Só o teu site pode chamar este Worker a partir de um browser
+const ALLOWED_ORIGIN = 'https://mantovunas.github.io';
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -22,7 +25,7 @@ export default {
 
     // CORS headers
     const corsHeaders = {
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Content-Type': 'application/json'
@@ -257,7 +260,7 @@ async function getTeamById(env, teamId) {
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
+    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': ALLOWED_ORIGIN }
   });
 }
 

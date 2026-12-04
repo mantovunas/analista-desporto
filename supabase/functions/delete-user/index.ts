@@ -1,61 +1,65 @@
+// Edge Function: delete-user
+// Apaga a conta do PRÓPRIO utilizador que faz o pedido.
+// Segurança: o id nunca vem do corpo do pedido; vem do token (JWT) de quem chama.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 
+// Só o teu site pode chamar esta função a partir de um browser.
+const ALLOWED_ORIGIN = "https://mantovunas.github.io"
+
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+}
+
+function reply(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  })
 }
 
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders })
   }
+  if (req.method !== "POST") {
+    return reply({ error: "Método não permitido" }, 405)
+  }
 
   try {
-    // Create Supabase client with service_role key (admin privileges)
+    // 1) Quem está a pedir? Lê o token do cabeçalho Authorization.
+    const authHeader = req.headers.get("Authorization") ?? ""
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : ""
+    if (!token) {
+      return reply({ error: "Sem sessão iniciada" }, 401)
+    }
+
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false,
-        },
-      }
+      { auth: { autoRefreshToken: false, persistSession: false } },
     )
 
-    // Get the user ID from the request body
-    const { user_id } = await req.json()
-
-    if (!user_id) {
-      return new Response(
-        JSON.stringify({ error: "user_id é obrigatório" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      )
+    // 2) O Supabase confirma o token. A chave pública (anon) NÃO é um utilizador,
+    //    por isso devolve erro e ninguém consegue apagar contas com ela.
+    const { data, error: userError } = await supabaseAdmin.auth.getUser(token)
+    if (userError || !data?.user) {
+      return reply({ error: "Sessão inválida" }, 401)
     }
 
-    // Delete the user from Auth (admin API)
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(user_id)
-
+    // 3) Só apaga a conta de quem pediu (ignora qualquer user_id enviado no corpo).
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.user.id)
     if (error) {
       console.error("Erro ao apagar utilizador:", error)
-      return new Response(
-        JSON.stringify({ error: error.message }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      )
+      return reply({ error: "Não foi possível apagar a conta" }, 400)
     }
 
-    return new Response(
-      JSON.stringify({ success: true, message: "Utilizador apagado com sucesso" }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    )
-
+    return reply({ success: true })
   } catch (error) {
     console.error("Erro inesperado:", error)
-    return new Response(
-      JSON.stringify({ error: "Erro interno do servidor" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    )
+    return reply({ error: "Erro interno do servidor" }, 500)
   }
 })

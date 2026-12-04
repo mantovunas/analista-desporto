@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write  # Para fazer commit/push dos ficheiros JSON
+  actions: write   # Para disparar o deploy do site depois do commit
 
 concurrency:
   group: news-pipeline
@@ -66,6 +67,8 @@ jobs:
           python scripts/publish-news.py --input site/data/news_validated.json --archive site/data/news_archive.json --output site/data/news_final.json
 
       - name: Commit and Push changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "💾 A fazer commit das alterações..."
           # Verifica se os ficheiros existem
@@ -82,4 +85,8 @@ jobs:
             git pull --rebase --autostash
             git push --force-with-lease
             echo "✅ Push concluído"
+            # Commits feitos pelo Actions não disparam outros workflows:
+            # pedimos o deploy do site à mão para as notícias novas aparecerem.
+            gh workflow run deploy-site.yml --ref main
+            echo "🚀 Deploy do site pedido"
           fi
