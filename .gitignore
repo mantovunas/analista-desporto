@@ -170,6 +170,12 @@ site/data/circuit_breaker_state.json
 cache/
 
 # ============================================
+# NEWS PIPELINE FINAL FILES (COMMITAR - exceção ao data/)
+# ============================================
+!site/data/news_final.json
+!site/data/news_archive.json
+
+# ============================================
 # KEEP THESE (DO NOT IGNORE)
 # ============================================
 # !.env.example
