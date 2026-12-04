@@ -1,126 +1,32 @@
-# Proposta de Limpeza — Ficheiros a Remover ou Arquivar
+# Limpeza de Ficheiros Obsoletos
 
-**Data:** 2024-12-19  
-**Critério:** Ficheiros não referenciados em workflows, package.json, docs ou código principal. Prova via `grep -r`.
+## `scripts/cleanup_news_archive.py` - PROPOSTA DE ELIMINAÇÃO
 
----
+### Motivo
+A funcionalidade de limpeza do archive (retenção de 60 dias, máximo 300 notícias) foi **integrada directamente no `publish-news.py`**. O script `cleanup_news_archive.py` deixou de ser necessário e é agora redundante.
 
-## 1. Ficheiros na raiz — **APAGAR COM SEGURANÇA**
+### O que fazia o `cleanup_news_archive.py`
+- Lia `site/data/news_archive.json`
+- Removia notícias com mais de 180 dias (6 meses)
+- Reescrevia o ficheiro
 
-| Ficheiro | Tamanho | Referenciado por | Motivo |
-|----------|---------|------------------|--------|
-| `temp_script_0.js` | ~160 KB | ❌ Nenhum | Ficheiro temporário extraído para teste de sintaxe |
-| `_temp_check.js` | — | ❌ Nenhum | Já apagado (estava no git history) |
-| `old_renderAmigosTab.js` | — | ❌ Nenhum | Já apagado (estava no git history) |
-| `check_missing.py` | — | ❌ Nenhum | Script de desenvolvimento, não usado em produção |
-| `converter.html` | — | ❌ Nenhum | Ficheiro de teste antigo |
-| `copy_missing_from_backup.js` | — | ❌ Nenhum | Script de desenvolvimento |
-| `debug_*.js` | — | ❌ Nenhum | Ficheiros de debug |
-| `fix_*.js` | — | ❌ Nenhum | Ficheiros de fix temporários |
-| `final_*.js` | — | ❌ Nenhum | Ficheiros temporários |
-| `list_*.js` | — | ❌ Nenhum | Scripts de listagem |
+### O que faz agora o `publish-news.py` (função `filter_by_retention` + `limit_archive_size`)
+- Retenção: **60 dias** (configurável via `--retention-days`)
+- Limite máximo: **300 notícias** no archive (configurável via `MAX_ARCHIVE_ITEMS`)
+- Executa **automaticamente a cada publicação** (não precisa de step separado no workflow)
+- Mantém o archive consistente sem passo extra
 
----
-
-## 2. Pastas de backup em `icons/` — **APAGAR COM SEGURANÇA**
-
-| Pasta | Tamanho | Motivo |
-|-------|---------|--------|
-| `icons/clubs_backup_1796036546422` | — | Backup antigo, não usado |
-| `icons/clubs_backup_1796036614323` | — | Backup antigo, não usado |
-| `icons/clubs_backup_1796036704131` | — | Backup antigo, não usado |
-| `icons/clubs_backup_1796036737163` | — | Backup antigo, não usado |
-| `icons/clubs_backup_1796036910942` | — | Backup antigo, não usado |
-| `icons/clubs_backup_1796036942495` | — | Backup antigo, não usado |
-
-**Ação:** Apagar todas as pastas `clubs_backup_*`. A pasta `icons/clubs/` é a oficial.
-
----
-
-## 3. Ficheiros em `scripts/` — **MANTER (em uso)**
-
-| Ficheiro | Referenciado por | Status |
-|----------|------------------|--------|
-| `jogadores.py` | `.github/workflows/jogadores.yml` | ✅ Mantém |
-| `fetch-news.py` | `.github/workflows/news-pipeline.yml` | ✅ Mantém |
-| `process-news.py` | `.github/workflows/news-pipeline.yml` | ✅ Mantém |
-| `validate-news.py` | `.github/workflows/news-pipeline.yml` | ✅ Mantém |
-| `publish-news.py` | `.github/workflows/news-pipeline.yml` | ✅ Mantém |
-| `build_dna.py` | `.github/workflows/dna.yml` | ✅ Mantém |
-| `create_atlas.py` | Usado por `build_dna.py` | ✅ Mantém |
-| `gen_icon_aliases.py` | ❌ Não referenciado diretamente | ⚠️ Verificar se usado |
-
----
-
-## 4. Ficheiros `backtest*.py` — **NÃO EXISTEM**
-
-Já foram removidos anteriormente. Não há `backtest.py`, `backtest4.py`, `backtest5.py` na raiz atual.
-
----
-
-## 5. `docker-compose.yml` — **MANTER**
-
-Usado para n8n local (PC do utilizador). Referenciado em `docs/N8N_WORKFLOWS.md`.
-
----
-
-## 6. `node_modules/` — **NÃO COMMITAR**
-
-Já está no `.gitignore`. É grande (~70 MB). Não deve ir para o GitHub.
-
----
-
-## 7. `dna/` — **MANTER**
-
-Pasta com `galaxy.js`, `style.css`, `wasm/` (quando ativado). Usada no site.
-
----
-
-## 8. `historico/` e `dados/` — **NÃO TOCAR**
-
-Conforme instruções: não alterar, não apagar. São dados do bot.
-
----
-
-## 9. `worker/worker.js` — **SÓ LEITURA**
-
-Conforme instruções: não alterar. Qualquer mudança deve ser feita no Cloudflare Dashboard.
-
----
-
-## 10. `.env` — **NÃO COMMITAR**
-
-Já está no `.gitignore`. Contém secrets reais. **Criar `.env.example`** com placeholders.
-
----
-
-## Resumo de Ações
-
-### Para apagar JÁ (baixo risco):
-```bash
-rm -f temp_script_0.js
-rm -f check_missing.py converter.html copy_missing_from_backup.js
-rm -f debug_*.js fix_*.js final_*.js list_*.js
-rm -rf icons/clubs_backup_*
+### Ficheiros a remover
+```
+scripts/cleanup_news_archive.py
 ```
 
-### Para criar:
-- `.env.example` com placeholders (ver secção 10)
+### Workflow actualizado
+- Removido step "Cleanup 6-month retention (always runs on archive)"
+- A limpeza acontece dentro do step "Publish News"
 
-### Para decidir depois (médio/alto risco):
-- `gen_icon_aliases.py` — verificar se é usado em algum script de build
-- Qualquer ficheiro que o utilizador queira manter por razões de desenvolvimento
-
----
-
-## Verificação de `grep` para ficheiros "lixo"
-
+### Como aplicar
 ```bash
-# Exemplo de verificação para check_missing.py
-grep -r "check_missing" . --include="*.yml" --include="*.py" --include="*.md" --include="*.json" 2>/dev/null
-# Resultado: vazio → seguro apagar
-
-# Para gen_icon_aliases.py
-grep -r "gen_icon_aliases" . --include="*.yml" --include="*.py" --include="*.md" --include="*.json" 2>/dev/null
-# Resultado: vazio → pode ser órfão, mas verificar se é importado em build_dna.py
+git rm scripts/cleanup_news_archive.py
+git commit -m "🗑️ Remove cleanup_news_archive.py (integrado no publish-news.py)"
 ```

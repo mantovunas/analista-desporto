@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ============================================
-# fetch-news.py - Recolha de notícias de múltiplas fontes + scraping artigo completo
+# fetch-news.py - Recolha de notícias via RSS apenas
 # ============================================
 
 import os
@@ -12,10 +12,8 @@ import time
 import hashlib
 import logging
 import re
-import pickle
-from datetime import datetime, timedelta
+from datetime import datetime, timezone
 from urllib.parse import urljoin, urlparse, parse_qs, urlencode
-import trafilatura
 
 # Configuração logging
 logging.basicConfig(
@@ -25,54 +23,18 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # ============================================
-# CACHE DE SCRAPING (evita re-scraping URLs iguais)
-# ============================================
-CACHE_DIR = "cache"
-CACHE_FILE = os.path.join(CACHE_DIR, "scrape_cache.pkl")
-CACHE_TTL_DAYS = 7  # Cache válido por 7 dias
-
-def load_scrape_cache() -> dict:
-    """Carrega cache de scraping do disco"""
-    if os.path.exists(CACHE_FILE):
-        try:
-            with open(CACHE_FILE, "rb") as f:
-                cache = pickle.load(f)
-            # Remove entradas expiradas
-            now = time.time()
-            valid_cache = {}
-            for url, (content, timestamp) in cache.items():
-                if now - timestamp < CACHE_TTL_DAYS * 86400:
-                    valid_cache[url] = (content, timestamp)
-            logger.info(f"📦 Cache de scraping carregado: {len(valid_cache)} entradas válidas")
-            return valid_cache
-        except Exception as e:
-            logger.warning(f"⚠️ Erro a ler cache: {e}")
-    return {}
-
-def save_scrape_cache(cache: dict):
-    """Guarda cache de scraping no disco"""
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    try:
-        with open(CACHE_FILE, "wb") as f:
-            pickle.dump(cache, f)
-    except Exception as e:
-        logger.warning(f"⚠️ Erro a guardar cache: {e}")
-
-# Cache global (carregado uma vez)
-SCRAPE_CACHE = load_scrape_cache()
-
-# ============================================
-# FONTES DE NOTÍCIAS (RSS/API) - COM FIXES PARA SITES PROBLEMÁTICOS
+# FONTES DE NOTÍCIAS (RSS) - APENAS FEEDS
 # ============================================
 NEWS_SOURCES = {
-    # Portugal - RSS corrigidos
+    # Portugal
     "record": {
         "name": "Record",
-        "url": "https://www.record.pt/rss.xml",
+        "url": "https://www.record.pt/rss",
         "type": "rss",
         "leagues": ["Liga Portugal", "Taça de Portugal", "Taça da Liga", "Champions League"],
         "country": "PT",
-        "fix_xml": True  # XML malformado
+        "fix_xml": True,
+        "headers": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     },
     "ojogo": {
         "name": "O Jogo",
@@ -80,15 +42,16 @@ NEWS_SOURCES = {
         "type": "rss",
         "leagues": ["Liga Portugal", "Taça de Portugal", "Champions League"],
         "country": "PT",
-        "fix_xml": True  # XML malformado
+        "fix_xml": True,
+        "active": False
     },
     "abola": {
         "name": "A Bola",
-        "url": "https://www.abola.pt/rss",
+        "url": "https://www.abola.pt/rss-articles.xml",
         "type": "rss",
         "leagues": ["Liga Portugal", "Champions League", "Europa League"],
         "country": "PT",
-        "fix_xml": True  # XML malformado
+        "fix_xml": False,
     },
 
     # Inglaterra
@@ -164,14 +127,13 @@ NEWS_SOURCES = {
         "country": "FR"
     },
 
-    # Brasil - RSS + jina.ai fallback
+    # Brasil
     "espn_br": {
         "name": "ESPN Brasil",
         "url": "https://www.espn.com.br/espn/rss",
         "type": "rss",
         "leagues": ["Brasileirão", "Libertadores", "Copa do Brasil"],
         "country": "BR",
-        "use_jina": True  # Bloqueia scraping, usa jina.ai
     },
     "ge_globo": {
         "name": "ge.globo",
@@ -180,7 +142,6 @@ NEWS_SOURCES = {
         "leagues": ["Brasileirão", "Libertadores", "Copa do Brasil"],
         "country": "BR",
         "fix_xml": True,
-        "use_jina": True
     },
 
     # Internacionais
@@ -225,7 +186,7 @@ FOOTBALL_KEYWORDS = [
 
     # Espanha
     "la liga", "laliga", "real madrid", "barcelona", "atlético",
-    "valencia", "sevilla", "villarreal", "real sociedad",
+    "valencia", "sevilla", "villarreal", "real sociedade",
     "betis", "athletic bilbao", "athletic", "osasuna",
     "girona", "mallorca", "las palmas", "celta",
 
@@ -291,7 +252,6 @@ def is_football_news(title, summary=""):
     """Verifica se notícia é sobre futebol - usa regex com word boundaries para precisão"""
     text = normalize_text(f"{title} {summary}")
     for keyword in FOOTBALL_KEYWORDS:
-        # Usa word boundaries para evitar falsos positivos (ex: "gol" em "golpe")
         pattern = r'(?<!\w)' + re.escape(keyword) + r'(?!\w)'
         if re.search(pattern, text, re.IGNORECASE):
             return True
@@ -302,7 +262,6 @@ def canonicalize_url(url: str) -> str:
     """Normaliza URL para deduplicação (remove utm_, fbclid, etc.)"""
     try:
         parsed = urlparse(url)
-        # Remove query params de tracking
         tracking_params = {
             'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
             'fbclid', 'gclid', 'msclkid', 'ref', 'source', 'cmpid', 'share',
@@ -312,441 +271,10 @@ def canonicalize_url(url: str) -> str:
         query_params = parse_qs(parsed.query, keep_blank_values=True)
         filtered = {k: v for k, v in query_params.items() if k.lower() not in tracking_params}
         new_query = urlencode(filtered, doseq=True)
-        # Reconstrói URL sem fragment
         clean = parsed._replace(query=new_query, fragment="")
         return clean.geturl()
     except Exception:
         return url
-
-
-def clean_jina_content(text: str) -> str:
-    """Limpa o output do jina.ai: remove navegação, markdown, metadados, mantém só o artigo"""
-    if not text:
-        return ""
-
-    lines = text.split('\n')
-    content_lines = []
-
-    # Padrões para remover (navegação, UI, metadados, menus, rodapés)
-    skip_patterns = [
-        # Metadados jina.ai
-        r'^URL Source:',
-        r'^Published Time:',
-        r'^Markdown Content:',
-        r'^Final URL:',
-        r'^Source:',
-        r'^Title:',
-        r'^Author:',
-        r'^Date:',
-        r'^Category:',
-        r'^Tags:',
-        r'^Image:',
-        r'^Site:',
-        r'^Language:',
-        r'^Ir para o conteúdo principal',
-        r'^Ir para o Menu Principal',
-        r'^Skip to main content',
-        r'^Skip to navigation',
-
-        # Navegação/UI genérica
-        r'^Ir para o conteúdo',
-        r'^Ir para o Menu',
-        r'^Skip to content',
-        r'^Skip to main',
-        r'^Menu',
-        r'^Navegação',
-        r'^Navigation',
-        r'^Header',
-        r'^Footer',
-        r'^Sidebar',
-        r'^Cookie',
-        r'^Privacidade',
-        r'^Privacy',
-        r'^Termos',
-        r'^Terms',
-        r'^Acessibilidade',
-        r'^Accessibility',
-
-        # Menus de ligas/campeonatos
-        r'^Campeonatos',
-        r'^Competições',
-        r'^Leagues',
-        r'^Competitions',
-        r'^Ver Tudo',
-        r'^View All',
-        r'^Ver mais',
-        r'^See more',
-
-        # UI ESPN/globoesporte - textos específicos de navegação
-        r'^Bem[- ]?vindo',
-        r'^Welcome',
-        r'^Seguindo',
-        r'^Following',
-        r'^Para gerenciar',
-        r'^To manage',
-        r'^Edição Brasil',
-        r'^Brazil Edition',
-        r'^Aceder edições',
-        r'^Access editions',
-        r'^Entrar',
-        r'^Login',
-        r'^Criar conta',
-        r'^Sign up',
-        r'^Registar',
-        r'^Register',
-        r'^Você está na Edição',
-        r'^You are in the',
-        r'^Para acessar edições',
-        r'^To access editions',
-        r'^Gerenciar o que você segue',
-        r'^Manage what you follow',
-        r'^Faça login ou crie uma conta',
-        r'^Log in or create an account',
-        r'^Edição Brasil',
-        r'^Brazil Edition',
-
-        # Imagens/figuras
-        r'^!Image',
-        r'^!\[Image',
-        r'^Image \d+',
-        r'^Figure',
-        r'^Figura',
-
-        # Markdown links/bullets
-        r'^\[.*\]\(https?://',
-        r'^\s*\*\s+\[',
-        r'^\s*[\*\-\+]\s+\[',
-        r'^\s*[\*\-\+]\s*$',
-
-        # Listas de campeonatos (linhas curtas repetidas)
-        r'^(Copa do Mundo|Brasileiro|Série [AB]|Libertadores|Sul-Americana|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|NBA|NFL|NHL|MLB)\s*\d*$',
-
-        # Datas isoladas
-        r'^\d{1,2} (Jan|Fev|Mar|Abr|Mai|Jun|Jul|Ago|Set|Out|Nov|Dez|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}$',
-        r'^\d{4}-\d{2}-\d{2}$',
-    ]
-
-    article_started = False
-    content_lines = []
-    consecutive_short = 0
-
-    for line in lines:
-        line_stripped = line.strip()
-
-        # Skip linhas de metadados/navegação/UI
-        should_skip = False
-        for pattern in skip_patterns:
-            if re.match(pattern, line_stripped, re.IGNORECASE):
-                should_skip = True
-                break
-
-        if should_skip:
-            continue
-
-        # Detecta início do artigo:
-        # - linha longa (>120 chars) com estrutura de frase (tem verbo, pontuação)
-        # - não é lista de navegação
-        if not article_started:
-            # Heurística: artigo real tem frases completas, não apenas substantivos
-            has_sentence_structure = bool(re.search(r'[.!?]', line_stripped))
-            has_verbs = bool(re.search(r'\b(é|foi|será|está|disse|confirmou|anunciou|revelou|afirmou|declarou|segundo|conforme|de acordo|informou|noticiou|avancou|avança|confirmou|negou|criticou|elogiou|analisou|comentou)\b', line_stripped, re.IGNORECASE))
-            is_long_enough = len(line_stripped) > 120
-            not_markup = not line_stripped.startswith(('[', '!', '*', '-', '+', '#', '>'))
-            not_list = not bool(re.match(r'^(\s*[\*\-\+]\s*)?\w+\s*$', line_stripped))
-
-            if is_long_enough and has_sentence_structure and not_markup and not_list:
-                article_started = True
-            else:
-                continue
-
-        if article_started:
-            # Remove markdown residual
-            line_clean = re.sub(r'\[([^\]]+)\]\(https?://[^\)]+\)', r'\1', line)
-            line_clean = re.sub(r'\*\*([^\*]+)\*\*', r'\1', line_clean)
-            line_clean = re.sub(r'\*([^\*]+)\*', r'\1', line_clean)
-            line_clean = re.sub(r'`([^`]+)`', r'\1', line_clean)
-            line_clean = re.sub(r'^[\*\-\+]\s+', '', line_clean)
-            line_clean = re.sub(r'^#{1,6}\s+', '', line_clean)
-            line_clean = line_clean.strip()
-
-            # Skip se ficou muito curto após limpeza
-            if len(line_clean) < 40:
-                consecutive_short += 1
-                if consecutive_short > 3:
-                    break
-                continue
-
-            consecutive_short = 0
-            content_lines.append(line_clean)
-
-    # Junta parágrafos
-    result = '\n\n'.join(content_lines)
-
-    # Remove linhas duplicadas consecutivas
-    result = re.sub(r'\n\s*\n\s*\n+', '\n\n', result)
-
-    # Remove espaços excessivos
-    result = re.sub(r' {2,}', ' ', result)
-
-    # Se resultado ainda tem navegação, tenta extrair só parágrafos longos
-    if result.count('Image') > 5 or result.count('Campeonato') > 3:
-        paragraphs = result.split('\n\n')
-        long_paragraphs = [p for p in paragraphs if len(p) > 200]
-        if long_paragraphs:
-            result = '\n\n'.join(long_paragraphs)
-
-    return result.strip()
-
-
-def fetch_via_jina(url: str, timeout: int = 20) -> dict:
-    """Usa jina.ai para extrair texto limpo (gratuito, sem chave, funciona em sites bloqueados)"""
-    try:
-        parsed = urlparse(url)
-        url_no_proto = f"{parsed.netloc}{parsed.path}"
-        if parsed.query:
-            url_no_proto += f"?{parsed.query}"
-        jina_url = f"https://r.jina.ai/http://{url_no_proto}"
-
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            "Accept": "text/plain",
-        }
-        response = requests.get(jina_url, headers=headers, timeout=timeout)
-
-        if not response.ok or len(response.text.strip()) < 200 or is_blocked_content(response.text):
-            jina_url = f"https://r.jina.ai/https://{url_no_proto}"
-            response = requests.get(jina_url, headers=headers, timeout=timeout)
-
-        if response.ok and len(response.text.strip()) > 200:
-            text = response.text.strip()
-            if is_blocked_content(text):
-                logger.warning(f"⚠️ jina.ai devolveu conteúdo bloqueado para {url}")
-                return {"full_text": "", "error": "jina_blocked"}
-
-            # Limpa o conteúdo do jina.ai
-            cleaned = clean_jina_content(text)
-
-            # Se limpeza falhou (muito curto), usa texto bruto se não for bloqueado
-            if len(cleaned) < 300:
-                logger.warning(f"⚠️ Limpeza jina.ai resultou em {len(cleaned)} chars para {url}, a usar texto bruto")
-                if not is_blocked_content(text) and len(text) > 500:
-                    # Usa texto bruto mas remove linhas óbvias de navegação
-                    raw_lines = text.split('\n')
-                    filtered = [l for l in raw_lines if not any(skip in l.lower() for skip in ['image', 'campeonato', 'ver tudo', 'bem-vindo', 'você está na', 'para acessar', 'seguir', 'login', 'criar conta'])]
-                    raw_cleaned = '\n'.join(filtered)
-                    if len(raw_cleaned) > 500:
-                        cleaned = raw_cleaned
-
-            if len(cleaned) > 300:
-                lines = cleaned.split('\n')
-                title = lines[0] if lines else ""
-                content = '\n\n'.join(lines[1:]) if len(lines) > 1 else cleaned
-
-                logger.info(f"✅ jina.ai extraiu e limpou {len(content)} chars de {url}")
-                return {
-                    "full_text": content,
-                    "title": title,
-                    "author": "",
-                    "date": "",
-                    "description": "",
-                    "categories": [],
-                    "tags": [],
-                    "image_url": "",
-                    "sitename": "jina.ai",
-                    "language": "pt",
-                }
-    except Exception as e:
-        logger.warning(f"⚠️ jina.ai falhou para {url}: {e}")
-    return {"full_text": "", "error": "jina_failed"}
-
-
-def fetch_full_article(url: str, timeout: int = 30, use_jina: bool = False, max_retries: int = 3) -> dict:
-    """Extrai artigo completo - tenta trafilatura primeiro, fallback jina.ai
-    Usa cache para evitar re-scraping da mesma URL. Retry com backoff exponencial."""
-    global SCRAPE_CACHE
-
-    # Cache key: URL canónica
-    cache_key = canonicalize_url(url)
-
-    # Verifica cache
-    if cache_key in SCRAPE_CACHE:
-        cached_content, timestamp = SCRAPE_CACHE[cache_key]
-        if time.time() - timestamp < CACHE_TTL_DAYS * 86400:
-            logger.info(f"📦 Cache hit para {url[:60]}...")
-            return cached_content
-        else:
-            # Expirado, remove do cache
-            del SCRAPE_CACHE[cache_key]
-
-    # Headers realistas para evitar bloqueios
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-        "Accept-Language": "pt-PT,pt;q=0.9,en-US;q=0.8,en;q=0.7",
-        "Accept-Encoding": "gzip, deflate, br",
-        "Connection": "keep-alive",
-        "Upgrade-Insecure-Requests": "1",
-        "Sec-Fetch-Dest": "document",
-        "Sec-Fetch-Mode": "navigate",
-        "Sec-Fetch-Site": "none",
-        "Sec-Fetch-User": "?1",
-        "Cache-Control": "max-age=0",
-    }
-
-    # Se marcado para usar jina.ai (sites que bloqueiam), vai direto
-    if use_jina:
-        return fetch_via_jina_with_retry(url, timeout, max_retries)
-
-    # Tenta com trafilatura primeiro (com retry)
-    for attempt in range(max_retries):
-        try:
-            response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
-
-            # Log status para diagnóstico
-            logger.info(f"📡 {url[:80]}... Status: {response.status_code}")
-
-            if response.status_code == 403:
-                logger.warning(f"🚫 403 Forbidden para {url[:60]}... Tentando jina.ai")
-                return fetch_via_jina_with_retry(url, timeout, max_retries)
-
-            if response.status_code == 429:
-                retry_after = int(response.headers.get("Retry-After", 60))
-                logger.warning(f"⚠️ Rate limited (429). Aguardando {retry_after}s...")
-                time.sleep(retry_after)
-                continue
-
-            response.raise_for_status()
-
-            # Verifica content-type
-            content_type = response.headers.get("content-type", "")
-            if "xml" in content_type or "rss" in content_type or "atom" in content_type:
-                # É um feed RSS/XML, não artigo HTML
-                logger.info(f"📄 Feed XML detectado para {url[:60]}")
-                return {"full_text": "", "error": "rss_feed", "content_type": content_type}
-
-            response.encoding = response.apparent_encoding or "utf-8"
-
-            # Usa trafilatura para extrair artigo
-            downloaded = response.text
-            article = trafilatura.extract(
-                downloaded,
-                include_comments=False,
-                include_tables=False,
-                include_formatting=False,
-                favor_precision=True,
-                output_format='json',
-                with_metadata=True
-            )
-
-            if article:
-                import json as json_lib
-                parsed = json_lib.loads(article)
-                full_text = parsed.get("text", "")
-
-                # Valida se trafilatura extraiu conteúdo útil
-                if full_text and len(full_text) > 200 and not is_blocked_content(full_text):
-                    result = {
-                        "full_text": full_text,
-                        "title": parsed.get("title", ""),
-                        "author": parsed.get("author", ""),
-                        "date": parsed.get("date", ""),
-                        "description": parsed.get("description", ""),
-                        "categories": parsed.get("categories", []),
-                        "tags": parsed.get("tags", []),
-                        "image_url": parsed.get("image", ""),
-                        "sitename": parsed.get("sitename", ""),
-                        "language": parsed.get("language", ""),
-                    }
-                    logger.info(f"✅ Artigo extraído: {len(full_text)} chars")
-                    return save_to_cache_and_return(cache_key, result)
-                else:
-                    logger.warning(f"⚠️ Conteúdo curto/bloqueado ({len(full_text)} chars). Tentando jina.ai...")
-                    return fetch_via_jina_with_retry(url, timeout, max_retries)
-            else:
-                logger.warning(f"⚠️ Trafilatura falhou para {url[:60]}. Tentando jina.ai...")
-                return fetch_via_jina_with_retry(url, timeout, max_retries)
-
-        except requests.exceptions.Timeout:
-            logger.warning(f"⏱️ Timeout ({timeout}s) a buscar: {url[:60]}... Tentativa {attempt+1}/{max_retries}")
-            if attempt == max_retries - 1:
-                return fetch_via_jina_with_retry(url, timeout, max_retries)
-            time.sleep(2 ** attempt)  # backoff exponencial
-        except requests.exceptions.RequestException as e:
-            logger.warning(f"❌ Erro HTTP a buscar {url[:60]}: {e}. Tentativa {attempt+1}/{max_retries}")
-            if attempt == max_retries - 1:
-                return fetch_via_jina_with_retry(url, timeout, max_retries)
-            time.sleep(2 ** attempt)
-        except Exception as e:
-            logger.warning(f"❌ Erro a extrair artigo {url[:60]}: {e}. Tentativa {attempt+1}/{max_retries}")
-            if attempt == max_retries - 1:
-                return fetch_via_jina_with_retry(url, timeout, max_retries)
-            time.sleep(2 ** attempt)
-
-    # Se chegou aqui, todas as tentativas falharam
-    return fetch_via_jina_with_retry(url, timeout, max_retries)
-
-
-def fetch_via_jina_with_retry(url: str, timeout: int = 30, max_retries: int = 2) -> dict:
-    """Wrapper para jina.ai com retry"""
-    for attempt in range(max_retries):
-        try:
-            result = fetch_via_jina(url, timeout)
-            if result and isinstance(result, dict) and result.get("full_text"):
-                return save_to_cache_and_return(canonicalize_url(url), result)
-            if attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
-        except Exception as e:
-            logger.warning(f"❌ jina.ai falhou para {url[:60]}: {e}")
-            if attempt == max_retries - 1:
-                break
-            time.sleep(2 ** attempt)
-
-    logger.error(f"❌ Todas as tentativas falharam para {url[:60]}")
-    return {"full_text": "", "error": "all_retries_failed"}
-
-
-def save_to_cache_and_return(cache_key: str, result: dict) -> dict:
-    """Guarda no cache e retorna resultado"""
-    if result and isinstance(result, dict):
-        SCRAPE_CACHE[cache_key] = (result, time.time())
-        if len(SCRAPE_CACHE) % 10 == 0:
-            save_scrape_cache(SCRAPE_CACHE)
-    return result
-
-
-def is_blocked_content(text: str) -> bool:
-    """Deteta se o conteúdo é página de bloqueio/erro"""
-    if not text or len(text.strip()) < 200:
-        return True
-    text_lower = text.lower()
-    blocked_patterns = [
-        "javascript is disabled",
-        "enable javascript",
-        "verify you're not a robot",
-        "verify you are not a robot",
-        "captcha",
-        "cloudflare",
-        "access denied",
-        "blocked",
-        "rate limit",
-        "too many requests",
-        "por favor, ative o javascript",
-        "verifique se não é um robô",
-        "desafio de segurança",
-        "enable cookies",
-        "please enable javascript",
-        "checking your browser",
-        "ddos protection",
-        "ray id",
-        "cf-ray",
-    ]
-    for pattern in blocked_patterns:
-        if pattern in text_lower:
-            return True
-    # Heurística: se o texto for muito curto para ser um artigo e tiver palavras de bloqueio
-    if len(text) < 500 and any(w in text_lower for w in ["javascript", "robot", "verify", "enable", "blocked", "access"]):
-        return True
-    return False
 
 
 def fix_malformed_xml(xml_text: str) -> str:
@@ -785,16 +313,14 @@ def fix_malformed_xml(xml_text: str) -> str:
         xml_text = xml_text.replace(entity, char)
 
     # Converte entities numéricas (decimal e hex) para caracteres Unicode
-    # Em vez de remover, converte para o char correspondente
     def decode_numeric_entity(match):
         try:
             num = int(match.group(1))
-            # Valida range Unicode válido
             if 0 <= num <= 0x10FFFF and num not in (0xFFFE, 0xFFFF):
                 return chr(num)
         except (ValueError, OverflowError):
             pass
-        return ''  # Se inválido, remove
+        return ''
 
     def decode_hex_entity(match):
         try:
@@ -805,27 +331,45 @@ def fix_malformed_xml(xml_text: str) -> str:
             pass
         return ''
 
-    # &#123; -> decimal
     xml_text = re.sub(r'&#(\d{1,5});', decode_numeric_entity, xml_text)
-    # &#x1F; -> hex
     xml_text = re.sub(r'&#x([0-9a-fA-F]{1,4});', decode_hex_entity, xml_text)
 
     return xml_text
 
 
+def parse_datetime_aware(dt_str: str):
+    """Parseia data ISO e devolve datetime com timezone (UTC se não tiver)"""
+    if not dt_str:
+        return datetime.now(timezone.utc)
+    try:
+        # Normaliza Z para +00:00
+        dt_str = dt_str.replace("Z", "+00:00")
+        dt = datetime.fromisoformat(dt_str)
+        # Se é naive, assume UTC
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except Exception:
+        return datetime.now(timezone.utc)
+
+
 def fetch_rss_feed(source_config, max_items=15):
     """Busca notícias de um feed RSS - com fix para XML malformado"""
+    if not source_config.get("active", True):
+        logger.info(f"⏭️  A saltar {source_config['name']} (inativo)")
+        return []
+
     try:
         logger.info(f"📡 A buscar RSS: {source_config['name']}")
+
+        headers = source_config.get("headers", {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
 
         # Para feeds com XML malformado, baixa raw e limpa antes de parsear
         if source_config.get("fix_xml", False):
             try:
-                headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
                 raw_response = requests.get(source_config["url"], headers=headers, timeout=15)
                 raw_response.raise_for_status()
 
-                # Valida resposta: content-type XML e tamanho mínimo
                 content_type = raw_response.headers.get('Content-Type', '').lower()
                 if 'xml' not in content_type and 'rss' not in content_type and 'atom' not in content_type:
                     logger.warning(f"⚠️ Content-Type inesperado para {source_config['name']}: {content_type}")
@@ -841,7 +385,6 @@ def fetch_rss_feed(source_config, max_items=15):
         else:
             feed = feedparser.parse(source_config["url"])
 
-        # Valida se o feedparser conseguiu extrair entries
         if not hasattr(feed, 'entries') or not feed.entries:
             logger.warning(f"⚠️ Feed sem entries válidos: {source_config['name']}")
             return []
@@ -850,7 +393,6 @@ def fetch_rss_feed(source_config, max_items=15):
             logger.warning(f"⚠️ Feed com problemas: {source_config['name']} - {feed.bozo_exception}")
 
         items = []
-        use_jina = source_config.get("use_jina", False)
 
         for entry in feed.entries[:max_items]:
             try:
@@ -865,22 +407,30 @@ def fetch_rss_feed(source_config, max_items=15):
                 if not is_football_news(entry.get("title", ""), entry.get("summary", "")):
                     continue
 
-                # Data
+                # Data - usa parse_datetime_aware
                 published = None
                 if hasattr(entry, "published_parsed") and entry.published_parsed:
-                    published = datetime(*entry.published_parsed[:6]).isoformat()
+                    published = datetime(*entry.published_parsed[:6], tzinfo=timezone.utc).isoformat()
                 elif hasattr(entry, "updated_parsed") and entry.updated_parsed:
-                    published = datetime(*entry.updated_parsed[:6]).isoformat()
+                    published = datetime(*entry.updated_parsed[:6], tzinfo=timezone.utc).isoformat()
                 else:
-                    published = datetime.now().isoformat()
+                    published = datetime.now(timezone.utc).isoformat()
 
-                # Hash único para deduplicação (baseado no URL canónico)
+                # Hash único para deduplicação
                 canonical_url = canonicalize_url(link)
                 content_hash = hashlib.md5(f"{title}{canonical_url}".encode()).hexdigest()[:12]
 
-                # Busca artigo completo (com rate limiting)
-                time.sleep(0.5)  # Pausa entre scrapes
-                article_data = fetch_full_article(link, use_jina=use_jina)
+                # Imagem do feed (se vier)
+                image_url = ""
+                if hasattr(entry, "media_content") and entry.media_content:
+                    image_url = entry.media_content[0].get("url", "")
+                elif hasattr(entry, "media_thumbnail") and entry.media_thumbnail:
+                    image_url = entry.media_thumbnail[0].get("url", "")
+                elif hasattr(entry, "enclosures") and entry.enclosures:
+                    for enc in entry.enclosures:
+                        if enc.get("type", "").startswith("image/"):
+                            image_url = enc.get("href", "")
+                            break
 
                 items.append({
                     "id": content_hash,
@@ -892,15 +442,9 @@ def fetch_rss_feed(source_config, max_items=15):
                     "source_country": source_config.get("country", ""),
                     "leagues": source_config.get("leagues", []),
                     "published_at": published,
-                    "fetched_at": datetime.now().isoformat(),
+                    "fetched_at": datetime.now(timezone.utc).isoformat(),
                     "type": "rss",
-                    # Dados do artigo completo
-                    "full_text": article_data.get("full_text", ""),
-                    "article_title": article_data.get("title", ""),
-                    "article_author": article_data.get("author", ""),
-                    "article_date": article_data.get("date", ""),
-                    "article_image": article_data.get("image_url", ""),
-                    "article_sitename": article_data.get("sitename", ""),
+                    "image_url": image_url,
                 })
 
             except Exception as e:
@@ -942,7 +486,7 @@ def save_news(news_list, output_path="site/data/news.json"):
     news_sorted = sorted(news_list, key=lambda x: x.get("published_at", ""), reverse=True)
 
     output = {
-        "updated_at": datetime.now().isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
         "total": len(news_list),
         "news": news_sorted
     }
@@ -958,11 +502,9 @@ def normalize_title_for_dedup(title: str) -> str:
     import unicodedata
     if not title:
         return ""
-    # NFD para separar acentos, remove diacríticos, lowercase
     title = unicodedata.normalize('NFD', title)
     title = ''.join(c for c in title if unicodedata.category(c) != 'Mn')
     title = title.lower()
-    # Remove pontuação, números, palavras vazias
     title = re.sub(r'[^\w\s]', ' ', title)
     title = re.sub(r'\d+', '', title)
     stopwords = {'a','o','as','os','um','uma','uns','umas','de','da','do','das','dos','e','em','no','na','nos','nas',
@@ -981,7 +523,6 @@ def deduplicate_cross_source(news_list: list, title_threshold: float = 0.85) -> 
     if not news_list:
         return []
 
-    # Ordena por data (mais recente primeiro) para priorizar fontes mais recentes
     news_sorted = sorted(news_list, key=lambda x: x.get("published_at", ""), reverse=True)
 
     unique = []
@@ -995,12 +536,10 @@ def deduplicate_cross_source(news_list: list, title_threshold: float = 0.85) -> 
                 continue
             similarity = SequenceMatcher(None, norm_title, existing_norm).ratio()
             if similarity >= title_threshold:
-                # Mesmo assunto - funde fontes
                 existing_sources = set(existing.get("sources", [existing.get("source", "")]))
                 existing_sources.add(item.get("source", ""))
                 existing["sources"] = list(existing_sources)
                 existing["source"] = ", ".join(existing["sources"])
-                # Mantém o URL mais completo
                 if len(item.get("url", "")) > len(existing.get("url", "")):
                     existing["url"] = item["url"]
                     existing["canonical_url"] = item["canonical_url"]
@@ -1009,7 +548,6 @@ def deduplicate_cross_source(news_list: list, title_threshold: float = 0.85) -> 
                 break
 
         if not is_dup:
-            # Adiciona campo sources para tracking
             item["sources"] = [item.get("source", "")]
             unique.append(item)
 
@@ -1018,12 +556,11 @@ def deduplicate_cross_source(news_list: list, title_threshold: float = 0.85) -> 
 
 
 def main():
-    logger.info("🚀 A iniciar recolha de notícias...")
+    logger.info("🚀 A iniciar recolha de notícias (RSS apenas)...")
 
-    # Busca todas as fontes
     news = fetch_all_sources()
 
-    # 1. Deduplicação por URL canónico (mesmo artigo, mesmo site)
+    # 1. Deduplicação por URL canónico
     seen = set()
     unique_by_url = []
     for item in news:
@@ -1032,12 +569,11 @@ def main():
             seen.add(key)
             unique_by_url.append(item)
 
-    # 2. Deduplicação cross-source (mesmo assunto, fontes diferentes)
+    # 2. Deduplicação cross-source
     unique_news = deduplicate_cross_source(unique_by_url)
 
     logger.info(f"📰 Notícias únicas (após dedup): {len(unique_news)}")
 
-    # Guarda
     save_news(unique_news)
 
     logger.info("✅ Recolha concluída!")

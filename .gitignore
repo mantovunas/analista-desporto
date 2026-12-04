@@ -160,6 +160,16 @@ dna/_logo_cache/
 *.swo
 
 # ============================================
+# NEWS PIPELINE INTERMEDIATE FILES (NÃO COMMITAR)
+# ============================================
+site/data/news.json
+site/data/news_processed.json
+site/data/news_validated.json
+site/data/openrouter_usage.json
+site/data/circuit_breaker_state.json
+cache/
+
+# ============================================
 # KEEP THESE (DO NOT IGNORE)
 # ============================================
 # !.env.example

@@ -1,128 +1,27 @@
 #!/usr/bin/env python3
 # ============================================
-# publish-news.py - Gera arquivo final + mantém arquivo histórico (6 meses)
+# publish-news.py - Gera arquivo final + mantém arquivo histórico (60 dias, max 300)
+# Lê de news_validated.json, escreve news_final.json e news_archive.json
 # ============================================
 
 import os
 import sys
 import json
 import logging
-from datetime import datetime, timedelta
+import argparse
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlparse, parse_qs, urlencode
-
-# JSON Schema para validação do output
-NEWS_SCHEMA = {
-    "type": "object",
-    "required": ["updated_at", "total", "filters", "category_labels", "category_colors", "news"],
-    "properties": {
-        "updated_at": {"type": "string", "format": "date-time"},
-        "total": {"type": "integer", "minimum": 0},
-        "filters": {
-            "type": "object",
-            "required": ["categories", "leagues", "clubs", "sources", "countries"],
-            "properties": {
-                "categories": {"type": "array", "items": {"type": "string"}},
-                "leagues": {"type": "array", "items": {"type": "string"}},
-                "clubs": {"type": "array", "items": {"type": "string"}},
-                "sources": {"type": "array", "items": {"type": "string"}},
-                "countries": {"type": "array", "items": {"type": "string"}}
-            }
-        },
-        "category_labels": {"type": "object"},
-        "category_colors": {"type": "object"},
-        "news": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "required": ["id", "title", "url", "canonical_url", "source", "published_at", "category"],
-                "properties": {
-                    "id": {"type": "string"},
-                    "title": {"type": "string", "maxLength": 200},
-                    "subtitle": {"type": "string"},
-                    "summary": {"type": "string"},
-                    "content": {"type": "string"},
-                    "category": {"type": "string", "enum": ["ultimas_noticias", "portugal", "transferencias", "internacional", "champions_league", "europa_league", "premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1", "selecoes", "futebol_feminino"]},
-                    "league": {"type": "string"},
-                    "clubs": {"type": "array", "items": {"type": "string"}},
-                    "players": {"type": "array", "items": {"type": "string"}},
-                    "tags": {"type": "array", "items": {"type": "string"}},
-                    "reliability": {"type": "string", "enum": ["alta", "media", "baixa"]},
-                    "news_type": {"type": "string", "enum": ["confirmado", "rumor", "especulacao", "oficial"]},
-                    "reliability_score": {"type": "number", "minimum": 0, "maximum": 1},
-                    "source_credibility": {"type": "string", "enum": ["alta", "media", "baixa"]},
-                    "image_url": {"type": "string"},
-                    "source": {"type": "string"},
-                    "source_country": {"type": "string"},
-                    "url": {"type": "string", "format": "uri"},
-                    "canonical_url": {"type": "string", "format": "uri"},
-                    "published_at": {"type": "string", "format": "date-time"},
-                    "processed_at": {"type": "string", "format": "date-time"},
-                    "processed_by": {"type": "string"},
-                    "article_image": {"type": "string"},
-                    "article_sitename": {"type": "string"}
-                }
-            }
-        }
-    }
-}
-
-def validate_json_schema(data: dict, schema: dict) -> tuple:
-    """Valida dados contra schema JSON (implementação simples sem dependências externas)"""
-    # Validação básica dos campos obrigatórios
-    for field in schema.get("required", []):
-        if field not in data:
-            return False, f"Campo obrigatório em falta: {field}"
-
-    # Valida tipo do objeto
-    if schema.get("type") == "object" and not isinstance(data, dict):
-        return False, "Esperado objeto"
-
-    # Valida propriedades
-    props = schema.get("properties", {})
-    for key, prop_schema in props.items():
-        if key not in data:
-            continue
-        value = data[key]
-        expected_type = prop_schema.get("type")
-        if expected_type == "string" and not isinstance(value, str):
-            return False, f"Campo {key}: esperado string, recebeu {type(value).__name__}"
-        elif expected_type == "integer" and not isinstance(value, int):
-            return False, f"Campo {key}: esperado integer, recebeu {type(value).__name__}"
-        elif expected_type == "number" and not isinstance(value, (int, float)):
-            return False, f"Campo {key}: esperado number, recebeu {type(value).__name__}"
-        elif expected_type == "array" and not isinstance(value, list):
-            return False, f"Campo {key}: esperado array, recebeu {type(value).__name__}"
-        elif expected_type == "object" and not isinstance(value, dict):
-            return False, f"Campo {key}: esperado object, recebeu {type(value).__name__}"
-
-        # Valida enum
-        if "enum" in prop_schema and value not in prop_schema["enum"]:
-            return False, f"Campo {key}: valor '{value}' não está em {prop_schema['enum']}"
-
-        # Valida array items
-        if expected_type == "array" and "items" in prop_schema:
-            item_schema = prop_schema["items"]
-            if isinstance(item_schema, dict) and item_schema.get("type") == "object":
-                for item in value:
-                    if isinstance(item, dict):
-                        # Valida required fields do item
-                        for req_field in item_schema.get("required", []):
-                            if req_field not in item:
-                                return False, f"Item em {key} falta campo obrigatório: {req_field}"
-
-    return True, "OK"
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-INPUT_FILE = "site/data/news_processed.json"
-ARCHIVE_FILE = "site/data/news_archive.json"  # Arquivo histórico
-OUTPUT_FILE = "site/data/news_final.json"     # O que o site lê (igual ao archive)
+INPUT_FILE = "site/data/news_validated.json"
+ARCHIVE_FILE = "site/data/news_archive.json"
+OUTPUT_FILE = "site/data/news_final.json"
 
-# Retenção: 6 meses
-RETENTION_DAYS = 180
+RETENTION_DAYS = 60
+MAX_ARCHIVE_ITEMS = 300
 
-# Categorias para label (usado pelo frontend para filtrar)
 CATEGORY_LABELS = {
     "ultimas_noticias": "Últimas Notícias",
     "portugal": "Portugal",
@@ -157,7 +56,6 @@ CATEGORY_COLORS = {
 
 
 def canonicalize_url(url: str) -> str:
-    """Normaliza URL para deduplicação (remove utm_, fbclid, etc.)"""
     try:
         parsed = urlparse(url)
         tracking_params = {
@@ -175,29 +73,28 @@ def canonicalize_url(url: str) -> str:
         return url
 
 
-def parse_date(dt_str: str) -> datetime:
-    """Parse data ISO com fallback"""
+def parse_datetime_aware(dt_str: str):
     if not dt_str:
-        return datetime.min
+        return None
     try:
-        # Remove Z e parse
         dt_str = dt_str.replace("Z", "+00:00")
-        return datetime.fromisoformat(dt_str)
+        dt = datetime.fromisoformat(dt_str)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
     except Exception:
-        return datetime.min
+        return None
 
 
 def is_within_retention(dt_str: str, retention_days: int = RETENTION_DAYS) -> bool:
-    """Verifica se notícia está dentro do período de retenção"""
-    dt = parse_date(dt_str)
-    if dt == datetime.min:
-        return True  # Se não tem data, mantém
-    cutoff = datetime.now(dt.tzinfo) - timedelta(days=retention_days) if dt.tzinfo else datetime.now() - timedelta(days=retention_days)
+    dt = parse_datetime_aware(dt_str)
+    if dt is None:
+        return True
+    cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
     return dt >= cutoff
 
 
 def load_archive(archive_path: str) -> list:
-    """Carrega arquivo histórico existente"""
     if os.path.exists(archive_path):
         try:
             with open(archive_path, "r", encoding="utf-8") as f:
@@ -209,10 +106,8 @@ def load_archive(archive_path: str) -> list:
 
 
 def save_archive(news_list: list, archive_path: str):
-    """Guarda arquivo histórico"""
     os.makedirs(os.path.dirname(archive_path), exist_ok=True)
 
-    # Extrai listas únicas para filtros do frontend
     categories = sorted(list(set(n.get("category", "") for n in news_list if n.get("category"))))
     leagues = sorted(list(set(n.get("league", "") for n in news_list if n.get("league"))))
     clubs = sorted(list(set(c for n in news_list for c in n.get("clubs", []))))
@@ -220,7 +115,7 @@ def save_archive(news_list: list, archive_path: str):
     countries = sorted(list(set(n.get("source_country", "") for n in news_list if n.get("source_country"))))
 
     output = {
-        "updated_at": datetime.now().isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
         "total": len(news_list),
         "filters": {
             "categories": categories,
@@ -240,58 +135,80 @@ def save_archive(news_list: list, archive_path: str):
     logger.info(f"💾 Archive guardado: {len(news_list)} notícias -> {archive_path}")
 
 
-def sanitize_html(text: str) -> str:
-    """Sanitiza texto para prevenir XSS"""
+def sanitize_text(text: str) -> str:
+    """Sanitiza texto: remove apenas caracteres de controlo e limita tamanho.
+    NÃO remove aspas nem apóstrofos - o escape faz-se no site (escHtml)."""
     if not text:
         return ""
-    return (text
-        .replace("&", "&")
-        .replace("<", "<")
-        .replace(">", ">")
-        .replace('"', "")
-        .replace("'", ""))
+    # Remove caracteres de controlo (exceto \n, \r, \t)
+    text = re.sub(r'[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]', '', text)
+    # Limita tamanho
+    if len(text) > 50000:
+        text = text[:50000]
+    return text
 
 
 def validate_and_sanitize(news: dict) -> dict:
-    """Valida e sanitiza campos da notícia"""
-    # Campos obrigatórios
-    if not news.get("title") or not news.get("url"):
+    """Valida e sanitiza campos da notícia - com try/except por item"""
+    try:
+        if not news or not isinstance(news, dict):
+            return None
+        if not news.get("title") or not news.get("url"):
+            return None
+
+        # Valida URL e image_url começam por https://
+        url = news.get("url", "")
+        if url and not url.startswith("https://"):
+            logger.warning(f"⚠️ URL não é HTTPS: {url}")
+            return None
+
+        image_url = news.get("image_url", "") or news.get("article_image", "")
+        if image_url and not image_url.startswith("https://"):
+            logger.warning(f"⚠️ image_url não é HTTPS: {image_url}")
+            image_url = ""
+
+        canonical_url = canonicalize_url(url)
+
+        # reliability_score protegido
+        try:
+            reliability_score = float(news.get("reliability_score", 0.3))
+            if not (0 <= reliability_score <= 1):
+                reliability_score = 0.3
+        except (ValueError, TypeError):
+            reliability_score = 0.3
+
+        return {
+            "id": news.get("id", ""),
+            "title": sanitize_text(news.get("title", "")),
+            "subtitle": sanitize_text(news.get("subtitle", "")),
+            "summary": sanitize_text(news.get("summary", "")),
+            "content": sanitize_text(news.get("content", "")),  # pode vir vazio
+            "category": news.get("category", "ultimas_noticias"),
+            "league": sanitize_text(news.get("league", "")),
+            "clubs": [sanitize_text(c) for c in news.get("clubs", [])],
+            "players": [sanitize_text(p) for p in news.get("players", [])],
+            "tags": [sanitize_text(t) for t in news.get("tags", [])],
+            "reliability": news.get("reliability", "baixa"),
+            "news_type": news.get("news_type", "especulacao"),
+            "reliability_score": reliability_score,
+            "source_credibility": news.get("source_credibility", "media"),
+            "image_url": sanitize_text(image_url),
+            "source": sanitize_text(news.get("source", "")),
+            "source_country": sanitize_text(news.get("source_country", "")),
+            "url": sanitize_text(url),
+            "canonical_url": canonical_url,
+            "published_at": news.get("published_at", ""),
+            "processed_at": news.get("processed_at", ""),
+            "processed_by": news.get("processed_by", ""),
+            "article_image": sanitize_text(news.get("article_image", "")),
+            "article_sitename": sanitize_text(news.get("article_sitename", "")),
+        }
+    except Exception as e:
+        logger.warning(f"⚠️ Erro a sanitizar notícia: {e}")
         return None
-
-    canonical_url = canonicalize_url(news.get("url", ""))
-
-    return {
-        "id": news.get("id", ""),
-        "title": sanitize_html(news.get("title", "")),
-        "subtitle": sanitize_html(news.get("subtitle", "")),
-        "summary": sanitize_html(news.get("summary", "")),
-        "content": sanitize_html(news.get("content", "")),
-        "category": news.get("category", "ultimas_noticias"),
-        "league": sanitize_html(news.get("league", "")),
-        "clubs": [sanitize_html(c) for c in news.get("clubs", [])],
-        "players": [sanitize_html(p) for p in news.get("players", [])],
-        "tags": [sanitize_html(t) for t in news.get("tags", [])],
-        "reliability": news.get("reliability", "baixa"),
-        "news_type": news.get("news_type", "especulacao"),
-        "reliability_score": float(news.get("reliability_score", 0.3)),
-        "source_credibility": news.get("source_credibility", "media"),
-        "image_url": sanitize_html(news.get("image_url", "") or news.get("article_image", "")),
-        "source": sanitize_html(news.get("source", "")),
-        "source_country": sanitize_html(news.get("source_country", "")),
-        "url": sanitize_html(news.get("url", "")),
-        "canonical_url": canonical_url,
-        "published_at": news.get("published_at", ""),
-        "processed_at": news.get("processed_at", ""),
-        "processed_by": news.get("processed_by", ""),
-        # Campos extra do scraping
-        "article_image": sanitize_html(news.get("article_image", "")),
-        "article_sitename": sanitize_html(news.get("article_sitename", "")),
-    }
 
 
 def merge_into_archive(new_articles: list, archive: list) -> list:
-    """Merge novas notícias no arquivo, deduplicando por canonical_url"""
-    # Mapa do archive existente: canonical_url -> artigo
     archive_map = {}
     for article in archive:
         curl = article.get("canonical_url") or canonicalize_url(article.get("url", ""))
@@ -305,27 +222,23 @@ def merge_into_archive(new_articles: list, archive: list) -> list:
         curl = new_article.get("canonical_url") or canonicalize_url(new_article.get("url", ""))
 
         if curl in archive_map:
-            # Já existe - verifica se a nova é mais completa (tem content IA)
             existing = archive_map[curl]
             existing_has_content = bool(existing.get("content", "").strip())
             new_has_content = bool(new_article.get("content", "").strip())
 
             if new_has_content and not existing_has_content:
-                # Nova tem conteúdo IA, substitui
                 archive_map[curl] = new_article
                 merged_count += 1
-                logger.info(f"🔄 Atualizado (com conteúdo IA): {new_article.get('title', '')[:60]}")
+                logger.info(f"🔄 Atualizado (com conteúdo): {new_article.get('title', '')[:60]}")
             elif new_has_content and existing_has_content:
-                # Ambas têm conteúdo - mantém a mais recente
-                new_date = parse_date(new_article.get("published_at", ""))
-                existing_date = parse_date(existing.get("published_at", ""))
-                if new_date > existing_date:
+                new_date = parse_datetime_aware(new_article.get("published_at", ""))
+                existing_date = parse_datetime_aware(existing.get("published_at", ""))
+                if new_date and existing_date and new_date > existing_date:
                     archive_map[curl] = new_article
                     merged_count += 1
             else:
                 skipped_count += 1
         else:
-            # Nova notícia
             archive_map[curl] = new_article
             merged_count += 1
 
@@ -334,34 +247,41 @@ def merge_into_archive(new_articles: list, archive: list) -> list:
 
 
 def filter_by_retention(news_list: list, retention_days: int = RETENTION_DAYS) -> list:
-    """Filtra notícias fora do período de retenção"""
-    cutoff = datetime.now() - timedelta(days=retention_days)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
     filtered = []
     removed = 0
-
     for news in news_list:
-        # Usa published_at ou processed_at
         date_str = news.get("published_at") or news.get("processed_at") or ""
         if is_within_retention(date_str, retention_days):
             filtered.append(news)
         else:
             removed += 1
-
     if removed:
         logger.info(f"🗑️ Removidas {removed} notícias antigas (>{retention_days} dias)")
     return filtered
 
 
+def limit_archive_size(news_list: list, max_items: int = MAX_ARCHIVE_ITEMS) -> list:
+    if len(news_list) <= max_items:
+        return news_list
+    # Ordena por data (mais recente primeiro) e corta
+    sorted_news = sorted(
+        news_list,
+        key=lambda x: x.get("published_at") or x.get("processed_at", ""),
+        reverse=True
+    )
+    removed = len(sorted_news) - max_items
+    logger.info(f"📏 Archive limitado a {max_items} notícias ({removed} removidas)")
+    return sorted_news[:max_items]
+
+
 def generate_final(archive: list, output_path: str):
-    """Gera ficheiro final para o site (igual ao archive mas com metadados)"""
-    # Ordena por data (mais recente primeiro)
     sorted_news = sorted(
         archive,
         key=lambda x: x.get("published_at") or x.get("processed_at", ""),
         reverse=True
     )
 
-    # Extrai listas únicas para filtros do frontend
     categories = sorted(list(set(n.get("category", "") for n in sorted_news if n.get("category"))))
     leagues = sorted(list(set(n.get("league", "") for n in sorted_news if n.get("league"))))
     clubs = sorted(list(set(c for n in sorted_news for c in n.get("clubs", []))))
@@ -369,7 +289,7 @@ def generate_final(archive: list, output_path: str):
     countries = sorted(list(set(n.get("source_country", "") for n in sorted_news if n.get("source_country"))))
 
     output = {
-        "updated_at": datetime.now().isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
         "total": len(sorted_news),
         "filters": {
             "categories": categories,
@@ -383,12 +303,6 @@ def generate_final(archive: list, output_path: str):
         "news": sorted_news
     }
 
-    # Valida schema JSON antes de gravar
-    is_valid, error = validate_json_schema(output, NEWS_SCHEMA)
-    if not is_valid:
-        logger.error(f"❌ Validação JSON Schema falhou: {error}")
-        raise ValueError(f"Output inválido: {error}")
-
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
@@ -398,7 +312,6 @@ def generate_final(archive: list, output_path: str):
 
 
 def main():
-    import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default=INPUT_FILE)
     parser.add_argument("--archive", default=ARCHIVE_FILE)
@@ -412,7 +325,7 @@ def main():
     archive = load_archive(args.archive)
     logger.info(f"📚 Archive atual: {len(archive)} notícias")
 
-    # 2. Carrega novas notícias processadas
+    # 2. Carrega novas notícias validadas
     logger.info(f"📂 A ler: {args.input}")
     with open(args.input, "r", encoding="utf-8") as f:
         input_data = json.load(f)
@@ -420,31 +333,39 @@ def main():
     new_articles_raw = input_data.get("news", [])
     logger.info(f"📰 Novas notícias a processar: {len(new_articles_raw)}")
 
-    # 3. Valida e sanitiza novas
+    # 3. Valida e sanitiza novas (com try/except por item)
     validated_new = []
     for news in new_articles_raw:
-        validated = validate_and_sanitize(news)
-        if validated:
-            validated_new.append(validated)
-        else:
-            logger.warning(f"⚠️ Notícia inválida ignorada: {news.get('title', '')[:50]}")
+        try:
+            validated = validate_and_sanitize(news)
+            if validated:
+                validated_new.append(validated)
+            else:
+                logger.warning(f"⚠️ Notícia inválida ignorada: {news.get('title', '')[:50]}")
+        except Exception as e:
+            logger.warning(f"⚠️ Erro a processar notícia: {e} - ignorada")
+            continue
 
     logger.info(f"✅ Novas válidas: {len(validated_new)}")
 
     # 4. Merge no archive
     merged_archive = merge_into_archive(validated_new, archive)
 
-    # 5. Filtra por retenção (6 meses)
+    # 5. Filtra por retenção (60 dias)
     filtered_archive = filter_by_retention(merged_archive, args.retention_days)
 
-    # 6. Guarda archive actualizado
-    save_archive(filtered_archive, args.archive)
+    # 6. Limita tamanho do archive (max 300)
+    final_archive = limit_archive_size(filtered_archive, MAX_ARCHIVE_ITEMS)
 
-    # 7. Gera ficheiro final para o site
-    generate_final(filtered_archive, args.output)
+    # 7. Guarda archive actualizado
+    save_archive(final_archive, args.archive)
+
+    # 8. Gera ficheiro final para o site
+    generate_final(final_archive, args.output)
 
     logger.info("✅ Publicação + arquivo concluída!")
 
 
 if __name__ == "__main__":
+    import re
     main()
