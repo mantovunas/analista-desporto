@@ -396,7 +396,11 @@ def fetch_rss_feed(source_config, max_items=15):
 
         for entry in feed.entries[:max_items]:
             try:
+                # Limpa CDATA e HTML do título
                 title = entry.get("title", "").strip()
+                title = re.sub(r'<!\[CDATA\[(.*?)\]\]>', r'\1', title)
+                title = re.sub(r'<[^>]+>', '', title)
+                title = title.strip()
                 summary = entry.get("summary", "").strip()
                 link = entry.get("link", "").strip()
 
@@ -432,10 +436,14 @@ def fetch_rss_feed(source_config, max_items=15):
                             image_url = enc.get("href", "")
                             break
 
+                # Limpa HTML do summary do RSS
+                clean_summary = re.sub(r'<[^>]+>', '', summary)
+                clean_summary = re.sub(r'\s+', ' ', clean_summary).strip()
+
                 items.append({
                     "id": content_hash,
                     "title": title,
-                    "summary": summary[:500],
+                    "summary": clean_summary[:500],
                     "url": link,
                     "canonical_url": canonical_url,
                     "source": source_config["name"],

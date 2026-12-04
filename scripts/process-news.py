@@ -364,6 +364,15 @@ def is_pt_pt(text: str) -> bool:
         'tarjeta roja', 'penalti', 'córner', 'saque de banda', 'árbitro', 'var',
         'doblete', 'triplete', 'póker', 'goleada', 'remontada', 'victoria',
         'derrota', 'clasificación', 'puntos',
+        'but', 'buts', 'match', 'équipe', 'saison', 'journée', 'effectif',
+        'entraîneur', 'attaquant', 'milieu', 'défenseur', 'gardien', 'tribune',
+        'billet', 'classement', 'relégation', 'relégué', 'montée', 'coupe',
+        'ligue', 'championnat', 'transfert', 'recrue', 'prêt', 'blessure',
+        'blessé', 'suspendu', 'convocato', 'début', 'passe décisive',
+        'carton jaune', 'carton rouge', 'pénalty', 'corners', 'coup franc',
+        'hors-jeu', 'faute', 'arbitre', 'but contre son camp', 'coup du chapeau',
+        'doublé', 'triplé', 'meilleur buteur', 'goleada', 'remontada',
+        'match nul', 'victoire', 'défaite', 'classement', 'points',
     ]
 
     for term in forbidden_terms:
@@ -395,8 +404,77 @@ def is_pt_pt(text: str) -> bool:
     return True
 
 
+def is_likely_portuguese(text: str) -> bool:
+    """
+    Detecção simples de português (PT-PT ou PT-BR) vs outras línguas.
+    Usa palavras comuns de português + termos futebolísticos PT-PT com word boundaries.
+    """
+    if not text or len(text.strip()) < 10:
+        return False
+
+    text_lower = text.lower()
+
+    # Palavras muito comuns em português (artigos, preposições, conjunções)
+    # NOTA: "el" (espanhol) NÃO está aqui para evitar false positives
+    pt_common = [
+        ' a ', ' o ', ' as ', ' os ', ' um ', ' uma ', ' uns ', ' umas ',
+        ' de ', ' da ', ' do ', ' das ', ' dos ', ' e ', ' em ', ' no ',
+        ' na ', ' nos ', ' nas ', ' para ', ' por ', ' com ', ' sem ',
+        ' sob ', ' sobre ', ' entre ', ' após ', ' antes ', ' depois ',
+        ' que ', ' se ', ' como ', ' onde ', ' quando ', ' porque ',
+        ' mas ', ' ou ', ' pois ', ' logo ', ' então ', ' também ',
+        ' não ', ' sim ', ' mais ', ' menos ', ' muito ', ' pouco ',
+        ' já ', ' ainda ', ' sempre ', ' nunca ', ' hoje ', ' ontem ',
+        ' amanhã ', ' agora ', ' aqui ', ' ali ', ' lá ', ' isto ',
+        ' isso ', ' aquilo ', ' este ', ' esta ', ' esse ', ' essa ',
+        ' aquele ', ' aquela ', ' meus ', ' suas ', ' nosso ', ' nossa ',
+        ' dele ', ' dela ', ' deles ', ' delas ', ' meu ', ' minha ',
+        ' teu ', ' tua ', ' seu ', ' sua ', ' nosso ', ' nossa '
+    ]
+
+    # Termos futebolísticos PT-PT que indicam português (com word boundaries)
+    pt_futebol = [
+        r'\bgolo\b', r'\bgolos\b', r'\bequipa\b', r'\bequipas\b', r'\bplantel\b', r'\btreinador\b',
+        r'\bavançado\b', r'\bmédio\b', r'\bdefesa\b', r'\bguarda[- ]redes\b', r'\bbancada\b',
+        r'\bbilhete\b', r'\bclassifica[cç][aã]o\b', r'\bjornada\b', r'\bépoca\b', r'\btaça\b',
+        r'\bcampeonato\b', r'\bpenálti\b', r'\bcanto\b', r'\bfora de jogo\b', r'\bcartão\b',
+        r'\bautogolo\b', r'\bhat[- ]trick\b', r'\bdoblete\b', r'\bgoleada\b', r'\breviravolta\b',
+        r'\bvitória\b', r'\bderrota\b', r'\bempate\b', r'\bbenfica\b', r'\bporto\b', r'\bsporting\b',
+        r'\bbraga\b', r'\bguimarães\b', r'\blisboa\b', r'\baveiro\b', r'\bcoimbra\b'
+    ]
+
+    # Termos que indicam ESPANHOL (para evitar false positives)
+    es_indicators = [
+        r'\bel\b', r'\bla\b', r'\blos\b', r'\blas\b', r'\bun\b', r'\buna\b', r'\bunos\b', r'\bunas\b',
+        r'\bde\b', r'\bdel\b', r'\by\b', r'\ben\b', r'\bque\b', r'\bno\b', r'\bcon\b', r'\bpor\b',
+        r'\bpara\b', r'\bque\b', r'\bcomo\b', r'\bcuando\b', r'\bdonde\b', r'\bporque\b',
+        r'\bpero\b', r'\bo\b', r'\bno\b', r'\bsí\b', r'\bmás\b', r'\bmenos\b', r'\bmuy\b', r'\bpoco\b',
+        r'\bya\b', r'\baún\b', r'\bsiempre\b', r'\bnunca\b', r'\bhoy\b', r'\bayer\b',
+        r'\bmañana\b', r'\bahora\b', r'\baquí\b', r'\ballí\b', r'\ballá\b', r'\best\b',
+        r'\besa\b', r'\beso\b', r'\baquél\b', r'\baquélla\b', r'\bmi\b', r'\btu\b', r'\bsu\b',
+        r'\bnuest\b', r'\bvuest\b', r'\bser\b', r'\bestá\b', r'\btiene\b', r'\bhace\b',
+        r'\bpartido\b', r'\bequipo\b', r'\btemporada\b', r'\bjugador\b', r'\bentrenador\b',
+        r'\bdelanter\b', r'\bcentrocampista\b', r'\bporter\b', r'\bdefensa\b', r'\bgrada\b',
+        r'\bboleto\b', r'\bclasificación\b', r'\bjornada\b', r'\btemporada\b', r'\bcopa\b',
+        r'\bcampeonato\b', r'\bpenalti\b', r'\bcórner\b', r'\bfuera de juego\b', r'\btarjeta\b',
+        r'\bautogol\b', r'\bhat[- ]trick\b', r'\bdoblete\b', r'\bgoleada\b', r'\bremontada\b',
+        r'\bvictoria\b', r'\bderrota\b', r'\bempate\b'
+    ]
+
+    pt_count = sum(1 for w in pt_common if w in f' {text_lower} ')
+    pt_fut_count = sum(1 for w in pt_futebol if re.search(w, text_lower))
+    es_count = sum(1 for w in es_indicators if re.search(w, text_lower))
+
+    # Se tem indicadores de espanhol, NÃO é português
+    if es_count >= 3:
+        return False
+
+    # Se tem várias palavras comuns portuguesas OU termos futebolísticos PT-PT, provavelmente é português
+    return pt_count >= 2 or pt_fut_count >= 1
+
+
 def build_fallback(news_item: dict) -> dict:
-    """Constrói fallback a partir dos dados disponíveis - SEMPRE devolve dict"""
+    """Constrói fallback a partir dos dados disponíveis - SEMPRE devolve dict com PT-PT"""
     title = news_item.get("title", "").strip()
     summary = news_item.get("summary", "").strip()
     full_text = news_item.get("full_text", "").strip()
@@ -414,7 +492,14 @@ def build_fallback(news_item: dict) -> dict:
     else:
         base = title
 
-    base = normalize_to_pt_pt(base)
+    # Verifica se o conteúdo base é provavelmente português
+    if not is_likely_portuguese(base):
+        # Conteúdo em língua estrangeira - gera resumo PT-PT genérico
+        league_str = leagues[0] if leagues else "futebol"
+        clubs_str = ", ".join(clubs[:2]) if clubs else "clubes não especificados"
+        base = f"Notícia sobre {league_str} envolvendo {clubs_str}. Fonte: {source}. Artigo completo em: {url}"
+    else:
+        base = normalize_to_pt_pt(base)
 
     # Gera subtitle e summary simples
     sentences = re.split(r'[.!?]+', base)
@@ -424,8 +509,8 @@ def build_fallback(news_item: dict) -> dict:
         subtitle = sentences[0] + "."
         summary_out = ". ".join(sentences[:3]) + "."
     else:
-        subtitle = title
-        summary_out = title
+        subtitle = normalize_to_pt_pt(title)
+        summary_out = normalize_to_pt_pt(title)
 
     subtitle = normalize_to_pt_pt(subtitle)[:200]
     summary_out = normalize_to_pt_pt(summary_out)[:400]
