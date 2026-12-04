@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04T14:04:14.009673+00:00",
+  "updated_at": "2026-12-04T18:17:15.704225+00:00",
   "total": 43,
   "filters": {
     "categories": [
@@ -100,6 +100,74 @@
   },
   "news": [
     {
+      "id": "abc123",
+      "title": "Benfica vence Sporting na Luz",
+      "subtitle": "Águias triunfam por 2-1 no dérbi lisboeta",
+      "summary": "O Benfica venceu o Sporting por 2-1 no Estádio da Luz em jogo a contar para a 10.ª jornada da Liga Portugal. Os golos foram marcados por João Neves e Pavlidis. Com esta vitória, as águias isolam-se no comando da classificação.",
+      "content": "O Benfica venceu o Sporting por 2-1 no Estádio da Luz...",
+      "category": "portugal",
+      "league": "Liga Portugal",
+      "clubs": [
+        "Benfica",
+        "Sporting"
+      ],
+      "players": [
+        "João Neves",
+        "Pavlidis"
+      ],
+      "tags": [
+        "liga",
+        "dérbi",
+        "vitória"
+      ],
+      "reliability": "alta",
+      "news_type": "confirmado",
+      "reliability_score": 0.9,
+      "source_credibility": "alta",
+      "image_url": "https://example.com/image.jpg",
+      "source": "Record",
+      "source_country": "PT",
+      "url": "https://www.record.pt/futebol/benfica-vence-sporting",
+      "canonical_url": "https://www.record.pt/futebol/benfica-vence-sporting",
+      "published_at": "2026-12-04T18:17:15.254978+00:00",
+      "processed_at": "2026-12-04T18:17:15.254978+00:00",
+      "processed_by": "openrouter",
+      "article_image": "https://example.com/image.jpg",
+      "article_sitename": "Record"
+    },
+    {
+      "id": "def456",
+      "title": "Rumor: Jogador X a caminho do Porto",
+      "subtitle": "Dragões interessados em avançado brasileiro",
+      "summary": "Segundo avança a imprensa brasileira, o FC Porto estará a negociar a contratação de um avançado que atua no Brasileirão. As negociações estariam em fase avançada mas nada está confirmado.",
+      "content": "Segundo avança a imprensa brasileira...",
+      "category": "transferencias",
+      "league": "Liga Portugal",
+      "clubs": [
+        "Porto"
+      ],
+      "players": [],
+      "tags": [
+        "transferencia",
+        "rumor",
+        "mercado"
+      ],
+      "reliability": "baixa",
+      "news_type": "rumor",
+      "reliability_score": 0.3,
+      "source_credibility": "media",
+      "image_url": "https://example.com/image2.jpg",
+      "source": "O Jogo",
+      "source_country": "PT",
+      "url": "https://www.ojogo.pt/rumor-jogador-x-porto",
+      "canonical_url": "https://www.ojogo.pt/rumor-jogador-x-porto",
+      "published_at": "2026-12-04T18:17:15.254978+00:00",
+      "processed_at": "2026-12-04T18:17:15.254978+00:00",
+      "processed_by": "fallback",
+      "article_image": "https://example.com/image2.jpg",
+      "article_sitename": "O Jogo"
+    },
+    {
       "id": "0e8304c1b10f",
       "title": "As 10 principais surpresas do 1º terço da Premier League e quem é o único brasileiro da lista",
       "subtitle": "As 10 principais surpresas do 1º terço da Premier League e quem é o único brasileiro da lista.",
@@ -150,74 +218,6 @@
       "processed_by": "fallback",
       "article_image": "",
       "article_sitename": ""
-    },
-    {
-      "id": "abc123",
-      "title": "Benfica vence Sporting na Luz",
-      "subtitle": "Águias triunfam por 2-1 no dérbi lisboeta",
-      "summary": "O Benfica venceu o Sporting por 2-1 no Estádio da Luz em jogo a contar para a 10.ª jornada da Liga Portugal. Os golos foram marcados por João Neves e Pavlidis. Com esta vitória, as águias isolam-se no comando da classificação.",
-      "content": "O Benfica venceu o Sporting por 2-1 no Estádio da Luz...",
-      "category": "portugal",
-      "league": "Liga Portugal",
-      "clubs": [
-        "Benfica",
-        "Sporting"
-      ],
-      "players": [
-        "João Neves",
-        "Pavlidis"
-      ],
-      "tags": [
-        "liga",
-        "dérbi",
-        "vitória"
-      ],
-      "reliability": "alta",
-      "news_type": "confirmado",
-      "reliability_score": 0.9,
-      "source_credibility": "alta",
-      "image_url": "https://example.com/image.jpg",
-      "source": "Record",
-      "source_country": "PT",
-      "url": "https://www.record.pt/futebol/benfica-vence-sporting",
-      "canonical_url": "https://www.record.pt/futebol/benfica-vence-sporting",
-      "published_at": "2026-12-04T14:04:13.717260+00:00",
-      "processed_at": "2026-12-04T14:04:13.717260+00:00",
-      "processed_by": "openrouter",
-      "article_image": "https://example.com/image.jpg",
-      "article_sitename": "Record"
-    },
-    {
-      "id": "def456",
-      "title": "Rumor: Jogador X a caminho do Porto",
-      "subtitle": "Dragões interessados em avançado brasileiro",
-      "summary": "Segundo avança a imprensa brasileira, o FC Porto estará a negociar a contratação de um avançado que atua no Brasileirão. As negociações estariam em fase avançada mas nada está confirmado.",
-      "content": "Segundo avança a imprensa brasileira...",
-      "category": "transferencias",
-      "league": "Liga Portugal",
-      "clubs": [
-        "Porto"
-      ],
-      "players": [],
-      "tags": [
-        "transferencia",
-        "rumor",
-        "mercado"
-      ],
-      "reliability": "baixa",
-      "news_type": "rumor",
-      "reliability_score": 0.3,
-      "source_credibility": "media",
-      "image_url": "https://example.com/image2.jpg",
-      "source": "O Jogo",
-      "source_country": "PT",
-      "url": "https://www.ojogo.pt/rumor-jogador-x-porto",
-      "canonical_url": "https://www.ojogo.pt/rumor-jogador-x-porto",
-      "published_at": "2026-12-04T14:04:13.717260+00:00",
-      "processed_at": "2026-12-04T14:04:13.717260+00:00",
-      "processed_by": "fallback",
-      "article_image": "https://example.com/image2.jpg",
-      "article_sitename": "O Jogo"
     },
     {
       "id": "95ea0441555e",
