@@ -65,34 +65,21 @@ jobs:
           echo "📦 A gerar news_final.json + news_archive.json (retenção 60 dias, max 300)..."
           python scripts/publish-news.py --input site/data/news_validated.json --archive site/data/news_archive.json --output site/data/news_final.json
 
-      - name: Check if final changed
-        id: check_final
-        run: |
-          if [ ! -f site/data/news_final.json ]; then
-            echo "changed=false" >> $GITHUB_OUTPUT
-            echo "ℹ️ news_final.json não existe"
-          elif git status --porcelain site/data/news_final.json | grep -qE "^(\?\?| M|M )"; then
-            echo "changed=true" >> $GITHUB_OUTPUT
-            echo "📄 news_final.json alterado (novo ou modificado)"
-          elif git diff --quiet site/data/news_final.json; then
-            echo "changed=false" >> $GITHUB_OUTPUT
-            echo "ℹ️ news_final.json inalterado"
-          else
-            echo "changed=true" >> $GITHUB_OUTPUT
-            echo "📄 news_final.json modificado"
-          fi
-
       - name: Commit and Push changes
-        if: steps.check_final.outputs.changed == 'true'
         run: |
           echo "💾 A fazer commit das alterações..."
+          # Verifica se os ficheiros existem
+          if [ ! -f site/data/news_final.json ] || [ ! -f site/data/news_archive.json ]; then
+            echo "❌ Ficheiros finais não encontrados"
+            exit 1
+          fi
           git add site/data/news_final.json site/data/news_archive.json
-          git commit -m "📰 Atualização automática de notícias ($(date -u +'%Y-%m-%d %H:%M'))"
-          git pull --rebase --autostash
-          git push --force-with-lease
-          echo "✅ Push concluído"
-
-      - name: No changes to commit
-        if: steps.check_final.outputs.changed == 'false'
-        run: |
-          echo "ℹ️ Nenhuma alteração para commit"
+          # Só faz commit se houver mudanças staged
+          if git diff --cached --quiet; then
+            echo "ℹ️ Nenhuma alteração para commit (ficheiros idênticos)"
+          else
+            git commit -m "📰 Atualização automática de notícias ($(date -u +'%Y-%m-%d %H:%M'))"
+            git pull --rebase --autostash
+            git push --force-with-lease
+            echo "✅ Push concluído"
+          fi
