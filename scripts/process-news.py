@@ -247,6 +247,11 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
                 result = response.json()
                 content = result["choices"][0]["message"]["content"]
 
+                # Handle None/empty content
+                if not content:
+                    logger.warning(f"[{model}] Resposta vazia/nula")
+                    continue
+
                 try:
                     parsed = json.loads(content)
                     logger.info(f"✅ [{model}] Resposta OK ({len(content)} chars)")
