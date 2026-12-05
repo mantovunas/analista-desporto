@@ -26,7 +26,7 @@ MIN_SIMILARITY_CONTENT = 0.70
 VALID_CATEGORIES_SET = {
     "ultimas_noticias", "portugal", "transferencias", "internacional",
     "champions_league", "europa_league", "premier_league", "la_liga",
-    "serie_a", "bundesliga", "selecoes", "futebol_feminino"
+    "serie_a", "bundesliga", "ligue_1", "selecoes", "futebol_feminino"
 }
 
 VALID_NEWS_TYPES_SET = {"confirmado", "rumor", "especulacao", "oficial"}

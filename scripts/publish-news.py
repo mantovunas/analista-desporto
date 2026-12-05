@@ -208,15 +208,76 @@ def validate_and_sanitize(news: dict) -> dict:
         return None
 
 
+# Mapa de normalização PT-BR -> PT-PT para arquivo histórico
+ARCHIVE_NORMALIZE_MAP = {
+    "brasileirão": "campeonato brasileiro", "brasileirao": "campeonato brasileiro",
+    "brasileirã": "campeonato brasileiro",
+    "técnico": "treinador", "técnicos": "treinadores",
+    "gol": "golo", "gols": "golos",
+    "time": "equipa", "times": "equipas",
+    "temporada": "época", "temporadas": "épocas",
+    "rodada": "jornada", "rodadas": "jornadas",
+    "elenco": "plantel",
+    "atacante": "avançado", "atacantes": "avançados",
+    "meia": "médio", "meias": "médios",
+    "zagueiro": "defesa", "zagueiros": "defesas",
+    "goleiro": "guarda-redes", "goleiros": "guarda-redes",
+    "arquibancada": "bancada",
+    "ingresso": "bilhete", "ingressos": "bilhetes",
+    "tabela": "classificação",
+    "rebaixamento": "descida de divisão", "rebaixado": "despromovido", "rebaixados": "despromovidos",
+    "acesso": "subida de divisão",
+    "copa": "taça", "copas": "taças",
+    "cartola": "fantasy", "mitar": "escolher",
+    "escalado": "convocado", "escalados": "convocados",
+    "libertadores": "taça libertadores",
+    "copa do brasil": "taça do brasil",
+}
+
+
+def normalize_archive_text(text: str) -> str:
+    """Normaliza termos PT-BR para PT-PT no arquivo histórico"""
+    if not text:
+        return text
+    result = text
+    for br, pt in ARCHIVE_NORMALIZE_MAP.items():
+        pattern = r'(?<!\w)' + re.escape(br) + r'(?!\w)'
+        result = re.sub(pattern, pt, result, flags=re.IGNORECASE)
+    # Remove URLs (com ou sem protocolo, incluindo paths relativos)
+    result = re.sub(r'https?://\S+', '', result)
+    result = re.sub(r'(?:www\.)?[a-zA-Z0-9-]+\.(?:com|pt|br|org|net)(?:/\S*)?', '', result)
+    # Remove paths tipo "br/futebol/..." ou "www. br/futebol/..."
+    result = re.sub(r'(?:www\.\s*)?[a-z]{2,3}/[a-zA-Z0-9\-_/]+', '', result)
+    # Fix residual "tecnico" em URLs (ex: "troca-tecnico-vendas" -> "troca-treinador-vendas")
+    result = re.sub(r'(?<=[\-/])tecnico(?=[\-/]|$)', 'treinador', result, flags=re.IGNORECASE)
+    result = re.sub(r'\s+', ' ', result).strip()
+    return result
+
+
+def normalize_archive_article(article: dict) -> dict:
+    """Normaliza todos os campos de texto de um artigo do arquivo"""
+    normalized = article.copy()
+    for field in ["title", "subtitle", "summary", "content", "league"]:
+        if field in normalized and normalized[field]:
+            normalized[field] = normalize_archive_text(normalized[field])
+    # Normaliza tags
+    if "tags" in normalized and normalized["tags"]:
+        normalized["tags"] = [normalize_archive_text(t) for t in normalized["tags"]]
+    return normalized
+
+
 def merge_into_archive(new_articles: list, archive: list) -> list:
     archive_map = {}
     for article in archive:
-        curl = article.get("canonical_url") or canonicalize_url(article.get("url", ""))
+        # Normaliza artigo do arquivo histórico
+        normalized = normalize_archive_article(article)
+        curl = normalized.get("canonical_url") or canonicalize_url(normalized.get("url", ""))
         if curl:
-            archive_map[curl] = article
+            archive_map[curl] = normalized
 
     merged_count = 0
     skipped_count = 0
+    normalized_existing = 0
 
     for new_article in new_articles:
         curl = new_article.get("canonical_url") or canonicalize_url(new_article.get("url", ""))
@@ -237,12 +298,15 @@ def merge_into_archive(new_articles: list, archive: list) -> list:
                     archive_map[curl] = new_article
                     merged_count += 1
             else:
+                # Duplicado: substitui pela versão normalizada do arquivo
+                archive_map[curl] = existing  # existing já está normalizado
+                normalized_existing += 1
                 skipped_count += 1
         else:
             archive_map[curl] = new_article
             merged_count += 1
 
-    logger.info(f"📊 Merge: {merged_count} adicionadas/atualizadas, {skipped_count} duplicadas ignoradas")
+    logger.info(f"📊 Merge: {merged_count} adicionadas/atualizadas, {skipped_count} duplicadas ignoradas, {normalized_existing} existentes normalizadas")
     return list(archive_map.values())
 
 

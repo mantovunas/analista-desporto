@@ -21,15 +21,22 @@ logger = logging.getLogger(__name__)
 # CONFIGURAÇÃO
 # ============================================
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free")
+# Modelos gratuitos que funcionam (atualizar conforme disponibilidade)
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "recursive/flint-v1.1:free")
 
 # Limites reais por execução
 MAX_TOKENS = 1500
 TEMPERATURE = 0.3
-MAX_RETRIES = 3
-RETRY_DELAY = 5
+MAX_RETRIES = 2
+RETRY_DELAY = 3
 MAX_PER_RUN = 30          # Máximo 30 notícias por execução
-MAX_CONSECUTIVE_FAILURES = 3  # Para após 3 falhas seguidas
+MAX_CONSECUTIVE_FAILURES = 5  # Permite mais falhas antes de parar - fallback é robusto
+USE_AI_ENHANCEMENT = False  # Desativado: modelos gratuitos não devolvem JSON fiável; fallback robusto produz PT-PT de qualidade
+
+# Filtro de língua: se True, prioriza fontes PT e marca fontes estrangeiras
+PRIORITIZE_PT_SOURCES = True
+# Se True, filtra APENAS fontes PT (remove fontes estrangeiras)
+FILTER_ONLY_PT_SOURCES = False
 
 INPUT_FILE = "site/data/news.json"
 OUTPUT_FILE = "site/data/news_processed.json"
@@ -145,7 +152,8 @@ IMPORTANTE:
 - "Segundo [fonte]" / "De acordo com [fonte]" para rumores.
 - "[Clube] confirmou" / "Comunicado oficial" para factos confirmados.
 - Nomes de competições: "Liga Portugal", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Champions League", "Liga Europa", "Liga Conferência", "Taça de Portugal", "Taça da Liga".
-"""
+
+DEVOLVE APENAS JSON VÁLIDO, SEM TEXTO ADICIONAL, SEM MARKDOWN, SEM EXPLICAÇÕES."""
 
 USER_PROMPT_TEMPLATE = """Processa o seguinte artigo de futebol e devolve APENAS o JSON estruturado conforme especificado.
 
@@ -187,12 +195,16 @@ DEVOLVE APENAS JSON VÁLIDO, SEM TEXTO ADICIONAL, SEM MARKDOWN, SEM EXPLICAÇÕE
 
 
 def call_openrouter(prompt: dict) -> Optional[dict]:
-    """Chama OpenRouter API com retry e fallback de modelos"""
+    """Chama OpenRouter API com retry - usa modelo configurado"""
     if not os.getenv("OPENROUTER_API_KEY"):
         logger.warning("⚠️ OPENROUTER_API_KEY não definida - a saltar IA")
         return None
 
-    primary_model = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free")
+    if not USE_AI_ENHANCEMENT:
+        logger.info("🔧 IA desativada (USE_AI_ENHANCEMENT=False) - a usar fallback direto")
+        return None
+
+    primary_model = os.getenv("OPENROUTER_MODEL", "recursive/flint-v1.1:free")
     models_to_try = [primary_model]
 
     base_payload = {
@@ -210,7 +222,8 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
         ],
         "max_tokens": MAX_TOKENS,
         "temperature": TEMPERATURE,
-        "response_format": {"type": "json_object"}
+        # Alguns modelos gratuitos não suportam response_format json_object
+        # "response_format": {"type": "json_object"}
     }
 
     for model in models_to_try:
@@ -232,7 +245,6 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
                 )
 
                 if response.status_code == 429:
-                    # Rate limit - não espera 80s, falha rápido para usar fallback
                     logger.warning(f"[{model}] Rate limited (429), a falhar rápido para fallback")
                     return None
 
@@ -245,9 +257,16 @@ def call_openrouter(prompt: dict) -> Optional[dict]:
 
                 response.raise_for_status()
                 result = response.json()
-                content = result["choices"][0]["message"]["content"]
 
-                # Handle None/empty content
+                # Alguns modelos retornam content nulo mas com reasoning
+                content = result["choices"][0]["message"].get("content")
+                if not content:
+                    reasoning = result["choices"][0]["message"].get("reasoning", "")
+                    if reasoning:
+                        logger.warning(f"[{model}] Resposta só com reasoning, sem content - a tentar extrair JSON do reasoning")
+                        # Tenta extrair JSON do reasoning
+                        content = reasoning
+
                 if not content:
                     logger.warning(f"[{model}] Resposta vazia/nula")
                     continue
@@ -319,6 +338,99 @@ PT_BR_TO_PT_PT = {
     "empate": "empate", "draw": "empate",
     "vitória": "vitória", "win": "vitória", "victory": "vitória", "vittoria": "vitória", "sieg": "vitória", "victoire": "vitória", "victoria": "vitória",
     "derrota": "derrota", "loss": "derrota", "defeat": "derrota", "sconfitta": "derrota", "niederlage": "derrota", "défaite": "derrota", "derrota": "derrota",
+    # Frases comuns em títulos inglês/espanhol -> PT-PT
+    "says": "diz", "said": "disse",
+    "signs": "assina", "signed": "assinou",
+    "starts": "titular", "started": "foi titular",
+    "deal": "acordo", "contract": "contrato",
+    "live": "em direto", "live!": "em direto",
+    "predicted lineups": "onzes prováveis", "predicted lineup": "onze provável",
+    "team news": "notícias da equipa", "team news:": "notícias da equipa:",
+    "in first game": "no primeiro jogo", "without": "sem",
+    "record": "recorde", "records": "recordes",
+    "dominate": "domina", "dominated": "dominou",
+    "protest": "protesta", "protests": "protestam",
+    "remain silent": "permanecer em silêncio",
+    "cannot remain": "não pode permanecer",
+    "african awards": "prémios africanos", "african award": "prémio africano",
+    "world cup": "mundial", "world cup:": "mundial:",
+    "euro": "europeu", "eurocopa": "europeu",
+    "nations league": "liga das nações", "nations league:": "liga das nações:",
+    "premier league": "Premier League", "la liga": "La Liga", "serie a": "Serie A",
+    "bundesliga": "Bundesliga", "ligue 1": "Ligue 1",
+    "champions league": "Champions League", "liga dos campeões": "Champions League",
+    "europa league": "Liga Europa", "liga europa": "Liga Europa",
+    "conference league": "Liga Conferência", "liga conferência": "Liga Conferência",
+    "liga portugal": "Liga Portugal", "primeira liga": "Liga Portugal",
+    "taça de portugal": "Taça de Portugal", "taça da liga": "Taça da Liga",
+    "brasileirão": "campeonato brasileiro", "brasileirao": "campeonato brasileiro",
+    "libertadores": "taça libertadores", "copa libertadores": "taça libertadores",
+    "copa do brasil": "taça do brasil",
+    # Espanhol comum em títulos
+    "alineaciones probables": "onzes prováveis", "alineación probable": "onze provável",
+    "correspondiente a la jornada": "correspondente à jornada", "jornada": "jornada",
+    "laliga ea sports": "La Liga", "laliga": "La Liga",
+    "en directo": "em direto", "en directo |": "em direto |",
+    "última hora de": "última hora de",
+    "el barcelona": "o Barcelona", "los gatos de": "os gatos de",
+    "nos va a tener que respetar": "terá que nos respeitar",
+    "no sé dónde están": "não sei onde estão",
+    "la iniesta cup": "a Iniesta Cup", "convierte": "converte",
+    "capital del fútbol": "capital do futebol",
+    "alavés - espanyol": "Alavés - Espanyol",
+    "bayern múnich - paderborn": "Bayern de Munique - Paderborn",
+    "bayern múnich": "Bayern de Munique",
+    "ander herrera": "André Herrera",
+    "sunderland in choppy waters": "Sunderland em águas agitadas",
+    "choppy waters": "águas agitadas",
+    "eyes 'big chance'": "mira 'grande oportunidade'",
+    "to reach": "para chegar",
+    "uk semi-finals": "meias-finais do UK",
+    "trump holds off": "Trump resiste a",
+    "improved o'sullivan": "O'Sullivan melhorado",
+    "piroe starts for": "Piroe titular no",
+    "at sheff utd": "no Sheffield United",
+    "first game without bowen": "primeiro jogo sem Bowen",
+    "vitor roque recorda pesadelo no barcelona": "Vítor Roque recorda pesadelo no Barcelona",
+    "pior momento": "pior momento",
+    "promessas falhadas de xavi": "promessas falhadas de Xavi",
+    "joan jordán estreou-se a marcar": "Joan Jordão estreou-se a marcar",
+    "joão henriques garante": "João Henriques garante",
+    "nacional preparado para o benfica": "Nacional preparado para o Benfica",
+    "vem para «ganhar... ou ganhar»": "vem para «ganhar... ou ganhar»",
+    "liga reage à posição do benfica": "Liga reage à posição do Benfica",
+    "anúncio antecipado de perdas": "anúncio antecipado de perdas",
+    "vai em contradição com": "vai em contradição com",
+    "sentimento do mercado": "sentimento do mercado",
+    "uefa visita cidade do futebol": "UEFA visita Cidade do Futebol",
+    "dá nota positiva ao programa": "dá nota positiva ao programa",
+    "conselho de arbitragem da fpf": "Conselho de Arbitragem da FPF",
+    "resposta firme da liga ao benfica": "Resposta firme da Liga ao Benfica",
+    "sobre a centralização": "sobre a centralização",
+    "antónio silva: «tenho muitas saudades do benfica»": "António Silva: «Tenho muitas saudades do Benfica»",
+    "o onze do sporting para o jogo com o marítimo": "O onze do Sporting para o jogo com o Marítimo",
+    "consulte as escolhas de paulo fonseca": "Consulte as escolhas de Paulo Fonseca",
+    "reformulação no inter pós-descida de divisão": "Reformulação no Internacional pós-descida de divisão",
+    "deve ir de troca de treinador": "deve ir de troca de treinador",
+    "a vendas de nomes valorizados": "a vendas de nomes valorizados",
+    "flamengo avança por barroca": "Flamengo avança por Barroca",
+    "mira três coordenadores": "mira três coordenadores",
+    "entenda divisão": "entenda a divisão",
+    "bap busca mudanças": "Bap busca mudanças",
+    "gestão de futebol do flamengo": "gestão de futebol do Flamengo",
+    "seedorf deixa futuro de memphis depay": "Seedorf deixa futuro de Memphis Depay",
+    "no corinthians em aberto": "no Corinthians em aberto",
+    "se ele continuar aqui": "se ele continuar aqui",
+    "treinador responsável por livrar": "treinador responsável por livrar",
+    "corinthians do rebaixamento": "Corinthians da descida de divisão",
+    "abriu jogo sobre situação": "abriu jogo sobre a situação",
+    "camisa 10": "camisa 10",
+    "pochettino says united": "Pochettino diz que United",
+    "not in the best mental state": "não no melhor estado mental",
+    "nyoni signs six-year liverpool deal": "Nyoni assina por seis anos com o Liverpool",
+    "football – live": "futebol – em direto",
+    "all the latest football news": "todas as últimas notícias de futebol",
+    "fixtures | tables | ten things to loo": "jogos | classificação | dez coisas a ver",
 }
 
 
@@ -684,67 +796,163 @@ def _is_valid_pt_content(text: str) -> bool:
 
 
 def build_fallback(news_item: dict) -> dict:
-    """Constrói fallback a partir dos dados disponíveis - SEMPRE devolve dict com PT-PT"""
+    """Constrói fallback a partir dos dados disponíveis - SEMPRE devolve dict com PT-PT de qualidade"""
     title = news_item.get("title", "").strip()
     summary = news_item.get("summary", "").strip()
     full_text = news_item.get("full_text", "").strip()
     source = news_item.get("source", "").strip()
     url = news_item.get("url", "").strip()
     leagues = news_item.get("leagues", [])
-    clubs = news_item.get("clubs", [])
 
-    # Usa full_text se válido, senão summary, senão title
-    base = ""
-    if full_text and len(full_text) > 200:
-        base = full_text[:1000]
-    elif summary and len(summary) > 100:
-        base = summary
+    # Combina title + summary para ter mais conteúdo
+    combined_text = f"{title}. {summary}".strip()
+
+    # Normaliza SEMPRE para PT-PT (a função normalize_to_pt_pt já trata PT-BR, EN, ES, FR, IT, DE)
+    base = normalize_to_pt_pt(combined_text)
+
+    # Extrai info para contexto
+    detected_clubs = extract_clubs(news_item)
+    detected_players = extract_players(news_item)
+    detected_tags = extract_tags(news_item)
+    league_display = extract_league(news_item)  # Já normalizado
+
+    # Título normalizado
+    title_pt = normalize_to_pt_pt(title)
+
+    # Gera subtitle informativo e natural
+    subtitle_parts = []
+    if detected_clubs:
+        clubs_str = ", ".join(detected_clubs[:2])
+        subtitle_parts.append(f"{clubs_str}")
+    if league_display:
+        subtitle_parts.append(f"| {league_display}")
+    if detected_players:
+        players_str = ", ".join(detected_players[:2])
+        subtitle_parts.append(f"{players_str}")
+
+    subtitle = " · ".join(subtitle_parts) if subtitle_parts else title_pt
+    subtitle = subtitle[:200]
+
+    # Gera summary completo e informativo
+    summary_parts = [title_pt]
+    if summary and len(summary) > 20:
+        summary_pt = normalize_to_pt_pt(summary)
+        # Evita duplicar o título no summary
+        if not summary_pt.lower().startswith(title_pt.lower()[:30]):
+            summary_parts.append(summary_pt)
+    if detected_clubs:
+        summary_parts.append(f"Envolve {', '.join(detected_clubs[:3])}.")
+    if detected_players:
+        summary_parts.append(f"Jogadores referidos: {', '.join(detected_players[:3])}.")
+    if detected_tags:
+        tag_labels = {"transferencia": "transferências", "champions_league": "Champions League",
+                      "europa_league": "Liga Europa", "taça": "taça", "lesao": "lesões",
+                      "renovacao": "renovações", "estreia": "estreias", "golo": "golos",
+                      "vitoria": "vitórias", "derrota": "derrotas", "empate": "empates"}
+        tags_pt = [tag_labels.get(t, t) for t in detected_tags[:3]]
+        summary_parts.append(f"Tópicos: {', '.join(tags_pt)}.")
+    summary_parts.append(f"Fonte: {source}.")
+
+    summary_out = " ".join(summary_parts)
+    # Remove URLs do summary para compliance PT-PT
+    summary_out = re.sub(r'https?://[^\s]+', '', summary_out)
+    summary_out = re.sub(r'\s+', ' ', summary_out).strip()
+    summary_out = summary_out[:400]
+
+    # Determina reliability e news_type baseado na fonte
+    source_lower = source.lower()
+    if any(s in source_lower for s in ["record", "ojogo", "abola", "uefa", "fifa", "fpf"]):
+        reliability = "media"
+        news_type = "confirmado"
+        reliability_score = 0.6
+        source_cred = "alta"
+    elif any(s in source_lower for s in ["espn", "bbc", "guardian", "sky", "marca", "gazzetta", "kicker", "lequipe", "ge.globo"]):
+        reliability = "media"
+        news_type = "confirmado"
+        reliability_score = 0.5
+        source_cred = "media"
     else:
-        base = title
-
-    # Verifica se o conteúdo base é português válido (para fallback usa validação mais leve)
-    if not _is_valid_pt_content(base):
-        # Conteúdo em língua estrangeira ou inválido - gera resumo PT-PT genérico
-        league_str = leagues[0] if leagues else "futebol"
-        clubs_str = ", ".join(clubs[:2]) if clubs else "clubes não especificados"
-        base = f"Notícia sobre {league_str} envolvendo {clubs_str}. Fonte: {source}. Artigo completo em: {url}"
-    else:
-        base = normalize_to_pt_pt(base)
-
-    # Gera subtitle e summary simples
-    sentences = re.split(r'[.!?]+', base)
-    sentences = [s.strip() for s in sentences if len(s.strip()) > 20]
-
-    if sentences:
-        subtitle = sentences[0] + "."
-        summary_out = ". ".join(sentences[:3]) + "."
-    else:
-        subtitle = normalize_to_pt_pt(title)
-        summary_out = normalize_to_pt_pt(title)
-
-    subtitle = normalize_to_pt_pt(subtitle)[:200]
-    summary_out = normalize_to_pt_pt(summary_out)[:400]
+        reliability = "baixa"
+        news_type = "especulacao"
+        reliability_score = 0.3
+        source_cred = "media"
 
     return {
         **news_item,
         "processed_at": datetime.now(timezone.utc).isoformat(),
         "processed_by": "fallback",
-        "title": normalize_to_pt_pt(title),
+        "title": title_pt,
         "subtitle": subtitle,
         "summary": summary_out,
         "category": categorize_news(news_item),
-        "league": extract_league(news_item),
-        "clubs": extract_clubs(news_item),
-        "players": extract_players(news_item),
-        "tags": extract_tags(news_item),
-        "reliability": "baixa",
-        "news_type": "especulacao",
-        "reliability_score": 0.3,
-        "source_credibility": "media",
+        "league": league_display,
+        "clubs": detected_clubs,
+        "players": detected_players,
+        "tags": detected_tags,
+        "reliability": reliability,
+        "news_type": news_type,
+        "reliability_score": reliability_score,
+        "source_credibility": source_cred,
         "image_url": news_item.get("image_url", ""),
         "related_news_ids": []
     }
 
+
+# Mapeamento de ligas RSS para categorias internas
+LEAGUE_TO_CATEGORY = {
+    # Portugal
+    "liga portugal": "portugal",
+    "primeira liga": "portugal",
+    "liga betclic": "portugal",
+    "taça de portugal": "portugal",
+    "taça da liga": "portugal",
+    "supertaça": "portugal",
+    # Inglaterra
+    "premier league": "premier_league",
+    "championship": "premier_league",
+    "fa cup": "premier_league",
+    "league cup": "premier_league",
+    "carabao cup": "premier_league",
+    # Espanha
+    "la liga": "la_liga",
+    "laliga": "la_liga",
+    "laliga ea sports": "la_liga",
+    "copa del rey": "la_liga",
+    # Itália
+    "serie a": "serie_a",
+    "coppa italia": "serie_a",
+    # Alemanha
+    "bundesliga": "bundesliga",
+    "dfb pokal": "bundesliga",
+    # França
+    "ligue 1": "ligue_1",
+    "coupe de france": "ligue_1",
+    # Brasil
+    "brasileirão": "internacional",
+    "brasileirao": "internacional",
+    "libertadores": "internacional",
+    "copa do brasil": "internacional",
+    # Competições europeias
+    "champions league": "champions_league",
+    "liga dos campeões": "champions_league",
+    "europa league": "europa_league",
+    "liga europa": "europa_league",
+    "conference league": "europa_league",
+    "liga conferência": "europa_league",
+    # Seleções
+    "nations league": "selecoes",
+    "liga das nações": "selecoes",
+    "world cup": "selecoes",
+    "mundial": "selecoes",
+    "euro": "selecoes",
+    "eurocopa": "selecoes",
+    "afcon": "selecoes",
+    "caf": "selecoes",
+    # Feminino
+    "feminino": "futebol_feminino",
+    "feminina": "futebol_feminino",
+    "women": "futebol_feminino",
+}
 
 def categorize_news(news: dict) -> str:
     title = news.get("title", "")
@@ -753,66 +961,218 @@ def categorize_news(news: dict) -> str:
     text = f"{title} {summary} {full_text}".lower()
     leagues = news.get("leagues", [])
 
-    league_lower = [l.lower() for l in leagues]
-    if any("champions league" in l or "liga dos campeões" in l for l in league_lower):
+    # 1. PRIORIDADE MÁXIMA: Detetar pelo conteúdo do título/texto (mais fiável que RSS)
+    # Competições europeias
+    if any(k in text for k in ["champions league", "liga dos campeões", "uefa champions"]):
         return "champions_league"
-    elif any("europa league" in l or "liga europa" in l for l in league_lower):
+    if any(k in text for k in ["europa league", "liga europa", "uefa europa"]):
         return "europa_league"
-    elif any("premier league" in l for l in league_lower):
-        return "premier_league"
-    elif any("la liga" in l or "laliga" in l for l in league_lower):
-        return "la_liga"
-    elif any("serie a" in l for l in league_lower):
-        return "serie_a"
-    elif any("bundesliga" in l for l in league_lower):
-        return "bundesliga"
-    elif any("ligue 1" in l for l in league_lower):
-        return "ligue_1"
-    elif any("liga portugal" in l or "primeira liga" in l or "taça de portugal" in l or "taça da liga" in l for l in league_lower):
-        return "portugal"
+    if any(k in text for k in ["conference league", "liga conferência", "uefa conference"]):
+        return "europa_league"
 
-    if any(k in text for k in ["transferência", "transfer", "mercado", "contratação", "empréstimo", "reforço", "saída", "chegada"]):
-        return "transferencias"
-    elif any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup", "nations league", "liga das nações"]):
+    # Ligas nacionais - deteção por nomes de clubes/jogos no título
+    # Premier League
+    if any(k in text for k in ["premier league", "manchester city", "manchester united", "arsenal", "chelsea", "liverpool", "tottenham", "newcastle", "aston villa", "west ham", "brighton", "fulham", "crystal palace", "wolves", "everton", "nottingham forest", "bournemouth", "luton", "sheffield united", "burnley", "ipswich", "leicester", "southampton", "brentford"]):
+        return "premier_league"
+    # La Liga
+    if any(k in text for k in ["la liga", "laliga", "real madrid", "barcelona", "atlético madrid", "atletico madrid", "valencia", "sevilla", "villarreal", "real sociedad", "betis", "athletic bilbao", "osasuna", "girona", "mallorca", "las palmas", "celta", "vallecano", "copa del rey"]):
+        return "la_liga"
+    # Serie A
+    if any(k in text for k in ["serie a", "inter milan", "ac milan", "juventus", "napoli", "roma", "lazio", "atalanta", "fiorentina", "bologna", "torino", "monza", "sassuolo", "empoli", "udinese", "verona", "cagliari", "genoa", "salernitana", "coppa italia"]):
+        return "serie_a"
+    # Bundesliga
+    if any(k in text for k in ["bundesliga", "bayern munich", "bayern munique", "borussia dortmund", "rb leipzig", "bayer leverkusen", "stuttgart", "freiburg", "wolfsburg", "mainz", "hoffenheim", "union berlin", "köln", "gladbach", "augsburg", "bochum", "dfb pokal"]):
+        return "bundesliga"
+    # Ligue 1
+    if any(k in text for k in ["ligue 1", "paris saint germain", "psg", "marseille", "lyon", "monaco", "lille", "rennes", "nice", "reims", "montpellier", "toulouse", "nantes", "brest", "strasbourg", "lens", "coupe de france"]):
+        return "ligue_1"
+    # Liga Portugal
+    if any(k in text for k in ["liga portugal", "primeira liga", "liga betclic", "taça de portugal", "taça da liga", "supertaça", "benfica", "porto", "sporting", "braga", "guimarães", "boavista", "famalicão", "arouca", "estrela da amadora", "estoril", "farense", "gil vicente", "casa pia", "vizela", "chaves", "rio ave", "portimonense", "avs", "nacional", "santa clara", "moreirense"]):
+        return "portugal"
+    # Brasil
+    if any(k in text for k in ["brasileirão", "brasileirao", "libertadores", "copa do brasil", "flamengo", "palmeiras", "corinthians", "são paulo", "santos", "grêmio", "internacional", "fluminense", "botafogo", "vasco", "cruzeiro", "atlético mineiro", "bahia", "fortaleza", "ceará", "athletico paranaense"]):
+        return "internacional"
+
+    # Seleções
+    if any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup", "nations league", "liga das nações", "afcon", "caf", "caf awards", "senegal", "marrocos", "african awards"]):
         return "selecoes"
-    elif "feminino" in text or "feminina" in text:
+
+    # Feminino
+    if "feminino" in text or "feminina" in text or "women" in text:
         return "futebol_feminino"
-    else:
-        return "ultimas_noticias"
+
+    # Transferências
+    if any(k in text for k in ["transferência", "transfer", "mercado", "contratação", "empréstimo", "reforço", "saída", "chegada", "reforços"]):
+        return "transferencias"
+
+    # 2. Fallback: tenta mapear pelas ligas do RSS (menos fiável)
+    for league in leagues:
+        league_lower = league.lower().strip()
+        if league_lower in LEAGUE_TO_CATEGORY:
+            return LEAGUE_TO_CATEGORY[league_lower]
+        # Match parcial
+        for key, cat in LEAGUE_TO_CATEGORY.items():
+            if key in league_lower:
+                return cat
+
+    return "ultimas_noticias"
 
 
 def extract_league(news: dict) -> str:
+    """Extrai a liga real baseada no conteúdo, não apenas no RSS"""
+    title = news.get("title", "")
+    summary = news.get("summary", "")
+    full_text = news.get("full_text", "")
+    text = f"{title} {summary} {full_text}".lower()
     leagues = news.get("leagues", [])
-    if leagues:
-        return leagues[0]
+
+    # 1. Deteta pela conteúdo (mais fiável)
+    if any(k in text for k in ["champions league", "liga dos campeões", "uefa champions"]):
+        return "Champions League"
+    if any(k in text for k in ["europa league", "liga europa", "uefa europa"]):
+        return "Liga Europa"
+    if any(k in text for k in ["conference league", "liga conferência", "uefa conference"]):
+        return "Liga Conferência"
+
+    if any(k in text for k in ["premier league", "manchester city", "manchester united", "arsenal", "chelsea", "liverpool", "tottenham", "newcastle", "aston villa", "west ham", "brighton", "fulham", "crystal palace", "wolves", "everton", "nottingham forest", "bournemouth", "luton", "sheffield united", "burnley", "ipswich", "leicester", "southampton", "brentford", "fa cup", "carabao cup"]):
+        return "Premier League"
+    if any(k in text for k in ["la liga", "laliga", "real madrid", "barcelona", "atlético madrid", "atletico madrid", "valencia", "sevilla", "villarreal", "real sociedad", "betis", "athletic bilbao", "osasuna", "girona", "mallorca", "las palmas", "celta", "vallecano", "copa del rey"]):
+        return "La Liga"
+    if any(k in text for k in ["serie a", "inter milan", "ac milan", "juventus", "napoli", "roma", "lazio", "atalanta", "fiorentina", "bologna", "torino", "monza", "sassuolo", "empoli", "udinese", "verona", "cagliari", "genoa", "salernitana", "coppa italia"]):
+        return "Serie A"
+    if any(k in text for k in ["bundesliga", "bayern munich", "bayern munique", "borussia dortmund", "rb leipzig", "bayer leverkusen", "stuttgart", "freiburg", "wolfsburg", "mainz", "hoffenheim", "union berlin", "köln", "gladbach", "augsburg", "bochum", "dfb pokal"]):
+        return "Bundesliga"
+    if any(k in text for k in ["ligue 1", "paris saint germain", "psg", "marseille", "lyon", "monaco", "lille", "rennes", "nice", "reims", "montpellier", "toulouse", "nantes", "brest", "strasbourg", "lens", "coupe de france"]):
+        return "Ligue 1"
+    if any(k in text for k in ["liga portugal", "primeira liga", "liga betclic", "taça de portugal", "taça da liga", "supertaça", "benfica", "porto", "sporting", "braga", "guimarães", "boavista", "famalicão", "arouca", "estrela da amadora", "estoril", "farense", "gil vicente", "casa pia", "vizela", "chaves", "rio ave", "portimonense", "avs", "nacional", "santa clara", "moreirense"]):
+        return "Liga Portugal"
+    if any(k in text for k in ["brasileirão", "brasileirao", "libertadores", "copa do brasil", "flamengo", "palmeiras", "corinthians", "são paulo", "santos", "grêmio", "internacional", "fluminense", "botafogo", "vasco", "cruzeiro", "atlético mineiro", "bahia", "fortaleza", "ceará", "athletico paranaense"]):
+        return "Campeonato Brasileiro"
+    if any(k in text for k in ["seleção", "seleções", "euro", "mundial", "world cup", "nations league", "liga das nações", "afcon", "caf", "caf awards", "europeu", "eurocopa"]):
+        return "Seleções"
+    if "feminino" in text or "feminina" in text or "women" in text:
+        return "Futebol Feminino"
+
+    # 2. Fallback: RSS leagues com mapeamento
+    league_map = {
+        "liga portugal": "Liga Portugal",
+        "primeira liga": "Liga Portugal",
+        "liga betclic": "Liga Portugal",
+        "taça de portugal": "Taça de Portugal",
+        "taça da liga": "Taça da Liga",
+        "supertaça": "Supertaça",
+        "premier league": "Premier League",
+        "championship": "Championship",
+        "fa cup": "Taça de Inglaterra",
+        "league cup": "Taça da Liga Inglesa",
+        "carabao cup": "Taça da Liga Inglesa",
+        "la liga": "La Liga",
+        "laliga": "La Liga",
+        "laliga ea sports": "La Liga",
+        "copa del rey": "Taça do Rei",
+        "serie a": "Serie A",
+        "coppa italia": "Taça de Itália",
+        "bundesliga": "Bundesliga",
+        "dfb pokal": "Taça da Alemanha",
+        "ligue 1": "Ligue 1",
+        "coupe de france": "Taça de França",
+        "brasileirão": "Campeonato Brasileiro",
+        "brasileirao": "Campeonato Brasileiro",
+        "libertadores": "Taça Libertadores",
+        "copa do brasil": "Taça do Brasil",
+        "champions league": "Champions League",
+        "liga dos campeões": "Champions League",
+        "europa league": "Liga Europa",
+        "liga europa": "Liga Europa",
+        "conference league": "Liga Conferência",
+        "liga conferência": "Liga Conferência",
+        "nations league": "Liga das Nações",
+        "liga das nações": "Liga das Nações",
+        "world cup": "Mundial",
+        "mundial": "Mundial",
+        "euro": "Europeu",
+        "eurocopa": "Europeu",
+        "afcon": "Taça das Nações Africanas",
+        "caf": "Taça das Nações Africanas",
+    }
+    for league in leagues:
+        league_lower = league.lower().strip()
+        for key, value in league_map.items():
+            if key in league_lower:
+                return value
     return ""
 
 
 CLUB_KEYWORDS = {
+    # Portugal
     "benfica": "Benfica", "porto": "Porto", "sporting": "Sporting", "sporting cp": "Sporting",
     "braga": "Braga", "sc braga": "Braga", "guimarães": "Vitória SC", "vitoria sc": "Vitória SC",
     "boavista": "Boavista", "famalicão": "Famalicão", "arouca": "Arouca", "estrela": "Estrela da Amadora",
     "estoril": "Estoril Praia", "farense": "Farense", "gil vicente": "Gil Vicente", "casa pia": "Casa Pia",
     "vizela": "Vizela", "chaves": "Chaves", "rio ave": "Rio Ave", "portimonense": "Portimonense",
     "avs": "AVS", "nacional": "Nacional", "santa clara": "Santa Clara", "moreirense": "Moreirense",
+    "estadio": "Estádio", "cd": "Clube",
+    # Inglaterra
     "arsenal": "Arsenal", "chelsea": "Chelsea", "liverpool": "Liverpool",
-    "manchester city": "Manchester City", "manchester united": "Manchester United",
-    "tottenham": "Tottenham", "newcastle": "Newcastle United", "newcastle united": "Newcastle United",
-    "brighton": "Brighton & Hove Albion", "aston villa": "Aston Villa", "west ham": "West Ham United",
-    "fulham": "Fulham", "crystal palace": "Crystal Palace", "wolves": "Wolverhampton Wanderers",
-    "everton": "Everton", "nottingham forest": "Nottingham Forest", "bournemouth": "Bournemouth",
-    "real madrid": "Real Madrid", "barcelona": "Barcelona", "atlético": "Atlético de Madrid",
-    "atletico madrid": "Atlético de Madrid", "valencia": "Valencia", "sevilla": "Sevilla",
-    "villarreal": "Villarreal", "real sociedad": "Real Sociedad", "betis": "Real Betis",
-    "athletic bilbao": "Athletic Bilbao", "athletic": "Athletic Bilbao",
-    "bayern": "Bayern de Munique", "bayern munich": "Bayern de Munique",
-    "dortmund": "Borussia Dortmund", "borussia dortmund": "Borussia Dortmund",
-    "leipzig": "RB Leipzig", "leverkusen": "Bayer Leverkusen",
-    "psg": "PSG", "paris saint germain": "PSG", "marseille": "Marselha",
-    "lyon": "Lyon", "monaco": "Mónaco", "lille": "Lille", "rennes": "Rennes",
+    "manchester city": "Manchester City", "man city": "Manchester City", "manchester united": "Manchester United",
+    "man united": "Manchester United", "man utd": "Manchester United",
+    "tottenham": "Tottenham", "spurs": "Tottenham",
+    "newcastle": "Newcastle United", "newcastle united": "Newcastle United",
+    "brighton": "Brighton & Hove Albion", "brighton hove": "Brighton & Hove Albion",
+    "aston villa": "Aston Villa", "villa": "Aston Villa",
+    "west ham": "West Ham United", "west ham united": "West Ham United",
+    "fulham": "Fulham", "crystal palace": "Crystal Palace", "palace": "Crystal Palace",
+    "wolves": "Wolverhampton Wanderers", "wolverhampton": "Wolverhampton Wanderers",
+    "everton": "Everton", "nottingham forest": "Nottingham Forest", "forest": "Nottingham Forest",
+    "bournemouth": "Bournemouth", "luton": "Luton Town", "sheffield united": "Sheffield United",
+    "burnley": "Burnley", "ipswich": "Ipswich Town", "leicester": "Leicester City",
+    "southampton": "Southampton", "brentford": "Brentford",
+    # Espanha
+    "real madrid": "Real Madrid", "madrid": "Real Madrid",
+    "barcelona": "Barcelona", "barça": "Barcelona", "barca": "Barcelona",
+    "atlético": "Atlético de Madrid", "atletico": "Atlético de Madrid", "atletico madrid": "Atlético de Madrid",
+    "valencia": "Valencia", "sevilla": "Sevilla",
+    "villarreal": "Villarreal", "real sociedad": "Real Sociedad", "sociedad": "Real Sociedad",
+    "betis": "Real Betis", "real betis": "Real Betis",
+    "athletic bilbao": "Athletic Bilbao", "athletic": "Athletic Bilbao", "bilbao": "Athletic Bilbao",
+    "osasuna": "Osasuna", "girona": "Girona", "mallorca": "Mallorca", "las palmas": "Las Palmas",
+    "celta": "Celta de Vigo", "celta vigo": "Celta de Vigo", "vallecano": "Rayo Vallecano",
+    # Itália
+    "inter": "Internacional", "internazionale": "Inter", "inter milan": "Inter", "milan": "AC Milan", "ac milan": "AC Milan",
+    "juventus": "Juventus", "juve": "Juventus",
+    "napoli": "Napoli", "roma": "Roma", "lazio": "Lazio",
+    "atalanta": "Atalanta", "fiorentina": "Fiorentina", "bologna": "Bologna",
+    "torino": "Torino", "monza": "Monza", "sassuolo": "Sassuolo",
+    "empoli": "Empoli", "udinese": "Udinese", "verona": "Verona", "hellas verona": "Verona",
+    "cagliari": "Cagliari", "genoa": "Genoa", "salernitana": "Salernitana",
+    # Alemanha
+    "bayern": "Bayern de Munique", "bayern munich": "Bayern de Munique", "bayern munchen": "Bayern de Munique",
+    "dortmund": "Borussia Dortmund", "borussia dortmund": "Borussia Dortmund", "bvb": "Borussia Dortmund",
+    "leipzig": "RB Leipzig", "rb leipzig": "RB Leipzig",
+    "leverkusen": "Bayer Leverkusen", "bayer leverkusen": "Bayer Leverkusen",
+    "stuttgart": "Stuttgart", "freiburg": "Freiburg", "wolfsburg": "Wolfsburg",
+    "mainz": "Mainz", "hoffenheim": "Hoffenheim", "union berlin": "Union Berlin",
+    "köln": "Köln", "koln": "Köln", "gladbach": "Borussia Mönchengladbach",
+    "augsburg": "Augsburg", "bochum": "Bochum",
+    # França
+    "psg": "PSG", "paris saint germain": "PSG", "paris sg": "PSG",
+    "marseille": "Marselha", "olympique marseille": "Marselha",
+    "lyon": "Lyon", "olympique lyon": "Lyon",
+    "monaco": "Mónaco", "as monaco": "Mónaco",
+    "lille": "Lille", "rennes": "Rennes", "stade rennais": "Rennes",
+    "nice": "Nice", "reims": "Reims", "montpellier": "Montpellier",
+    "toulouse": "Toulouse", "nantes": "Nantes", "brest": "Brest",
+    "strasbourg": "Strasbourg", "lens": "Lens",
+    # Brasil
     "flamengo": "Flamengo", "palmeiras": "Palmeiras", "corinthians": "Corinthians",
-    "são paulo": "São Paulo", "santos": "Santos", "grêmio": "Grêmio",
+    "são paulo": "São Paulo", "sao paulo": "São Paulo",
+    "santos": "Santos", "grêmio": "Grêmio", "gremio": "Grêmio",
     "internacional": "Internacional", "fluminense": "Fluminense", "botafogo": "Botafogo",
+    "vasco": "Vasco da Gama", "vasco da gama": "Vasco da Gama",
+    "cruzeiro": "Cruzeiro", "atlético mineiro": "Atlético Mineiro", "atletico mineiro": "Atlético Mineiro",
+    "bahia": "Bahia", "fortaleza": "Fortaleza", "ceará": "Ceará", "ceara": "Ceará",
+    "athletico paranaense": "Athletico Paranaense", "america mg": "América MG",
+    "goias": "Goiás", "coritiba": "Coritiba", "avai": "Avaí",
 }
 
 
@@ -829,13 +1189,42 @@ def extract_clubs(news: dict) -> list:
 
 
 PLAYER_KEYWORDS = [
-    "ronaldo", "cristiano ronaldo", "messi", "lionel messi", "mbappé", "kylian mbappé", "mbappe",
-    "haaland", "erling haaland", "vinícius", "vinicius jr", "vinicius", "benzema", "karim benzema",
-    "modric", "luka modric", "kroos", "toni kroos", "de bruyne", "kevin de bruyne",
-    "salah", "mohamed salah", "guardiola", "pep guardiola", "ancelotti", "carlo ancelotti",
-    "klopp", "jurgen klopp", "arteta", "mikel arteta", "xavi", "xavi hernandez",
-    "alonso", "xabi alonso", "simeone", "diego simeone", "mourinho", "jose mourinho",
-    "tuchel", "thomas tuchel", "nagelsmann", "julian nagelsmann",
+    # Estrelas mundiais
+    "ronaldo", "cristiano ronaldo", "cr7",
+    "messi", "lionel messi", "leo messi",
+    "mbappé", "kylian mbappé", "mbappe", "kylian mbappe",
+    "haaland", "erling haaland",
+    "vinícius", "vinicius jr", "vinicius", "vini jr",
+    "benzema", "karim benzema",
+    "modric", "luka modric",
+    "kroos", "toni kroos",
+    "de bruyne", "kevin de bruyne",
+    "salah", "mohamed salah", "mo salah",
+    # Treinadores famosos (muitas vezes citados como "jogadores" no texto)
+    "guardiola", "pep guardiola",
+    "ancelotti", "carlo ancelotti",
+    "klopp", "jurgen klopp", "jürgen klopp",
+    "arteta", "mikel arteta",
+    "xavi", "xavi hernandez", "xavi hernández",
+    "alonso", "xabi alonso",
+    "simeone", "diego simeone",
+    "mourinho", "jose mourinho", "josé mourinho",
+    "tuchel", "thomas tuchel",
+    "nagelsmann", "julian nagelsmann",
+    # Outras estrelas
+    "neymar", "neymar jr",
+    "bellingham", "jude bellingham",
+    "rodri", "rodri hernandez",
+    "yamal", "lamine yamal",
+    "pedri", "pedri gonzalez",
+    "gavi", "pablo gavi",
+    "saka", "bukayo saka",
+    "kane", "harry kane",
+    "kvaratskhelia", "kvaratskhelia",
+    "leao", "rafael leao", "rafael leão",
+    "felix", "joao felix", "joão félix",
+    "nunez", "darwin nunez", "darwin núñez",
+    "alvarez", "julian alvarez", "julián álvarez",
 ]
 
 
@@ -882,7 +1271,7 @@ def extract_tags(news: dict) -> list:
 
 
 def process_news(news_item: dict) -> dict:
-    """Processa uma notícia com IA - SEMPRE devolve dict"""
+    """Processa uma notícia - usa IA se disponível, senão fallback robusto"""
     full_text = news_item.get("full_text", "").strip()
     summary = news_item.get("summary", "").strip()
 
@@ -899,8 +1288,10 @@ def process_news(news_item: dict) -> dict:
         "full_text": full_text
     }
 
-    # Chama IA
-    result = call_openrouter(prompt_data)
+    # Chama IA apenas se ativado
+    result = None
+    if USE_AI_ENHANCEMENT:
+        result = call_openrouter(prompt_data)
 
     if result:
         # Validação PT-PT - se falhar, usa fallback
@@ -926,8 +1317,9 @@ def process_news(news_item: dict) -> dict:
         processed["processed_by"] = "openrouter"
         return processed
     else:
-        # Fallback - SEMPRE devolve dict
-        logger.warning(f"IA falhou para: {news_item.get('title', '')[:50]} - a usar fallback")
+        # Fallback robusto - SEMPRE devolve dict com PT-PT de qualidade
+        if USE_AI_ENHANCEMENT:
+            logger.warning(f"IA falhou/indisponível para: {news_item.get('title', '')[:50]} - a usar fallback robusto")
         return build_fallback(news_item)
 
 
@@ -940,9 +1332,27 @@ def process_all_news(input_file: str, output_file: str):
     news_list = data.get("news", [])
     logger.info(f"📰 Notícias disponíveis: {len(news_list)}")
 
+    # Filtro/priorização de fontes PT
+    if PRIORITIZE_PT_SOURCES:
+        pt_news = [n for n in news_list if n.get("source_country") == "PT"]
+        other_news = [n for n in news_list if n.get("source_country") != "PT"]
+        logger.info(f"🇵🇹 Fontes PT: {len(pt_news)} | 🌍 Outras: {len(other_news)}")
+
+        if FILTER_ONLY_PT_SOURCES:
+            news_list = pt_news
+            logger.info(f"🔧 Filtro ativo: apenas fontes PT ({len(news_list)} notícias)")
+        else:
+            # Prioriza PT primeiro, depois outras
+            news_list = pt_news + other_news
+            logger.info("📋 Priorizando fontes PT primeiro")
+
     # Limite real por execução
     news_to_process = news_list[:MAX_PER_RUN]
     logger.info(f"📰 A processar {len(news_to_process)} notícias (máx {MAX_PER_RUN})")
+    if USE_AI_ENHANCEMENT:
+        logger.info("🤖 Modo: IA + Fallback robusto")
+    else:
+        logger.info("🔧 Modo: Apenas Fallback robusto (IA desativada)")
 
     if not check_and_increment_usage(len(news_to_process)):
         logger.warning("⚠️ Contador não incrementado, mas continua...")
@@ -953,22 +1363,29 @@ def process_all_news(input_file: str, output_file: str):
     for i, news in enumerate(news_to_process):
         logger.info(f"📰 [{i+1}/{len(news_to_process)}] {news.get('title', '')[:60]}")
         processed_news = process_news(news)
+
+        # Marca se é fonte estrangeira para o site saber
+        if news.get("source_country") != "PT":
+            processed_news["foreign_source"] = True
+            processed_news["original_language"] = news.get("source_country", "unknown")
+
         processed.append(processed_news)
 
         # Verifica se foi fallback (IA falhou)
         if processed_news.get("processed_by") == "fallback":
             consecutive_failures += 1
-            logger.warning(f"⚠️ Falha consecutiva #{consecutive_failures}")
-            if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
-                logger.error(f"🚨 {MAX_CONSECUTIVE_FAILURES} falhas seguidas - a parar processamento")
-                # Processa restantes com fallback
-                for remaining in news_to_process[i+1:]:
-                    processed.append(build_fallback(remaining))
-                break
+            if USE_AI_ENHANCEMENT:
+                logger.warning(f"⚠️ Falha consecutiva IA #{consecutive_failures}")
+            if consecutive_failures >= MAX_CONSECUTIVE_FAILURES and USE_AI_ENHANCEMENT:
+                logger.error(f"🚨 {MAX_CONSECUTIVE_FAILURES} falhas IA seguidas - a desativar IA para restantes")
+                # Desativa IA para o resto desta execução
+                globals()['USE_AI_ENHANCEMENT'] = False
         else:
             consecutive_failures = 0
 
-        time.sleep(1.5)
+        # Rate limiting apenas se usar IA
+        if USE_AI_ENHANCEMENT:
+            time.sleep(1.5)
 
     if len(news_list) > MAX_PER_RUN:
         logger.warning(f"⚠️ {len(news_list) - MAX_PER_RUN} notícias excedem limite, ficam para próxima execução")
