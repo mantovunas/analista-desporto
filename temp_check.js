@@ -163,9 +163,7 @@ function calibChart(points){
 function gameCard(r){
   const f=fin(r);if(!f) return "";
   const k=new Date(r.inicio_utc);
-  const m=tri(r,"mH","mD","mA"), p=tri(r,"pH","pD","pA");
   const conf={alta:"🟢 confiança alta",média:"🟡 confiança média",baixa:"🔴 confiança baixa"}[r.confianca]||"";
-  const bx=num(r.baixas_casa),by=num(r.baixas_fora);
   // Ícones dos clubes (20px)
   const iconHome = clubIconImg(r.casa, 28);
   const iconAway = clubIconImg(r.fora, 28);
@@ -177,10 +175,6 @@ function gameCard(r){
     <div class="chips">
       ${conf?`<span class="chip">${conf}</span>`:""}
       ${num(r.xg_casa)?`<span class="chip">⚽ ${num(r.xg_casa).toFixed(1)}–${num(r.xg_fora).toFixed(1)}</span>`:""}
-      ${p?`<span class="chip">🧠 ${p.map(x=>Math.round(x*100)).join("/")}</span>`:""}
-      ${m?`<span class="chip">🏦 ${m.map(x=>Math.round(x*100)).join("/")}</span>`:""}
-      ${(bx>=3||by>=3)?`<span class="chip">🚑 muitas baixas</span>`:""}
-      ${num(r.spread)>=0.07?`<span class="chip">⚠️ casas discordam</span>`:""}
     </div></div>`;
 }
 const FAMOUS=["benfica","porto","sporting","braga","real madrid","barcelona","atletico","athletic","manchester city","manchester united","liverpool","arsenal","chelsea","tottenham","newcastle","bayern","dortmund","leverkusen","paris","juventus","inter","milan","napoli","roma","ajax","psv"];
