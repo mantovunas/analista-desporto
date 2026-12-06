@@ -3659,7 +3659,6 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   let visto="";try{visto=localStorage.getItem("radar_visto")||""}catch(e){}
   if(!getTeam()&&!visto) openTeamDialog(true);
   const last=P.map(r=>r.enviado_em).filter(Boolean).sort().pop();
-  document.getElementById("upd").textContent=last?"Última análise: "+new Date(last).toLocaleString("pt-PT",{dateStyle:"long",timeStyle:"short",timeZone:TZ}):"Ainda sem dados";
   const h=location.hash.slice(1);const b=document.querySelector(`nav button[data-t="${h}"]`);if(b)b.click();
 })();
 
