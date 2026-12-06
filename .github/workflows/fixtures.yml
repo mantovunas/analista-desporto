@@ -2,9 +2,10 @@ name: fetch-fixtures
 
 on:
   schedule:
-    # Weekly on Monday 06:00 UTC (Sunday night in Lisbon winter, Monday early morning in summer)
-    # Catches schedule changes from weekend TV announcements
-    - cron: "0 6 * * 1"
+    # Every 2 days at 06:00 UTC (Mon, Wed, Fri, Sun)
+    # Catches: weekend TV changes (Mon), mid-week changes (Wed/Fri), weekend prep (Sun)
+    # Uses ~24-32 requests per run = ~12-16/day average (well under 100/day free tier)
+    - cron: "0 6 * * 0,2,4,6"
   workflow_dispatch:  # manual trigger
 
 permissions:
