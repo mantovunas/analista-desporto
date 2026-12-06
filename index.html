@@ -1208,7 +1208,7 @@ function clubIconUrl(teamName) {
 
 function clubIconImg(teamName, size = 28, options = {}) {
   const url = clubIconUrl(teamName);
-  const { noBg = false, radius = 6, shadow = true, noWrap = false } = options;
+  const { noBg = true, radius = 6, shadow = true, noWrap = false } = options;
   const bgStyle = noBg ? '' : `background:var(--card);`;
   const borderStyle = noBg ? '' : `border:1px solid var(--line);`;
   const radiusStyle = `border-radius:${radius}px;`;
