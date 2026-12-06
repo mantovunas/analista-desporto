@@ -1457,8 +1457,7 @@ document.addEventListener("click",async e=>{
 });
 function renderAoVivo(L){
   const pl=renderPlacar(DATA.PL),nt=renderNotif();
-  if(pl&&!L) return nt+pl;
-  return nt+pl+renderAoVivoMain(L);
+  return nt+pl;
 }
 function renderAoVivoMain(L){
   if(!L) return `<div class="lead"><div class="k">Edição especial</div><div class="big"><span class="n" style="font-size:clamp(64px,19vw,120px)">Ao vivo</span></div><div class="cap">Todos os dias o grupo vota no jogo a seguir ao vivo. Quando começar, aparece aqui o resultado e as probabilidades a mudar.</div><div class="cap">Ainda não houve nenhum jogo ao vivo.</div></div>`;
