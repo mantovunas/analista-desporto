@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ============================================
-# jogadores.py — Recolha automática de plantéis (Premier League MVP)
+# jogadores.py — Recolha automática de plantéis (7 Ligas Principais MVP)
 # GitHub Actions (cron diário), max 5.000 pedidos/dia
 # Escreve JSON estáticos em jogadores/ para o site ler sem chave
 # ============================================
@@ -35,6 +35,17 @@ REQUEST_COUNT = 0
 REQUEST_COUNT_TODAY = 0
 LAST_RESET_DATE = None
 RATELIMIT_HEADERS = {}  # guarda últimos headers de rate limit
+
+# 7 Ligas Principais (nome na API Bzzoiro -> config fantasy)
+TARGET_LEAGUES = {
+    "Premier League":       {"short": "PL",  "fantasy_id": 39},
+    "La Liga":              {"short": "LL",  "fantasy_id": 140},
+    "Serie A":              {"short": "SA",  "fantasy_id": 135},
+    "Bundesliga":           {"short": "BL",  "fantasy_id": 78},
+    "Ligue 1":              {"short": "FL",  "fantasy_id": 61},
+    "Liga Portugal":        {"short": "LP",  "fantasy_id": 94},
+    "Eredivisie":           {"short": "ED",  "fantasy_id": 88},
+}
 
 def load_token():
     """Carrega token do .env (local) ou variável de ambiente (GitHub Actions)"""
@@ -182,56 +193,33 @@ def check_photo(player_id):
         print(f"  ⚠️ Erro a verificar foto do jogador {player_id}: {e}")
     return False
 
-def main():
-    token = load_token()
-    if not token:
-        print("❌ BZZOIRO_TOKEN não encontrado")
-        sys.exit(1)
+def process_league(token, league_data, all_leagues):
+    """Processa uma liga: obtém equipas, plantéis, fotos"""
+    league_name = league_data["name"]
+    league_id = league_data["id"]
+    country = league_data.get("country", "")
+    season_id = league_data.get("current_season", {}).get("id")
+    target_cfg = TARGET_LEAGUES[league_name]
 
-    print("🚀 Iniciando recolha de plantéis (Premier League MVP)")
-    print(f"📅 {datetime.now().isoformat()}")
-
-    # Obter ligas
-    leagues = get_leagues(token)
-    if not leagues:
-        print("❌ Falha ao obter ligas")
-        sys.exit(1)
-
-    # Apenas Premier League (id 39 na Bzzoiro)
-    target_league = None
-    for l in leagues:
-        if l.get("name") == "Premier League" and l.get("current_season"):
-            target_league = l
-            break
-
-    if not target_league:
-        print("❌ Premier League não encontrada ou sem época atual")
-        sys.exit(1)
-
-    league_id = target_league.get("id")
-    league_name = target_league.get("name")
-    country = target_league.get("country")
-    season_id = target_league.get("current_season", {}).get("id")
-
-    print(f"🎯 Liga alvo: {league_name} ({country}) - season: {season_id}")
-
-    # 1. Obter equipas
-    print(f"\n🏟️  A obter equipas da {league_name}...")
+    print(f"\n🏟️  A obter equipas da {league_name} ({country})...")
     teams = get_teams_for_league(token, league_id)
     if not teams:
-        print("❌ Sem equipas encontradas")
-        sys.exit(1)
+        print(f"  ⚠️ Sem equipas encontradas para {league_name}")
+        return None, None, None, 0, 0
+
     print(f"  ✅ {len(teams)} equipas")
 
-    # 2. Preparar estrutura de ligas
+    # Estrutura de ligas
     ligas_data = [{
         "id_bzzoiro": league_id,
         "nome": league_name,
         "pais": country,
-        "epoca_atual": season_id
+        "epoca_atual": season_id,
+        "fantasy_id": target_cfg["fantasy_id"],
+        "fantasy_short": target_cfg["short"]
     }]
 
-    # 3. Preparar estrutura de equipas
+    # Estrutura de equipas
     equipas_data = []
     for t in teams:
         equipas_data.append({
@@ -242,15 +230,16 @@ def main():
             "short_name": t.get("short_name", "")
         })
 
-    # 4. Processar plantéis e verificar fotos
+    # Processar plantéis
     jogadores_data = []
-    total_new = 0
+    total_players = 0
+    total_photos = 0
 
-    print(f"\n⚽ A processar {len(teams)} equipas...")
+    print(f"⚽ A processar {len(teams)} equipas da {league_name}...")
     for i, team in enumerate(teams, 1):
         if not check_rate_limit():
             print(f"\n⏹️ Limite diário atingido ({MAX_REQUESTS_PER_DAY}). A parar.")
-            break
+            return ligas_data, equipas_data, jogadores_data, total_players, total_photos
 
         team_id = team.get("id")
         team_name = team.get("name")
@@ -276,6 +265,8 @@ def main():
 
             # Verifica foto
             tem_foto = check_photo(player_id)
+            if tem_foto:
+                total_photos += 1
 
             jogadores_data.append({
                 "id_bzzoiro": player_id,
@@ -293,30 +284,92 @@ def main():
                 "tem_foto": tem_foto,
                 "data_verificacao": datetime.now().isoformat()
             })
-            total_new += 1
+            total_players += 1
 
-        if total_new % 50 == 0:
-            print(f"    → {total_new} jogadores até agora")
+        if total_players % 50 == 0:
+            print(f"    → {total_players} jogadores até agora ({league_name})")
+
+    return ligas_data, equipas_data, jogadores_data, total_players, total_photos
+
+def main():
+    token = load_token()
+    if not token:
+        print("❌ BZZOIRO_TOKEN não encontrado")
+        sys.exit(1)
+
+    print("🚀 Iniciando recolha de plantéis (7 Ligas Principais MVP)")
+    print(f"📅 {datetime.now().isoformat()}")
+    print(f"🎯 Ligas alvo: {', '.join(TARGET_LEAGUES.keys())}")
+
+    # Obter todas as ligas disponíveis
+    all_leagues = get_leagues(token)
+    if not all_leagues:
+        print("❌ Falha ao obter ligas")
+        sys.exit(1)
+
+    # Filtrar apenas as 7 ligas alvo
+    target_leagues_data = []
+    for l in all_leagues:
+        if l.get("name") in TARGET_LEAGUES and l.get("current_season"):
+            target_leagues_data.append(l)
+
+    if not target_leagues_data:
+        print("❌ Nenhuma das 7 ligas alvo encontrada ou sem época atual")
+        sys.exit(1)
+
+    print(f"✅ Encontradas {len(target_leagues_data)} das 7 ligas:")
+    for l in target_leagues_data:
+        print(f"   - {l['name']} ({l.get('country')}) - season: {l.get('current_season', {}).get('id')}")
+
+    # Processar cada liga
+    all_ligas = []
+    all_equipas = []
+    all_jogadores = []
+    total_players_all = 0
+    total_photos_all = 0
+    total_teams_all = 0
+
+    for league_data in target_leagues_data:
+        ligas, equipas, jogadores, players_count, photos_count = process_league(
+            token, league_data, all_leagues
+        )
+
+        if ligas:
+            all_ligas.extend(ligas)
+            all_equipas.extend(equipas)
+            all_jogadores.extend(jogadores)
+            total_players_all += players_count
+            total_photos_all += photos_count
+            total_teams_all += len(equipas)
+
+        # Pequena pausa entre ligas
+        time.sleep(1)
+
+    if total_players_all == 0:
+        print("❌ Nenhum jogador recolhido")
+        sys.exit(1)
 
     # 5. Escrever ficheiros JSON (escrita atómica)
-    print(f"\n💾 A escrever {len(jogadores_data)} jogadores em JSON...")
+    print(f"\n💾 A escrever {len(all_jogadores)} jogadores em JSON...")
 
-    atomic_write(LIGAS_FILE, ligas_data)
+    atomic_write(LIGAS_FILE, all_ligas)
     print(f"  ✅ {LIGAS_FILE}")
 
-    atomic_write(EQUIPAS_FILE, equipas_data)
+    atomic_write(EQUIPAS_FILE, all_equipas)
     print(f"  ✅ {EQUIPAS_FILE}")
 
-    atomic_write(JOGADORES_FILE, jogadores_data)
+    atomic_write(JOGADORES_FILE, all_jogadores)
     print(f"  ✅ {JOGADORES_FILE}")
 
     # 6. Ficheiro de atualização
+    ligas_nomes = [l["nome"] for l in all_ligas]
     atualizado_data = {
         "data_hora": datetime.now().isoformat(),
         "total_pedidos": REQUEST_COUNT_TODAY,
-        "total_jogadores": total_new,
-        "total_equipas": len(equipas_data),
-        "ligas": [league_name],
+        "total_jogadores": total_players_all,
+        "total_equipas": total_teams_all,
+        "total_fotos": total_photos_all,
+        "ligas": ligas_nomes,
         "ratelimit_headers": RATELIMIT_HEADERS
     }
     atomic_write(ATUALIZADO_FILE, atualizado_data)
@@ -327,11 +380,13 @@ def main():
 
     # Relatório final
     print("\n" + "="*50)
-    print("✅ RECOLHA CONCLUÍDA (Premier League)")
+    print("✅ RECOLHA CONCLUÍDA (7 Ligas Principais)")
     print("="*50)
-    print(f"🏆 Liga: {league_name}")
-    print(f"🏟️  Equipas: {len(equipas_data)}")
-    print(f"⚽ Jogadores: {total_new}")
+    for l in all_ligas:
+        print(f"🏆 {l['nome']} ({l['pais']}) - fantasy_id: {l['fantasy_id']}, short: {l['fantasy_short']}")
+    print(f"🏟️  Total Equipas: {total_teams_all}")
+    print(f"⚽ Total Jogadores: {total_players_all}")
+    print(f"📸 Total Fotos: {total_photos_all}")
     print(f"🌐 Pedidos hoje: {REQUEST_COUNT_TODAY}")
     if RATELIMIT_HEADERS:
         print(f"📋 Rate limit headers: {RATELIMIT_HEADERS}")
