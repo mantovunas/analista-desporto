@@ -348,5 +348,355 @@
     "nome_normalizado": "cardiff city",
     "liga_id": 1,
     "short_name": "Cardiff"
+  },
+  {
+    "id_bzzoiro": 7799,
+    "nome": "AC Avignonnais",
+    "nome_normalizado": "ac avignonnais",
+    "liga_id": 6,
+    "short_name": "Avignonnais"
+  },
+  {
+    "id_bzzoiro": 5358,
+    "nome": "Ajaccio",
+    "nome_normalizado": "ajaccio",
+    "liga_id": 6,
+    "short_name": "Ajaccio"
+  },
+  {
+    "id_bzzoiro": 109,
+    "nome": "AJ Auxerre",
+    "nome_normalizado": "aj auxerre",
+    "liga_id": 6,
+    "short_name": "Auxerre"
+  },
+  {
+    "id_bzzoiro": 1307,
+    "nome": "Amiens SC",
+    "nome_normalizado": "amiens sc",
+    "liga_id": 6,
+    "short_name": "Amiens"
+  },
+  {
+    "id_bzzoiro": 107,
+    "nome": "Angers",
+    "nome_normalizado": "angers",
+    "liga_id": 6,
+    "short_name": "Angers"
+  },
+  {
+    "id_bzzoiro": 1750,
+    "nome": "Angoulême Charente FC",
+    "nome_normalizado": "angoulême charente fc",
+    "liga_id": 6,
+    "short_name": "Angoulême"
+  },
+  {
+    "id_bzzoiro": 5334,
+    "nome": "Arles",
+    "nome_normalizado": "arles",
+    "liga_id": 6,
+    "short_name": "Arles"
+  },
+  {
+    "id_bzzoiro": 1778,
+    "nome": "AS Cannes",
+    "nome_normalizado": "as cannes",
+    "liga_id": 6,
+    "short_name": "Cannes"
+  },
+  {
+    "id_bzzoiro": 1657,
+    "nome": "Châteauroux",
+    "nome_normalizado": "châteauroux",
+    "liga_id": 6,
+    "short_name": "Châteauroux"
+  },
+  {
+    "id_bzzoiro": 1309,
+    "nome": "Clermont Foot",
+    "nome_normalizado": "clermont foot",
+    "liga_id": 6,
+    "short_name": "Clermont"
+  },
+  {
+    "id_bzzoiro": 6005,
+    "nome": "CS Sedan",
+    "nome_normalizado": "cs sedan",
+    "liga_id": 6,
+    "short_name": "Sedan"
+  },
+  {
+    "id_bzzoiro": 1305,
+    "nome": "Dijon",
+    "nome_normalizado": "dijon",
+    "liga_id": 6,
+    "short_name": "Dijon"
+  },
+  {
+    "id_bzzoiro": 5279,
+    "nome": "FC Martigues",
+    "nome_normalizado": "fc martigues",
+    "liga_id": 6,
+    "short_name": "Martigues"
+  },
+  {
+    "id_bzzoiro": 4837,
+    "nome": "FC Rouen",
+    "nome_normalizado": "fc rouen",
+    "liga_id": 6,
+    "short_name": "Rouen"
+  },
+  {
+    "id_bzzoiro": 1304,
+    "nome": "GFC Ajaccio",
+    "nome_normalizado": "gfc ajaccio",
+    "liga_id": 6,
+    "short_name": "GFC Ajaccio"
+  },
+  {
+    "id_bzzoiro": 1302,
+    "nome": "Girondins de Bordeaux",
+    "nome_normalizado": "girondins de bordeaux",
+    "liga_id": 6,
+    "short_name": "Bordeaux"
+  },
+  {
+    "id_bzzoiro": 1635,
+    "nome": "Grenoble Foot 38",
+    "nome_normalizado": "grenoble foot 38",
+    "liga_id": 6,
+    "short_name": "Grenoble"
+  },
+  {
+    "id_bzzoiro": 5355,
+    "nome": "Gueugnon",
+    "nome_normalizado": "gueugnon",
+    "liga_id": 6,
+    "short_name": "Gueugnon"
+  },
+  {
+    "id_bzzoiro": 1299,
+    "nome": "Guingamp",
+    "nome_normalizado": "guingamp",
+    "liga_id": 6,
+    "short_name": "EAG"
+  },
+  {
+    "id_bzzoiro": 1612,
+    "nome": "Istres FC",
+    "nome_normalizado": "istres fc",
+    "liga_id": 6,
+    "short_name": "Istres FC"
+  },
+  {
+    "id_bzzoiro": 102,
+    "nome": "Le Havre",
+    "nome_normalizado": "le havre",
+    "liga_id": 6,
+    "short_name": "Le Havre"
+  },
+  {
+    "id_bzzoiro": 1619,
+    "nome": "Le Mans",
+    "nome_normalizado": "le mans",
+    "liga_id": 6,
+    "short_name": "Le Mans"
+  },
+  {
+    "id_bzzoiro": 110,
+    "nome": "Lorient",
+    "nome_normalizado": "lorient",
+    "liga_id": 6,
+    "short_name": "Lorient"
+  },
+  {
+    "id_bzzoiro": 106,
+    "nome": "LOSC Lille",
+    "nome_normalizado": "losc lille",
+    "liga_id": 6,
+    "short_name": "Lille"
+  },
+  {
+    "id_bzzoiro": 111,
+    "nome": "Metz",
+    "nome_normalizado": "metz",
+    "liga_id": 6,
+    "short_name": "Metz"
+  },
+  {
+    "id_bzzoiro": 1301,
+    "nome": "Montpellier",
+    "nome_normalizado": "montpellier",
+    "liga_id": 6,
+    "short_name": "Montpellier"
+  },
+  {
+    "id_bzzoiro": 1662,
+    "nome": "Mulhouse",
+    "nome_normalizado": "mulhouse",
+    "liga_id": 6,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 1620,
+    "nome": "Nancy",
+    "nome_normalizado": "nancy",
+    "liga_id": 6,
+    "short_name": "Nancy"
+  },
+  {
+    "id_bzzoiro": 113,
+    "nome": "Nantes",
+    "nome_normalizado": "nantes",
+    "liga_id": 6,
+    "short_name": "Nantes"
+  },
+  {
+    "id_bzzoiro": 1308,
+    "nome": "Nîmes Olympique",
+    "nome_normalizado": "nîmes olympique",
+    "liga_id": 6,
+    "short_name": "Nîmes"
+  },
+  {
+    "id_bzzoiro": 103,
+    "nome": "OGC Nice",
+    "nome_normalizado": "ogc nice",
+    "liga_id": 6,
+    "short_name": "Nice"
+  },
+  {
+    "id_bzzoiro": 98,
+    "nome": "Olympique de Marseille",
+    "nome_normalizado": "olympique de marseille",
+    "liga_id": 6,
+    "short_name": "Marseille"
+  },
+  {
+    "id_bzzoiro": 100,
+    "nome": "Olympique Lyonnais",
+    "nome_normalizado": "olympique lyonnais",
+    "liga_id": 6,
+    "short_name": "Lyon"
+  },
+  {
+    "id_bzzoiro": 108,
+    "nome": "Paris FC",
+    "nome_normalizado": "paris fc",
+    "liga_id": 6,
+    "short_name": "Paris"
+  },
+  {
+    "id_bzzoiro": 114,
+    "nome": "Paris Saint-Germain",
+    "nome_normalizado": "paris saint-germain",
+    "liga_id": 6,
+    "short_name": "PSG"
+  },
+  {
+    "id_bzzoiro": 1747,
+    "nome": "Racing Club de France",
+    "nome_normalizado": "racing club de france",
+    "liga_id": 6,
+    "short_name": "Racing Club"
+  },
+  {
+    "id_bzzoiro": 99,
+    "nome": "RC Lens",
+    "nome_normalizado": "rc lens",
+    "liga_id": 6,
+    "short_name": "Lens"
+  },
+  {
+    "id_bzzoiro": 112,
+    "nome": "RC Strasbourg",
+    "nome_normalizado": "rc strasbourg",
+    "liga_id": 6,
+    "short_name": "Strasbourg"
+  },
+  {
+    "id_bzzoiro": 1686,
+    "nome": "Red Star FC",
+    "nome_normalizado": "red star fc",
+    "liga_id": 6,
+    "short_name": "Red Star"
+  },
+  {
+    "id_bzzoiro": 1699,
+    "nome": "Rodez AF",
+    "nome_normalizado": "rodez af",
+    "liga_id": 6,
+    "short_name": "Rodez"
+  },
+  {
+    "id_bzzoiro": 1300,
+    "nome": "Saint-Étienne",
+    "nome_normalizado": "saint-étienne",
+    "liga_id": 6,
+    "short_name": "Saint-Étienne"
+  },
+  {
+    "id_bzzoiro": 1297,
+    "nome": "SC Bastia",
+    "nome_normalizado": "sc bastia",
+    "liga_id": 6,
+    "short_name": "Bastia"
+  },
+  {
+    "id_bzzoiro": 2597,
+    "nome": "SC Toulon",
+    "nome_normalizado": "sc toulon",
+    "liga_id": 6,
+    "short_name": "Toulon"
+  },
+  {
+    "id_bzzoiro": 1618,
+    "nome": "Sochaux",
+    "nome_normalizado": "sochaux",
+    "liga_id": 6,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 105,
+    "nome": "Stade Brestois",
+    "nome_normalizado": "stade brestois",
+    "liga_id": 6,
+    "short_name": "Brest"
+  },
+  {
+    "id_bzzoiro": 1616,
+    "nome": "Stade de Reims",
+    "nome_normalizado": "stade de reims",
+    "liga_id": 6,
+    "short_name": "Reims"
+  },
+  {
+    "id_bzzoiro": 1613,
+    "nome": "Stade Lavallois",
+    "nome_normalizado": "stade lavallois",
+    "liga_id": 6,
+    "short_name": "Laval"
+  },
+  {
+    "id_bzzoiro": 1298,
+    "nome": "Stade Malherbe Caen",
+    "nome_normalizado": "stade malherbe caen",
+    "liga_id": 6,
+    "short_name": "SM Caen"
+  },
+  {
+    "id_bzzoiro": 97,
+    "nome": "Stade Rennais",
+    "nome_normalizado": "stade rennais",
+    "liga_id": 6,
+    "short_name": "Rennes"
+  },
+  {
+    "id_bzzoiro": 1732,
+    "nome": "Thonon Evian Grand Genève F.C",
+    "nome_normalizado": "thonon evian grand genève f.c",
+    "liga_id": 6,
+    "short_name": "Thonon Evian"
   }
 ]

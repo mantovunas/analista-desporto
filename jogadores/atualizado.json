@@ -1,10 +1,12 @@
 {
-  "data_hora": "2026-12-06T11:17:09.621746",
-  "total_pedidos": 1,
-  "total_jogadores": 1461,
-  "total_equipas": 50,
+  "data_hora": "2026-12-06T19:05:58.033091",
+  "total_pedidos": 2,
+  "total_jogadores": 2866,
+  "total_equipas": 100,
+  "total_fotos": 2866,
   "ligas": [
-    "Premier League"
+    "Premier League",
+    "Ligue 1"
   ],
   "ratelimit_headers": {}
 }

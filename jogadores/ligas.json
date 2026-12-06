@@ -3,6 +3,16 @@
     "id_bzzoiro": 1,
     "nome": "Premier League",
     "pais": "England",
-    "epoca_atual": 1058
+    "epoca_atual": 1058,
+    "fantasy_id": 39,
+    "fantasy_short": "PL"
+  },
+  {
+    "id_bzzoiro": 6,
+    "nome": "Ligue 1",
+    "pais": "France",
+    "epoca_atual": 1311,
+    "fantasy_id": 61,
+    "fantasy_short": "FL"
   }
 ]
