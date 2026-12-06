@@ -1,0 +1,42 @@
+name: fetch-fixtures
+
+on:
+  schedule:
+    # Weekly on Monday 06:00 UTC (Sunday night in Lisbon winter, Monday early morning in summer)
+    # Catches schedule changes from weekend TV announcements
+    - cron: "0 6 * * 1"
+  workflow_dispatch:  # manual trigger
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-fixtures
+  cancel-in-progress: true
+
+jobs:
+  fetch-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Fetch season fixtures
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+        run: python scripts/fetch_fixtures.py
+      - name: Commit fixtures CSV
+        run: |
+          git config user.name "analista-bot"
+          git config user.email "analista-bot@users.noreply.github.com"
+          git add historico/fixtures.csv historico/fixtures.json
+          if git diff --cached --quiet; then
+            echo "Sem alterações nos fixtures"
+          else
+            git commit -m "📅 Atualizar fixtures da época ($(date -u +'%Y-%m-%d'))"
+            git pull --rebase --autostash
+            git push
+          fi

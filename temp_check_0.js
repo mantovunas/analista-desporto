@@ -1726,11 +1726,12 @@ function botVsTeam(team){
 }
 function teamPanel(team){
   let h="";
-  // Todos os jogos futuros (analisados + outras ligas)
+  // Todos os jogos futuros (analisados + outras ligas + fixtures completos da época)
   const now = Date.now();
   const futureAnalyzed = (DATA.P||[]).filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
   const futureExtra = (DATA.X||[]).filter(r=>r.estado==="agendado"&&new Date(r.data)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data.localeCompare(b.data));
-  const allFuture = [...futureAnalyzed.map(r=>({...r, source:'analyzed'})), ...futureExtra.map(r=>({...r, source:'extra'}))].sort((a,b)=>(a.inicio_utc||a.data).localeCompare(b.inicio_utc||b.data));
+  const futureFixtures = (DATA.F||[]).filter(r=>new Date(r.data_utc)>=now&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data_utc.localeCompare(b.data_utc));
+  const allFuture = [...futureAnalyzed.map(r=>({...r, source:'analyzed'})), ...futureExtra.map(r=>({...r, source:'extra'})), ...futureFixtures.map(r=>({...r, source:'fixture'}))].sort((a,b)=>(a.inicio_utc||a.data||a.data_utc).localeCompare(b.inicio_utc||b.data||b.data_utc));
 
   // Estado para "Carregar mais"
   const teamState = window.__teamState || (window.__teamState = {});
@@ -1743,12 +1744,14 @@ function teamPanel(team){
     h+=`<h2>Próximos jogos${hasMore ? ` (mostrando 5 de ${allFuture.length})` : ` (${allFuture.length})`}</h2>`;
     h+=`<div class="card">`+displayGames.map(r=>{
       const isAnalyzed = r.source==='analyzed';
-      const k = new Date(r.inicio_utc||r.data);
+      const isFixture = r.source==='fixture';
+      const k = new Date(r.inicio_utc||r.data||r.data_utc);
       const iconHome = clubIconImg(r.casa, 28);
       const iconAway = clubIconImg(r.fora, 28);
       const liga = r.liga || '';
       const hasProbs = isAnalyzed && fin(r);
-      return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${hasProbs?`<span class="sc" style="margin:0 8px">${fin(r).map(x=>Math.round(x*100)).join("/")}</span>`:''} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span><div class="muted">${fmtDay(k)} às ${fmtHour(k)} · ${esc(liga)}${isAnalyzed?' (analisado)':''}</div></div>${isAnalyzed && fin(r)?`<div class="bar" style="margin-top:6px"><i class="h" style="width:${fin(r)[0]*100}%"></i><i class="d" style="width:${fin(r)[1]*100}%"></i><i class="a" style="width:${fin(r)[2]*100}%"></i></div><div class="probs" style="margin-top:4px"><span>🏠 ${pct(fin(r)[0])}</span><span>🤝 ${pct(fin(r)[1])}</span><span>✈️ ${pct(fin(r)[2])}</span></div>`:''}</div>`;
+      const label = isAnalyzed ? ' (analisado)' : isFixture ? ' (calendário)' : '';
+      return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${hasProbs?`<span class="sc" style="margin:0 8px">${fin(r).map(x=>Math.round(x*100)).join("/")}</span>`:''} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span><div class="muted">${fmtDay(k)} às ${fmtHour(k)} · ${esc(liga)}${label}</div></div>${hasProbs?`<div class="bar" style="margin-top:6px"><i class="h" style="width:${fin(r)[0]*100}%"></i><i class="d" style="width:${fin(r)[1]*100}%"></i><i class="a" style="width:${fin(r)[2]*100}%"></i></div><div class="probs" style="margin-top:4px"><span>🏠 ${pct(fin(r)[0])}</span><span>🤝 ${pct(fin(r)[1])}</span><span>✈️ ${pct(fin(r)[2])}</span></div>`:''}</div>`;
     }).join("")+`</div>`;
 
     if(hasMore){
@@ -2925,12 +2928,12 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   if(btn.dataset.t==="amigos") renderAmigosTab();
 });
 (async()=>{
-  // Carrega dados principais + duelo_grupo (pode não existir) + news_final de site/data/
-  const [P,K,S,E,X,G]=await Promise.all([load("previsoes.csv"),load("sugestoes.csv"),load("simulacao.csv"),load("equipas.csv"),load("outras_ligas.csv"),load("duelo_grupo.csv")]);
+  // Carrega dados principais + duelo_grupo (pode não existir) + fixtures + news_final de site/data/
+  const [P,K,S,E,X,G,F]=await Promise.all([load("previsoes.csv"),load("sugestoes.csv"),load("simulacao.csv"),load("equipas.csv"),load("outras_ligas.csv"),load("duelo_grupo.csv"),load("fixtures.csv")]);
   // news_final.json está em site/data/ não em historico/
   let N={};
   try{const r=await fetchWithTimeout("site/data/news_final.json?t="+Math.floor(Date.now()/60000), {}, 10000); if(r.ok) N=await r.json();}catch(e){}
-  DATA={P,K,S,E,X,G,N,L:await loadLive(),PL:await loadPlacar()};
+  DATA={P,K,S,E,X,G,F,N,L:await loadLive(),PL:await loadPlacar()};
 
   // Pré-carrega ícones de todas as equipas conhecidas
   const allTeams = new Set();
