@@ -546,11 +546,14 @@ function clubIconUrl(teamName) {
 
 function clubIconImg(teamName, size = 28, options = {}) {
   const url = clubIconUrl(teamName);
-  const { noBg = true, radius = 6, shadow = true, noWrap = false } = options;
+  const { noBg = true, radius, shadow, noWrap = false } = options;
+  // When noBg=true (default), remove radius and shadow for clean transparent PNGs
+  const effectiveRadius = noBg ? 0 : (radius ?? 6);
+  const effectiveShadow = noBg ? false : (shadow ?? true);
   const bgStyle = noBg ? '' : `background:var(--card);`;
   const borderStyle = noBg ? '' : `border:1px solid var(--line);`;
-  const radiusStyle = `border-radius:${radius}px;`;
-  const shadowStyle = shadow ? 'box-shadow:0 1px 2px rgba(0,0,0,.08);' : '';
+  const radiusStyle = `border-radius:${effectiveRadius}px;`;
+  const shadowStyle = effectiveShadow ? 'box-shadow:0 1px 2px rgba(0,0,0,.08);' : '';
   const imgStyle = `width:${size}px;height:${size}px;${radiusStyle}object-fit:contain;${bgStyle}${borderStyle}${shadowStyle}`;
   const onError = `this.onerror=null;this.style.display='none';`;
 
