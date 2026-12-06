@@ -1726,21 +1726,40 @@ function botVsTeam(team){
 }
 function teamPanel(team){
   let h="";
-  const g=nextGameFor(team), X=extraFor(team);
-  if(!g&&(X.next||X.last.length)){
-    h+=`<h2>Próximo jogo</h2>`+(X.next?extraCard(X.next):empty("Sem jogos agendados para já."));
-    if(X.last.length){
-      const form=X.last.map(r=>{const home=sameTeam(r.casa,team),a=+r.golos_casa,b=+r.golos_fora;return a===b?"🟨":((home?a>b:b>a)?"🟩":"🟥")}).join(" ");
-      h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda.</div>`+X.last.map(r=>{
-        const iconHome = clubIconImg(r.casa, 28);
-        const iconAway = clubIconImg(r.fora, 28);
-        return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span><div class="muted">${new Date(r.data).toLocaleDateString("pt-PT",{day:"numeric",month:"short",timeZone:TZ})} · ${esc(r.liga)}</div></div>`;
-      }).join("")+`</div>`;
+  // Todos os jogos futuros (analisados + outras ligas)
+  const now = Date.now();
+  const futureAnalyzed = (DATA.P||[]).filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
+  const futureExtra = (DATA.X||[]).filter(r=>r.estado==="agendado"&&new Date(r.data)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data.localeCompare(b.data));
+  const allFuture = [...futureAnalyzed.map(r=>({...r, source:'analyzed'})), ...futureExtra.map(r=>({...r, source:'extra'}))].sort((a,b)=>(a.inicio_utc||a.data).localeCompare(b.inicio_utc||b.data));
+
+  // Estado para "Carregar mais"
+  const teamState = window.__teamState || (window.__teamState = {});
+  if(!teamState[team]) teamState[team] = {showAll: false};
+  const showAll = teamState[team].showAll;
+  const displayGames = showAll ? allFuture : allFuture.slice(0, 5);
+  const hasMore = allFuture.length > 5 && !showAll;
+
+  if(allFuture.length){
+    h+=`<h2>Próximos jogos${hasMore ? ` (mostrando 5 de ${allFuture.length})` : ` (${allFuture.length})`}</h2>`;
+    h+=`<div class="card">`+displayGames.map(r=>{
+      const isAnalyzed = r.source==='analyzed';
+      const k = new Date(r.inicio_utc||r.data);
+      const iconHome = clubIconImg(r.casa, 28);
+      const iconAway = clubIconImg(r.fora, 28);
+      const liga = r.liga || '';
+      const hasProbs = isAnalyzed && fin(r);
+      return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${hasProbs?`<span class="sc" style="margin:0 8px">${fin(r).map(x=>Math.round(x*100)).join("/")}</span>`:''} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span><div class="muted">${fmtDay(k)} às ${fmtHour(k)} · ${esc(liga)}${isAnalyzed?' (analisado)':''}</div></div>${isAnalyzed && fin(r)?`<div class="bar" style="margin-top:6px"><i class="h" style="width:${fin(r)[0]*100}%"></i><i class="d" style="width:${fin(r)[1]*100}%"></i><i class="a" style="width:${fin(r)[2]*100}%"></i></div><div class="probs" style="margin-top:4px"><span>🏠 ${pct(fin(r)[0])}</span><span>🤝 ${pct(fin(r)[1])}</span><span>✈️ ${pct(fin(r)[2])}</span></div>`:''}</div>`;
+    }).join("")+`</div>`;
+
+    if(hasMore){
+      h+=`<div style="text-align:center;margin:12px 0"><button class="btn sec" onclick="toggleTeamGames('${escHtml(team)}')">Carregar mais (${allFuture.length - 5} jogos)</button></div>`;
     }
-    return h;
+  } else {
+    h+=`<h2>Próximos jogos</h2>`+empty("Sem jogos agendados para esta equipa.");
   }
-  h+=`<h2>Próximo jogo</h2>`+(g?gameCard(g):empty("Ainda não há jogo analisado para esta equipa. O bot só analisa os jogos das ligas que cobre."));
-  const L=lastGames(team);
+
+  // Jogos passados (últimos 5)
+  const L=lastGames(team, 5);
   if(L.length){
     const form=L.map(r=>{const home=sameTeam(r.casa,team),i=resIdx(r);const w=(home&&i===0)||(!home&&i===2);return i===1?"🟨":(w?"🟩":"🟥")}).join(" ");
     h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda. Só jogos analisados pelo bot.</div>`+L.map(r=>{
@@ -1749,11 +1768,20 @@ function teamPanel(team){
       return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span></div></div>`;
     }).join("")+`</div>`;
   }
+
   h+=botVsTeam(team);
   const S=teamSim(team);
   if(S) h+=`<h2>Corrida da época</h2><div class="kpis"><div class="kpi"><div class="v">${pct(num(S.p_titulo)||0)}</div><div class="l">ser campeão</div></div><div class="kpi"><div class="v">${pct(num(S.p_champions)||0)}</div><div class="l">Champions</div></div><div class="kpi"><div class="v">${pct(num(S.p_descida)||0)}</div><div class="l">descer</div></div><div class="kpi"><div class="v">${num(S.pts_esperados)??"–"}</div><div class="l">pontos esperados</div></div></div>`;
   return h;
 }
+
+// Toggle para carregar mais jogos
+window.toggleTeamGames = function(team){
+  const teamState = window.__teamState || (window.__teamState = {});
+  if(!teamState[team]) teamState[team] = {showAll: false};
+  teamState[team].showAll = !teamState[team].showAll;
+  draw();
+};
 
 const TEAMCOL={"benfica":"#e30613","sporting":"#00945e","porto":"#003c8f","braga":"#c8102e","vitória sc":"#111111","arsenal":"#ef0107","chelsea":"#034694","liverpool":"#c8102e","man. united":"#da291c","man. city":"#6cabdd","tottenham":"#132257","newcastle":"#241f20","aston villa":"#670e36","everton":"#003399","real madrid":"#f2b705","barcelona":"#a50044","atlético de madrid":"#cb3524","sevilla":"#d71920","villarreal":"#ee252a","real sociedad":"#0067b1","bayern":"#dc052d","bayern de munique":"#dc052d","dortmund":"#fde100","borussia dortmund":"#fde100","leverkusen":"#e32221","psg":"#004170","marseille":"#2faee0","lyon":"#1d3f94","monaco":"#e4002b","inter":"#0068a8","milan":"#fb090b","juventus":"#111111","napoli":"#12a0d7","roma":"#8e1f2f","lazio":"#87d8f7","atalanta":"#1e71b8","flamengo":"#c3281d","palmeiras":"#006437","corinthians":"#111111","são paulo":"#e30613","fluminense":"#7a1f3d","botafogo":"#111111","santos":"#111111","grêmio":"#0d80bf","internacional":"#e30613","cruzeiro":"#0a3a9c","avs":"#1a7a3a","academico viseu":"#484d50","boavista":"#1a7a3a","nacional":"#1a7a3a","santa clara":"#1a7a3a","estrela da amadora":"#1a7a3a","cs maritimo":"#1a7a3a","casa pia":"#1a7a3a","alverca":"#1a7a3a","arouca":"#1a7a3a","famalicao":"#1a7a3a","farense":"#1a7a3a","estoril praia":"#1a7a3a","gil vicente":"#1a7a3a","moreirense":"#1a7a3a","rio ave":"#1a7a3a","sport lisboa e benfica":"#1a7a3a","sporting braga":"#1a7a3a","sporting portugal":"#1a7a3a","tondela":"#1a7a3a","bournemouth":"#37003c","brentford":"#37003c","brighton & hove albion":"#37003c","burnley":"#37003c","coventry city":"#37003c","crystal palace":"#37003c","fulham":"#37003c","hull city":"#37003c","ipswich town":"#37003c","leeds united":"#37003c","leicester":"#37003c","manchester city":"#37003c","manchester united":"#37003c","newcastle united":"#37003c","nottingham forest":"#37003c","southampton":"#37003c","sunderland":"#37003c","tottenham hotspur":"#37003c","west ham":"#37003c","wolves":"#37003c","athletic":"#ee252a","osasuna":"#ee252a","deportivo alaves":"#ee252a","elche":"#ee252a","getafe":"#ee252a","girona":"#ee252a","las palmas":"#ee252a","leganes":"#ee252a","levante":"#ee252a","mallorca":"#ee252a","malaga":"#ee252a","oviedo":"#ee252a","celta vigo":"#ee252a","deportivo la coruna":"#ee252a","espanyol barcelona":"#ee252a","rayo vallecano madrid":"#ee252a","real betis balompie":"#ee252a","real racing santander":"#ee252a","real sociedad futbol":"#ee252a","valencia":"#ee252a","valladolid":"#ee252a","birmingham city":"#e6b800","blackburn rovers":"#e6b800","bolton wanderers":"#e6b800","bristol city":"#e6b800","cardiff city":"#e6b800","charlton athletic":"#e6b800","coventry":"#e6b800","derby county":"#e6b800","hull":"#e6b800","ipswich":"#e6b800","leeds":"#e6b800","lincoln city":"#e6b800","luton":"#e6b800","middlesbrough":"#e6b800","millwall":"#e6b800","norwich city":"#e6b800","oxford":"#e6b800","plymouth":"#e6b800","portsmouth":"#e6b800","preston north end":"#e6b800","qpr":"#e6b800","queens park rangers":"#e6b800","sheffield united":"#e6b800","stoke":"#e6b800","swansea city":"#e6b800","watford":"#e6b800","west bromwich albion":"#e6b800","west ham united":"#e6b800","wolverhampton wanderers":"#e6b800","wrexham":"#e6b800","ado den haag":"#ff6c00","ajax":"#ff6c00","az":"#ff6c00","az alkmaar":"#ff6c00","almere city":"#ff6c00","groningen":"#ff6c00","twente '65":"#ff6c00","utrecht":"#ff6c00","feyenoord rotterdam":"#ff6c00","fortuna sittard":"#ff6c00","go ahead eagles":"#ff6c00","heracles":"#ff6c00","nac breda":"#ff6c00","nec":"#ff6c00","nijmegen":"#ff6c00","pec zwolle":"#ff6c00","psv":"#ff6c00","psv eindhoven":"#ff6c00","sbv excelsior":"#ff6c00","cambuur leeuwarden":"#ff6c00","heerenveen":"#ff6c00","sparta rotterdam":"#ff6c00","telstar 1963":"#ff6c00","volendam":"#ff6c00","waalwijk":"#ff6c00","willem ii tilburg":"#ff6c00","monza":"#0098db","acf fiorentina":"#0098db","as roma":"#0098db","atalanta bc":"#0098db","bologna 1909":"#0098db","cagliari calcio":"#0098db","como 1907":"#0098db","cremonese":"#0098db","empoli":"#0098db","internazionale milano":"#0098db","frosinone calcio":"#0098db","genoa cfc":"#0098db","parma calcio 1913":"#0098db","pisa":"#0098db","ss lazio":"#0098db","ssc napoli":"#0098db","torino":"#0098db","us lecce":"#0098db","us sassuolo calcio":"#0098db","udinese calcio":"#0098db","venezia":"#0098db","verona":"#0098db","1 koln":"#d0091b","1 union berlin":"#d0091b","1 fsv mainz 05":"#d0091b","bayer 04 leverkusen":"#d0091b","bochum":"#d0091b","borussia monchengladbach":"#d0091b","eintracht frankfurt":"#d0091b","augsburg":"#d0091b","bayern munchen":"#d0091b","schalke":"#d0091b","hamburger":"#d0091b","heidenheim":"#d0091b","holstein kiel":"#d0091b","leipzig":"#d0091b","freiburg":"#d0091b","paderborn 07":"#d0091b","07 elversberg":"#d0091b","werder bremen":"#d0091b","st pauli":"#d0091b","1899 hoffenheim":"#d0091b","stuttgart":"#d0091b","wolfsburg":"#d0091b","aj auxerre":"#0033a0","as monaco":"#0033a0","angers sco":"#0033a0","es troyes":"#0033a0","lorient":"#0033a0","le havre":"#0033a0","le mans":"#0033a0","lille osc":"#0033a0","metz":"#0033a0","montpellier":"#0033a0","nantes":"#0033a0","ogc nice":"#0033a0","olympique lyonnais":"#0033a0","olympique marseille":"#0033a0","paris":"#0033a0","paris saint germain":"#0033a0","strasbourg alsace":"#0033a0","racing lens":"#0033a0","reims":"#0033a0","st etienne":"#0033a0","stade brestois 29":"#0033a0","stade rennais 1901":"#0033a0","toulouse":"#0033a0","botafogo fr":"#009b3a","mineiro":"#009b3a","paranaense":"#009b3a","cr flamengo":"#009b3a","cr vasco da gama":"#009b3a","chapecoense af":"#009b3a","do remo":"#009b3a","coritiba fbc":"#009b3a","cruzeiro ec":"#009b3a","ec bahia":"#009b3a","ec vitoria":"#009b3a","gremio fbpa":"#009b3a","mirassol":"#009b3a","bragantino":"#009b3a","corinthians paulista":"#009b3a","se palmeiras":"#009b3a","stoke city":"#e6b800","schalke 04":"#d0091b"};
 function teamColor(t){const k=short(t).toLowerCase();for(const n in TEAMCOL){if(k===n||k.includes(n))return TEAMCOL[n]}return null}
