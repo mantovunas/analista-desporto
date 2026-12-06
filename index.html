@@ -1222,7 +1222,7 @@ function clubIconImg(teamName, size = 28, options = {}) {
     .join('')
     .toUpperCase()
     .slice(0, 3);
-  const placeholderStyle = `width:${size}px;height:${size}px;${radiusStyle}background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;font-size:${Math.max(10, size * 0.35)}px;`;
+  const placeholderStyle = `width:${size}px;height:${size}px;${radiusStyle}background:var(--line);display:none;align-items:center;justify-content:center;color:var(--muted);font-weight:700;font-size:${Math.max(10, size * 0.35)}px;`;
   const onError = `this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';`;
 
   if (noWrap) {
