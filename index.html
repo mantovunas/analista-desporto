@@ -560,6 +560,47 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .nbtn.p{background:var(--ink);color:var(--bg)}
 .lead .n.ok{color:var(--good)}.lead .n.no{color:var(--bad)}
 @media (prefers-reduced-motion:no-preference){.rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}.rv.in{opacity:1;transform:none}}
+
+/* ===== Fantasy Sub-navigation ===== */
+.fantasy-subnav {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--ink);
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+}
+.fantasy-subnav::-webkit-scrollbar { display: none; }
+.fantasy-subnav button {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 12px 16px;
+  margin-bottom: -2px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.fantasy-subnav button:hover { color: var(--ink); }
+.fantasy-subnav button[aria-selected="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+@media (max-width: 480px) {
+  .fantasy-subnav { padding: 0 12px; margin: 0 -12px; }
+  .fantasy-subnav button { padding: 10px 14px; font-size: 10px; }
+}
 </style>
 <link rel="stylesheet" href="dna/style.css">
 <script type="importmap">
@@ -594,8 +635,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
   <button role="tab" aria-selected="false" data-t="dna">Team DNA</button>
   <button role="tab" aria-selected="false" data-t="fantasy">Fantasy</button>
-  <button role="tab" aria-selected="false" data-t="fantasy-matchday">Jornadas</button>
-  <button role="tab" aria-selected="false" data-t="amigos">Amigos</button>
   <button role="tab" aria-selected="false" data-t="como">Como funciona</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
 </nav>
@@ -606,8 +645,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="epoca"></section>
 <section id="dna"></section>
 <section id="fantasy"></section>
-<section id="fantasy-matchday"></section>
-<section id="amigos"></section>
 <section id="como"></section>
 <section id="noticias"></section>
 <dialog id="dlg"></dialog>
@@ -2528,6 +2565,50 @@ let FANTASY_LEAGUES_CACHE = null;
 let FANTASY_TEAMS_CACHE = null;
 let FANTASY_PLAYERS_CACHE = null;
 
+// ===== NORMALIZADORES DE DADOS (corrigem bug "undefined") =====
+// Normaliza equipa do JSON (equipas.json)
+function normalizeTeam(t) {
+  return {
+    id: t.id_bzzoiro,
+    name: t.nome,
+    shortName: t.short_name,
+    leagueId: t.liga_id,
+    normalizedName: t.nome_normalizado
+  };
+}
+
+// Normaliza jogador do JSON (jogadores.json) - recebe team para shortName
+function normalizePlayer(p, team) {
+  return {
+    id: p.id_bzzoiro,
+    name: p.nome,
+    position: POS_MAP[p.posicao_bz] || "MED",
+    bzPosition: p.posicao_bz,
+    teamId: p.equipa_id,
+    teamName: p.equipa,
+    teamShort: team?.shortName || "",
+    leagueId: p.liga_id,
+    jersey: p.camisola,
+    nationality: p.nacionalidade,
+    rating: p.rating,
+    marketValue: p.valor_mercado,
+    photo: p.tem_foto ? `https://sports.bzzoiro.com/img/player/${p.id_bzzoiro}/` : null,
+    temFoto: p.tem_foto
+  };
+}
+
+// Normaliza liga do JSON (ligas.json)
+function normalizeLeague(l) {
+  return {
+    id: l.id_bzzoiro,
+    name: l.nome,
+    country: l.pais,
+    currentSeason: l.epoca_atual,
+    fantasyId: l.fantasy_id,
+    fantasyShort: l.fantasy_short
+  };
+}
+
 // Load fantasy team from localStorage
 function loadFantasyTeam() {
   try {
@@ -2619,12 +2700,13 @@ async function checkFantasyDataAvailable() {
   return leagues.length > 0;
 }
 
-// Substitui loadLeagueTeams - lê do JSON estático
+// Substitui loadLeagueTeams - lê do JSON estático + normaliza
 async function loadLeagueTeams(leagueId) {
   console.log("[Fantasy] loadLeagueTeams called for leagueId:", leagueId);
   const teams = await loadTeamsFromJSON(leagueId);
-  console.log("[Fantasy] loadLeagueTeams returned", teams?.length, "teams for leagueId:", leagueId);
-  return teams;
+  const normalized = teams.map(normalizeTeam);
+  console.log("[Fantasy] loadLeagueTeams returned", normalized?.length, "teams for leagueId:", leagueId);
+  return normalized;
 }
 
 // Load all teams for all fantasy leagues (do JSON)
@@ -2640,11 +2722,12 @@ async function loadAllLeagueTeams() {
   const leaguesToUse = (leaguesFromJSON && leaguesFromJSON.length > 0) ? leaguesFromJSON : FANTASY_LEAGUES;
 
   for (const league of leaguesToUse) {
-    // JSON tem id_bzzoiro, fantasy_id, fantasy_short; fallback usa id, fantasy_id, short
-    const leagueId = league.id_bzzoiro || league.id;
-    const leagueName = league.nome || league.name;
-    const leagueShort = league.fantasy_short || league.short;
-    const fantasyId = league.fantasy_id || league.id;
+    // Normalizar liga
+    const normLeague = normalizeLeague(league);
+    const leagueId = normLeague.id;
+    const leagueName = normLeague.name;
+    const leagueShort = normLeague.fantasyShort;
+    const fantasyId = normLeague.fantasyId;
 
     console.log("[Fantasy] Loading teams for", leagueName, "(Bzzoiro ID:", leagueId, ", Fantasy ID:", fantasyId, ")");
     const teams = await loadLeagueTeams(leagueId);
@@ -2668,31 +2751,13 @@ async function loadAllLeaguePlayers() {
   for (const team of teams) {
     console.log("[Fantasy] Loading squad for", team.name, "(ID:", team.id, ")");
     const players = await loadPlayersFromJSON(team.leagueId);
-    const teamPlayers = players.filter(p => p.equipa_id === team.id_bzzoiro);
+    const teamPlayers = players.filter(p => p.equipa_id === team.id);
     console.log("[Fantasy] loadPlayersFromJSON returned", teamPlayers?.length, "players for", team.name);
     for (const p of teamPlayers) {
-      const pos = POS_MAP[p.posicao_bz] || "MED";
-      const price = calculatePlayerPrice(p);
-      allPlayers.push({
-        id: p.id_bzzoiro,
-        name: p.nome,
-        shortName: null, // Bzzoiro não tem short_name no JSON actual
-        position: pos,
-        bzPosition: p.posicao_bz,
-        teamId: p.equipa_id,
-        teamName: p.equipa,
-        teamShort: team.short_name,
-        leagueId: p.liga_id,
-        leagueName: team.leagueName,
-        leagueShort: team.leagueShort,
-        jersey: p.camisola,
-        nationality: p.nacionalidade,
-        price: price,
-        rating: p.rating,
-        marketValue: p.valor_mercado,
-        photo: p.tem_foto ? `https://sports.bzzoiro.com/img/player/${p.id_bzzoiro}/` : null,
-        temFoto: p.tem_foto
-      });
+      const normalized = normalizePlayer(p, team);
+      // Calculate price using normalized player
+      const price = calculatePlayerPrice(normalized);
+      allPlayers.push({...normalized, price});
     }
   }
   console.log("[Fantasy] loadAllLeaguePlayers returning", allPlayers.length, "players");
@@ -2708,8 +2773,9 @@ async function jogadorFoto(idBzzoiro, nome, equipa) {
 }
 
 // Calculate player price based on position and rating
+// player.position should already be Fantasy position (GR, DEF, MED, AVA)
 function calculatePlayerPrice(player) {
-  const pos = POS_MAP[player.position] || "MED";
+  const pos = player.position || "MED"; // already normalized
   let price = BASE_PRICES[pos] || 5.0;
 
   // Adjust by rating (60-90 scale)
@@ -2718,10 +2784,11 @@ function calculatePlayerPrice(player) {
     price *= (0.7 + ratingFactor * 0.6); // 0.7 to 1.3
   }
 
-  // Market value adjustment
-  if (player.market_value_eur) {
-    const mv = player.market_value_eur / 1e6; // millions
-    price = Math.max(price, mv * 0.5); // at least half market value
+  // Market value adjustment (handles both marketValue and market_value_eur)
+  const mv = player.marketValue || player.market_value_eur;
+  if (mv) {
+    const mvMillions = mv / 1e6;
+    price = Math.max(price, mvMillions * 0.5); // at least half market value
   }
 
   return Math.round(price * 10) / 10; // 1 decimal
@@ -2775,46 +2842,6 @@ function calculateFantasyPoints(stat, playerPosition) {
   pts += (stat.penalty_missed || 0) * FANTASY_POINTS.penalty_missed;
 
   return pts;
-}
-
-// Load all players from all fantasy leagues
-async function loadAllLeaguePlayers() {
-  console.log("[Fantasy] loadAllLeaguePlayers called");
-  const teams = await loadAllLeagueTeams();
-  console.log("[Fantasy] loadAllLeagueTeams returned", teams?.length, "teams");
-  const allPlayers = [];
-
-  for (const team of teams) {
-    console.log("[Fantasy] Loading squad for", team.name, "(ID:", team.id, ")");
-    const players = await loadTeamSquad(team.id);
-    console.log("[Fantasy] loadTeamSquad returned", players?.length, "players for", team.name);
-    for (const p of players) {
-      const pos = POS_MAP[p.position] || "MED";
-      const price = calculatePlayerPrice(p);
-      allPlayers.push({
-        id: p.id,
-        name: p.name,
-        shortName: p.short_name,
-        position: pos,
-        bzPosition: p.position,
-        teamId: team.id,
-        teamName: team.name,
-        teamShort: team.short_name,
-        leagueId: team.leagueId,
-        leagueName: team.leagueName,
-        leagueShort: team.leagueShort,
-        jersey: p.jersey_number,
-        nationality: p.nationality,
-        price: price,
-        rating: p.rating,
-        marketValue: p.market_value_eur,
-        photo: p.tem_foto ? `https://sports.bzzoiro.com/img/player/${p.id}/` : null,
-        temFoto: p.tem_foto
-      });
-    }
-  }
-  console.log("[Fantasy] loadAllLeaguePlayers returning", allPlayers.length, "players");
-  return allPlayers;
 }
 
 // ==================== SUPABASE AUTH (Fantasy) ====================
@@ -3044,8 +3071,8 @@ async function syncLocalToSupabase() {
   }
 }
 
-// ==================== FANTASY (Premier League MVP) ====================
-async function renderFantasy() {
+// ==================== FANTASY - A Minha Equipa (sub-secção) ====================
+async function renderFantasyMyTeam() {
   await initSupabase(); // Inicializa Supabase auth
 
   // Carregar ligas do JSON primeiro (para popular filtro)
@@ -3071,7 +3098,7 @@ async function renderFantasy() {
         <div style="font-size:32px">⚠️</div>
         <div class="muted" style="margin-top:8px">Erro ao carregar jogadores</div>
         <div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div>
-        <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
+        <button class="btn sec" style="margin-top:16px" onclick="renderFantasyHub()">Tentar novamente</button>
       </div>
     `;
     return;
@@ -3500,7 +3527,109 @@ function fantasySetCaptain(playerId) {
   const team = loadFantasyTeam();
   team.captainId = team.captainId === playerId ? null : playerId;
   saveFantasyTeam(team);
-  renderFantasyTab();
+  if (typeof renderFantasyHub === 'function') renderFantasyHub();
+  else renderFantasyMyTeam(); // fallback
+}
+
+// ===== FANTASY HUB - Nova arquitetura unificada =====
+let FANTASY_SUB_TAB = 'overview'; // 'overview' | 'my-team' | 'leagues' | 'friends' | 'standings'
+
+function getFantasySubTabFromHash() {
+  const hash = location.hash.slice(1);
+  if (hash.startsWith('fantasy/')) return hash.split('/')[1];
+  if (hash === 'fantasy') return 'overview';
+  if (hash === 'fantasy-matchday') return 'standings';
+  if (hash === 'amigos') return 'friends';
+  return null;
+}
+
+function setFantasyHash(subTab) {
+  const map = {
+    'overview': 'fantasy/overview',
+    'my-team': 'fantasy/my-team',
+    'leagues': 'fantasy/leagues',
+    'friends': 'fantasy/friends',
+    'standings': 'fantasy/standings'
+  };
+  try { history.replaceState(null, '', '#' + (map[subTab] || 'fantasy')); } catch (e) {}
+}
+
+function updateFantasySubNavUI() {
+  document.querySelectorAll('.fantasy-subnav button').forEach(btn => {
+    const selected = btn.dataset.subtab === FANTASY_SUB_TAB;
+    btn.setAttribute('aria-selected', selected);
+  });
+}
+
+function switchFantasySubTab(subTab) {
+  FANTASY_SUB_TAB = subTab;
+  setFantasyHash(subTab);
+  updateFantasySubNavUI();
+  renderFantasyHub();
+}
+
+function bindFantasySubNav() {
+  document.querySelectorAll('.fantasy-subnav button').forEach(btn => {
+    btn.onclick = () => switchFantasySubTab(btn.dataset.subtab);
+  });
+}
+
+// Ponto de entrada único para o Fantasy
+async function renderFantasyHub() {
+  const el = document.getElementById("fantasy");
+
+  // Carregar dados se necessário
+  if (!window.FANTASY_ALL_PLAYERS || !window.FANTASY_ALL_TEAMS || !window.FANTASY_ALL_LEAGUES) {
+    el.innerHTML = `<div class="lead" style="text-align:center;padding:40px"><div style="font-size:32px">⚽</div><div class="muted" style="margin-top:8px">A carregar dados da Fantasy...</div></div>`;
+    try {
+      const leaguesFromJSON = await loadLeaguesFromJSON();
+      window.FANTASY_ALL_LEAGUES = leaguesFromJSON.map(normalizeLeague);
+      window.FANTASY_ALL_TEAMS = await loadAllLeagueTeams();
+      window.FANTASY_ALL_PLAYERS = await loadAllLeaguePlayers();
+    } catch (e) {
+      console.error("Erro ao carregar dados Fantasy:", e);
+      el.innerHTML = `<div class="lead" style="text-align:center;padding:40px"><div style="font-size:32px">⚠️</div><div class="muted" style="margin-top:8px">Erro ao carregar dados</div><div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div><button class="btn sec" style="margin-top:16px" onclick="renderFantasyHub()">Tentar novamente</button></div>`;
+      return;
+    }
+  }
+
+  // Renderizar navegação secundária + conteúdo
+  const subNav = `
+    <nav class="fantasy-subnav" role="tablist" aria-label="Fantasy">
+      <button role="tab" data-subtab="overview" aria-selected="${FANTASY_SUB_TAB==='overview'}">Visão Geral</button>
+      <button role="tab" data-subtab="my-team" aria-selected="${FANTASY_SUB_TAB==='my-team'}">A Minha Equipa</button>
+      <button role="tab" data-subtab="leagues" aria-selected="${FANTASY_SUB_TAB==='leagues'}">Ligas</button>
+      <button role="tab" data-subtab="friends" aria-selected="${FANTASY_SUB_TAB==='friends'}">Amigos</button>
+      <button role="tab" data-subtab="standings" aria-selected="${FANTASY_SUB_TAB==='standings'}">Classificações</button>
+    </nav>
+  `;
+
+  let content = '';
+  switch (FANTASY_SUB_TAB) {
+    case 'overview': content = await renderFantasyOverview(); break;
+    case 'my-team': content = await renderFantasyMyTeam(); break;
+    case 'leagues': content = await renderFantasyLeagues(); break;
+    case 'friends': content = await renderFantasyFriends(); break;
+    case 'standings': content = await renderFantasyStandings(); break;
+    default: content = await renderFantasyOverview();
+  }
+
+  el.innerHTML = subNav + content;
+  bindFantasySubNav();
+
+  // Bind filters for my-team tab
+  if (FANTASY_SUB_TAB === 'my-team') {
+    bindFantasyMyTeamFilters();
+  }
+}
+
+// Bind filters para a sub-secção "A Minha Equipa"
+function bindFantasyMyTeamFilters() {
+  document.getElementById("fantasyPosFilter")?.addEventListener("change", renderFantasyMyTeam);
+  document.getElementById("fantasyTeamFilter")?.addEventListener("change", renderFantasyMyTeam);
+  document.getElementById("fantasyLeagueFilter")?.addEventListener("change", renderFantasyMyTeam);
+  document.getElementById("fantasySearch")?.addEventListener("input", debounce(renderFantasyMyTeam, 300));
+  document.getElementById("fantasyShowMine")?.addEventListener("change", renderFantasyMyTeam);
 }
 
 async function renderFantasyTab() {

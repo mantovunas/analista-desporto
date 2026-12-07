@@ -2,8 +2,8 @@ name: News Pipeline
 
 on:
   schedule:
-    # A cada 3 horas (UTC) - Lisboa no inverno = UTC+0, verão = UTC+1
-    - cron: "0 */3 * * *"
+    # A cada 6 horas (UTC) - Lisboa no inverno = UTC+0, verão = UTC+1
+    - cron: "0 */6 * * *"
   workflow_dispatch:  # Botão para correr manualmente
 
 permissions:
