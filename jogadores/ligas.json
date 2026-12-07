@@ -8,34 +8,10 @@
     "fantasy_short": "PL"
   },
   {
-    "id_bzzoiro": 2,
-    "nome": "La Liga",
-    "pais": "Spain",
-    "epoca_atual": 1059,
-    "fantasy_id": 140,
-    "fantasy_short": "LL"
-  },
-  {
-    "id_bzzoiro": 3,
-    "nome": "Serie A",
-    "pais": "Italy",
-    "epoca_atual": 1060,
-    "fantasy_id": 135,
-    "fantasy_short": "SA"
-  },
-  {
-    "id_bzzoiro": 4,
-    "nome": "Bundesliga",
-    "pais": "Germany",
-    "epoca_atual": 1061,
-    "fantasy_id": 78,
-    "fantasy_short": "BL"
-  },
-  {
-    "id_bzzoiro": 5,
+    "id_bzzoiro": 6,
     "nome": "Ligue 1",
     "pais": "France",
-    "epoca_atual": 1062,
+    "epoca_atual": 1311,
     "fantasy_id": 61,
     "fantasy_short": "FL"
   }

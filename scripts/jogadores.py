@@ -36,15 +36,35 @@ REQUEST_COUNT_TODAY = 0
 LAST_RESET_DATE = None
 RATELIMIT_HEADERS = {}  # guarda últimos headers de rate limit
 
-# 7 Ligas Principais (nome na API Bzzoiro -> config fantasy)
+# Todas as ligas disponíveis na API Bzzoiro com época atual
+# (nome exato na API -> config fantasy)
 TARGET_LEAGUES = {
+    # Tier 1 - Top 5 (não estão todas na API)
     "Premier League":       {"short": "PL",  "fantasy_id": 39},
-    "La Liga":              {"short": "LL",  "fantasy_id": 140},
-    "Serie A":              {"short": "SA",  "fantasy_id": 135},
-    "Bundesliga":           {"short": "BL",  "fantasy_id": 78},
     "Ligue 1":              {"short": "FL",  "fantasy_id": 61},
-    "Liga Portugal":        {"short": "LP",  "fantasy_id": 94},
-    "Eredivisie":           {"short": "ED",  "fantasy_id": 88},
+
+    # Tier 2 - Outras ligas principais disponíveis
+    "Championship":         {"short": "CH",  "fantasy_id": 40},
+    "League One":           {"short": "L1",  "fantasy_id": 41},
+    "League Two":           {"short": "L2",  "fantasy_id": 42},
+    "Austrian Bundesliga":  {"short": "AB",  "fantasy_id": 79},
+    "Brasileirão Serie A":  {"short": "BR",  "fantasy_id": 71},
+    "Danish Superliga":     {"short": "DK",  "fantasy_id": 55},
+    "Liga Profesional de Fútbol": {"short": "AR",  "fantasy_id": 128},
+    "LigaPro":              {"short": "EC",  "fantasy_id": 59},
+    "Pro League":           {"short": "BE",  "fantasy_id": 37},
+    "Czech First League":   {"short": "CZ",  "fantasy_id": 33},
+    "Veikkausliiga":        {"short": "FI",  "fantasy_id": 57},
+    "Chinese Super League": {"short": "CN",  "fantasy_id": 87},
+    "Liga de Primera":      {"short": "CL",  "fantasy_id": 82},
+    "A-League Men":         {"short": "AU",  "fantasy_id": 83},
+
+    # Tier 3 - Ligas que podem ser adicionadas futuramente se entrarem na API
+    # "La Liga":              {"short": "LL",  "fantasy_id": 140},
+    # "Serie A":              {"short": "SA",  "fantasy_id": 135},
+    # "Bundesliga":           {"short": "BL",  "fantasy_id": 78},
+    # "Liga Portugal":        {"short": "LP",  "fantasy_id": 94},
+    # "Eredivisie":           {"short": "ED",  "fantasy_id": 88},
 }
 
 def load_token():
