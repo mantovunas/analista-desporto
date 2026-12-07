@@ -2866,7 +2866,7 @@ async function initSupabase() {
     supabaseClient.auth.onAuthStateChange((event, session) => {
       currentUser = session?.user || null;
       console.log("[Supabase] Auth state:", event, currentUser?.email);
-      renderFantasyTab(); // Re-render para atualizar UI
+      renderFantasyHub(); // Re-render para atualizar UI
     });
 
     return supabaseClient;
@@ -2927,7 +2927,7 @@ async function deleteAccount() {
 
     currentUser = null
     localStorage.removeItem("radar_fantasy")
-    renderFantasyTab()
+    renderFantasyHub()
     alert("Conta apagada com sucesso.")
   } catch (e) {
     console.error("[Supabase] Erro a apagar conta:", e)
@@ -3075,33 +3075,37 @@ async function syncLocalToSupabase() {
 async function renderFantasyMyTeam() {
   await initSupabase(); // Inicializa Supabase auth
 
+  const team = loadFantasyTeam();
+
   // Carregar ligas do JSON primeiro (para popular filtro)
   const leaguesFromJSON = await loadLeaguesFromJSON();
   console.log("[Fantasy] Ligas do JSON:", leaguesFromJSON?.length);
 
-  console.log("[Fantasy] Loading all league players...");
-  document.getElementById("fantasy").innerHTML = `
-    <div class="lead" style="text-align:center;padding:40px">
-      <div style="font-size:32px">⚽</div>
-      <div class="muted" style="margin-top:8px">A carregar jogadores de todas as ligas…</div>
-      <div class="muted" style="margin-top:4px;font-size:12px">A ler ficheiros JSON (gerados pelo GitHub Actions)...</div>
-    </div>
-  `;
-  try {
-    console.log("[Fantasy] Calling loadAllLeaguePlayers...");
-    window.FANTASY_ALL_PLAYERS = await loadAllLeaguePlayers();
-    console.log("[Fantasy] loadAllLeaguePlayers returned", window.FANTASY_ALL_PLAYERS?.length, "players");
-  } catch (e) {
-    console.error("Erro ao carregar jogadores:", e);
+  // Carregar jogadores se não estiverem em cache
+  if (!window.FANTASY_ALL_PLAYERS || window.FANTASY_ALL_PLAYERS.length === 0) {
     document.getElementById("fantasy").innerHTML = `
       <div class="lead" style="text-align:center;padding:40px">
-        <div style="font-size:32px">⚠️</div>
-        <div class="muted" style="margin-top:8px">Erro ao carregar jogadores</div>
-        <div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div>
-        <button class="btn sec" style="margin-top:16px" onclick="renderFantasyHub()">Tentar novamente</button>
+        <div style="font-size:32px">⚽</div>
+        <div class="muted" style="margin-top:8px">A carregar jogadores de todas as ligas…</div>
+        <div class="muted" style="margin-top:4px;font-size:12px">A ler ficheiros JSON (gerados pelo GitHub Actions)...</div>
       </div>
     `;
-    return;
+    try {
+      console.log("[Fantasy] Calling loadAllLeaguePlayers...");
+      window.FANTASY_ALL_PLAYERS = await loadAllLeaguePlayers();
+      console.log("[Fantasy] loadAllLeaguePlayers returned", window.FANTASY_ALL_PLAYERS?.length, "players");
+    } catch (e) {
+      console.error("Erro ao carregar jogadores:", e);
+      document.getElementById("fantasy").innerHTML = `
+        <div class="lead" style="text-align:center;padding:40px">
+          <div style="font-size:32px">⚠️</div>
+          <div class="muted" style="margin-top:8px">Erro ao carregar jogadores</div>
+          <div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div>
+          <button class="btn sec" style="margin-top:16px" onclick="renderFantasyHub()">Tentar novamente</button>
+        </div>
+      `;
+      return;
+    }
   }
 
   const players = window.FANTASY_ALL_PLAYERS || [];
@@ -3852,22 +3856,49 @@ async function renderFantasyMatchdayTab() {
   document.getElementById("fantasy").innerHTML = h;
 
   // Bind matchday select
-  document.getElementById("fantasyMatchdaySelect")?.addEventListener("change", renderFantasyMatchdayTab);
+  document.getElementById("fantasyMatchdaySelect")?.addEventListener("change", () => {
+    if (FANTASY_SUB_TAB === 'standings') renderFantasyHub();
+  });
 }
 
 // Refresh matchday history
 async function refreshMatchdayHistory() {
   const team = loadFantasyTeam();
   await calculateAllMatchdays(team);
-  renderFantasyMatchdayTab();
+  // Re-render the standings sub-tab
+  if (FANTASY_SUB_TAB === 'standings') renderFantasyHub();
 }
 
-// Switch to matchday tab
+// Legacy - redirects to standings sub-tab
 function showFantasyMatchdayTab() {
-  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === "fantasy-matchday"));
-  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "fantasy-matchday"));
-  try { history.replaceState(null, "", "#fantasy-matchday"); } catch (e) {}
-  renderFantasyMatchdayTab();
+  switchFantasySubTab('standings');
+}
+
+function fantasyAddPlayer(playerId) {
+  const team = loadFantasyTeam();
+  const allPlayers = window.FANTASY_ALL_PLAYERS || [];
+  const player = allPlayers.find(p => p.id === playerId);
+  if (!player) return;
+
+  // Check if already in team
+  if (team.players.some(p => p.id === playerId)) return;
+
+  // Check budget
+  const currentSpent = team.players.reduce((s, p) => s + p.price, 0);
+  if (currentSpent + player.price > BUDGET) return;
+
+  // Check position limits
+  const posCount = team.players.filter(p => p.position === player.position).length;
+  const posLimit = FORMATION_RULES[player.position]?.max || 3;
+  if (posCount >= posLimit) return;
+
+  // Check club limit
+  const clubCount = team.players.filter(p => p.teamId === player.teamId).length;
+  if (clubCount >= MAX_PER_CLUB) return;
+
+  team.players.push(player);
+  saveFantasyTeam(team);
+  renderFantasyHub();
 }
 
 function fantasyRemovePlayer(playerId) {
@@ -3875,15 +3906,14 @@ function fantasyRemovePlayer(playerId) {
   team.players = team.players.filter(p => p.id !== playerId);
   if (team.captainId === playerId) team.captainId = null;
   saveFantasyTeam(team);
-  renderFantasyTab();
+  renderFantasyHub();
 }
 
 function fantasySetCaptain(playerId) {
   const team = loadFantasyTeam();
   team.captainId = team.captainId === playerId ? null : playerId;
   saveFantasyTeam(team);
-  if (typeof renderFantasyHub === 'function') renderFantasyHub();
-  else renderFantasyMyTeam(); // fallback
+  renderFantasyHub();
 }
 
 // ===== FANTASY HUB - Nova arquitetura unificada =====
@@ -3987,56 +4017,9 @@ function bindFantasyMyTeamFilters() {
   document.getElementById("fantasyShowMine")?.addEventListener("change", renderFantasyMyTeam);
 }
 
+// Legacy function - redirects to new hub
 async function renderFantasyTab() {
-  const el = document.getElementById("fantasy");
-  console.log("[Fantasy] renderFantasyTab called");
-  // Show loading state immediately
-  el.innerHTML = `
-    <div class="lead" style="text-align:center;padding:40px">
-      <div style="font-size:32px">⚽</div>
-      <div class="muted" style="margin-top:8px">A carregar dados da Fantasy...</div>
-      <div class="muted" style="margin-top:4px;font-size:12px">A ler ficheiros JSON (gerados pelo GitHub Actions)...</div>
-    </div>
-  `;
-
-  try {
-    console.log("[Fantasy] Checking JSON data availability...");
-    const dataAvailable = await checkFantasyDataAvailable();
-    console.log("[Fantasy] Data available:", dataAvailable);
-    if (!dataAvailable) {
-      el.innerHTML = `
-        <div class="lead" style="text-align:center;padding:40px">
-          <div style="font-size:32px">📦</div>
-          <div class="muted" style="margin-top:8px">Dados da Fantasy ainda não disponíveis</div>
-          <div class="muted" style="margin-top:4px;font-size:12px">O GitHub Actions corre às 03:00 UTC para gerar os ficheiros JSON.<br>Se acabou de activar o workflow, aguarde alguns minutos.</div>
-          <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
-        </div>
-      `;
-      return;
-    }
-    console.log("[Fantasy] Calling renderFantasy...");
-    const html = await renderFantasy();
-    console.log("[Fantasy] renderFantasy returned");
-    el.innerHTML = html;
-  } catch (e) {
-    console.error("Erro no Fantasy:", e);
-    el.innerHTML = `
-      <div class="lead" style="text-align:center;padding:40px">
-        <div style="font-size:32px">⚠️</div>
-        <div class="muted" style="margin-top:8px">Erro ao carregar Fantasy</div>
-        <div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div>
-        <button class="btn sec" style="margin-top:16px" onclick="renderFantasyTab()">Tentar novamente</button>
-      </div>
-    `;
-    return;
-  }
-
-  // Bind filters
-  document.getElementById("fantasyPosFilter")?.addEventListener("change", renderFantasyTab);
-  document.getElementById("fantasyTeamFilter")?.addEventListener("change", renderFantasyTab);
-  document.getElementById("fantasyLeagueFilter")?.addEventListener("change", renderFantasyTab);
-  document.getElementById("fantasySearch")?.addEventListener("input", debounce(renderFantasyTab, 300));
-  document.getElementById("fantasyShowMine")?.addEventListener("change", renderFantasyTab);
+  renderFantasyHub();
 }
 
 function debounce(fn, ms) {
@@ -4073,23 +4056,14 @@ function draw(){
   document.getElementById("equipa").innerHTML=renderEquipa();
   document.getElementById("como").innerHTML=renderComo();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
-  document.getElementById("fantasy").innerHTML=""; // será preenchido por renderFantasyTab
-  document.getElementById("fantasy-matchday").innerHTML=""; // será preenchido por renderFantasyMatchdayTab
-  document.getElementById("amigos").innerHTML=""; // será preenchido por renderAmigosTab
   bindTeamButtons();updateTeamBtn();
   const a=document.getElementById("selL"),b=document.getElementById("selM");
   if(a) a.onchange=()=>{renderEpoca.st.liga=a.value;draw()};
   if(b) b.onchange=()=>{renderEpoca.st.met=b.value;draw()};
 
-  // Render fantasy tab if visible
+  // Render fantasy hub if visible
   if (document.getElementById("fantasy").classList.contains("on")) {
-    renderFantasyTab();
-  }
-  if (document.getElementById("fantasy-matchday").classList.contains("on")) {
-    renderFantasyMatchdayTab();
-  }
-  if (document.getElementById("amigos").classList.contains("on")) {
-    renderAmigosTab();
+    renderFantasyHub();
   }
 }
 let dnaLoaded=false;
@@ -4112,9 +4086,14 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   try{history.replaceState(null,"","#"+btn.dataset.t)}catch(e){}
   window.scrollTo(0,0);
   if(btn.dataset.t==="dna") loadDNA();
-  if(btn.dataset.t==="fantasy") renderFantasyTab();
-  if(btn.dataset.t==="fantasy-matchday") renderFantasyMatchdayTab();
-  if(btn.dataset.t==="amigos") renderAmigosTab();
+  if(btn.dataset.t==="fantasy") {
+    // Inicializar sub-tab do hash se existir
+    const hash = location.hash.slice(1);
+    if (hash.startsWith('fantasy/')) {
+      FANTASY_SUB_TAB = hash.split('/')[1];
+    }
+    renderFantasyHub();
+  }
 });
 (async()=>{
   // Carrega dados principais + duelo_grupo (pode não existir) + fixtures + news_final de site/data/
@@ -4144,7 +4123,14 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   if(!getTeam()&&!visto) openTeamDialog(true);
   const last=P.map(r=>r.enviado_em).filter(Boolean).sort().pop();
     document.getElementById("upd").textContent=last?"Última análise: "+new Date(last).toLocaleString("pt-PT",{dateStyle:"long",timeStyle:"short",timeZone:TZ}):"Ainda sem dados";
-  const h=location.hash.slice(1);const b=document.querySelector(`nav button[data-t="${h}"]`);if(b)b.click();
+  const h=location.hash.slice(1);
+  if (h.startsWith('fantasy')) {
+    const subTab = h.split('/')[1];
+    if (subTab) FANTASY_SUB_TAB = subTab;
+    document.querySelector('nav button[data-t="fantasy"]').click();
+  } else {
+    const b=document.querySelector(`nav button[data-t="${h}"]`);if(b)b.click();
+  }
 })();
 
 // ==================== AMIGOS - FANTASY LIGAS PRIVADAS ====================
@@ -4194,36 +4180,10 @@ async function amigosApi(endpoint, options = {}) {
 }
 
 // Render Amigos tab
+// Legacy - redirects to friends sub-tab
 async function renderAmigosTab() {
-  const el = document.getElementById("amigos");
-  // Show loading state immediately
-  el.innerHTML = `
-    <div class="lead" style="text-align:center;padding:40px">
-      <div style="font-size:32px">👥</div>
-      <div class="muted" style="margin-top:8px">A carregar ligas de amigos...</div>
-      <div class="muted" style="margin-top:4px;font-size:12px">A ligar ao Worker (pode demorar alguns segundos)...</div>
-    </div>
-  `;
-
-  try {
-    const amigosData = loadAmigosData();
-    const currentLeague = amigosData.currentLeague;
-    const myLeagues = Object.entries(amigosData.leagues || {}).map(([code, l]) => ({ code, ...l }));
-
-    let h = `
-      <div class="lead" style="text-align:left">
-        <div class="k">Fantasy - Amigos</div>
-        <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Ligas Privadas</div>
-        <div class="cap">Cria ligas privadas com amigos. Só alcunha + código de 6 letras. Sem emails, sem contas.</div>
-      </div>
-      
-      <div class="card" style="margin-bottom:16px">
-        <div style="display:flex;gap:8px;flex_wrap:wrap;margin-bottom:12px;align-items:center">
-          <button class="btn" id="amigosCreateBtn">➕ Criar Liga</button>
-          <button class="btn sec" id="amigosJoinBtn">🔗 Entrar na Liga</button>
-        </div>
-      </div>
-    `;
+  switchFantasySubTab('friends');
+}
 
     if (myLeagues.length === 0) {
       h += `
@@ -4287,7 +4247,7 @@ async function renderAmigosTab() {
         <div style="font-size:32px">⚠️</div>
         <div class="muted" style="margin-top:8px">Erro ao carregar Amigos</div>
         <div class="muted" style="margin-top:4px;font-size:12px">${escHtml(e.message || e)}</div>
-        <button class="btn sec" style="margin-top:16px" onclick="renderAmigosTab()">Tentar novamente</button>
+        <button class="btn sec" style="margin-top:16px" onclick="renderFantasyHub()">Tentar novamente</button>
       </div>
     `;
     return;
@@ -4357,7 +4317,7 @@ async function amigosCreateLeague() {
     amigosData.myTeamId = result.teamId;
     saveAmigosData(amigosData);
     alert(`Liga criada! Código: ${result.code}`);
-    renderAmigosTab();
+    renderFantasyHub();
   } catch (e) {
     alert('Erro: ' + e.message);
   }
@@ -4380,7 +4340,7 @@ async function amigosJoinLeague(code = null) {
     amigosData.myTeamId = result.teamId;
     saveAmigosData(amigosData);
     alert(`Entrou na liga!`);
-    renderAmigosTab();
+    renderFantasyHub();
   } catch (e) {
     alert('Erro: ' + e.message);
   }
@@ -4390,7 +4350,7 @@ async function amigosSwitchLeague(code) {
   const amigosData = loadAmigosData();
   amigosData.currentLeague = code;
   saveAmigosData(amigosData);
-  renderAmigosTab();
+  renderFantasyHub();
 }
 
 async function amigosLeaveLeague(code) {
@@ -4403,7 +4363,7 @@ async function amigosLeaveLeague(code) {
     amigosData.myTeamId = null;
   }
   saveAmigosData(amigosData);
-  renderAmigosTab();
+  renderFantasyHub();
 }
 
 async function amigosCopyCode(code) {
@@ -4412,12 +4372,8 @@ async function amigosCopyCode(code) {
 }
 
 async function amigosOpenTeamEditor() {
-  // Open fantasy tab and scroll to team editor
-  document.querySelector('nav button[data-t="fantasy"]').click();
-  setTimeout(() => {
-    const fantasyEl = document.getElementById("fantasy");
-    if (fantasyEl) fantasyEl.scrollIntoView({ behavior: 'smooth' });
-  }, 100);
+  // Open fantasy tab and switch to my-team sub-tab
+  switchFantasySubTab('my-team');
 }
 
 /* ---------- aparecer ao fazer scroll ---------- */
