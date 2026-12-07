@@ -3258,6 +3258,361 @@ async function renderFantasyMyTeam() {
   return h;
 }
 
+// ==================== FANTASY - Visão Geral (Dashboard) ====================
+async function renderFantasyOverview() {
+  const team = loadFantasyTeam();
+  const history = getMatchdayHistory(team);
+  const amigosData = loadAmigosData();
+  const myLeagues = Object.entries(amigosData.leagues || {}).map(([code, l]) => ({ code, ...l }));
+  const totalPoints = Object.values(history).reduce((s, md) => s + (md.totalPoints || 0), 0);
+  const matchdaysPlayed = Object.keys(history).length;
+  const avgPoints = matchdaysPlayed > 0 ? (totalPoints / matchdaysPlayed).toFixed(1) : 0;
+  const currentSpent = team.players.reduce((s, p) => s + p.price, 0);
+  const remainingBudget = (BUDGET - currentSpent).toFixed(1);
+
+  // Próxima jornada (estimativa simples)
+  const nextMatchday = matchdaysPlayed + 1;
+
+  let h = `
+    ${renderFantasyAuth()}
+    <div class="lead" style="text-align:left">
+      <div class="k">Fantasy · Visão Geral</div>
+      <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Dashboard</div>
+      <div class="cap">Resumo da tua atividade Fantasy</div>
+    </div>
+
+    <div class="kpis" style="margin-bottom:16px">
+      <div class="kpi"><div class="v">${totalPoints.toFixed(1)}</div><div class="l">Pontos Totais</div></div>
+      <div class="kpi"><div class="v">${matchdaysPlayed}</div><div class="l">Jornadas Jogadas</div></div>
+      <div class="kpi"><div class="v">${avgPoints}</div><div class="l">Média/Jornada</div></div>
+      <div class="kpi"><div class="v">${remainingBudget}M</div><div class="l">Orçamento Livre</div></div>
+      <div class="kpi"><div class="v">${team.players.length}/11</div><div class="l">Plantel</div></div>
+      <div class="kpi"><div class="v">${myLeagues.length}</div><div class="l">Ligas Privadas</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 12px">Próximos Passos</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+        <button class="btn" onclick="switchFantasySubTab('my-team')">⚽ Gerir Equipa</button>
+        <button class="btn sec" onclick="switchFantasySubTab('friends')">${myLeagues.length === 0 ? '➕ Criar Liga' : '👥 Ver Ligas'}</button>
+        <button class="btn sec" onclick="switchFantasySubTab('standings')">📊 Classificações</button>
+        <button class="btn sec" onclick="switchFantasySubTab('leagues')">🏆 Ligas Públicas</button>
+      </div>
+    </div>
+
+    ${team.players.length > 0 ? `
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 12px">A tua Equipa (${team.players.length}/11)</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">
+        ${team.players.slice(0, 6).map(p => {
+          const isCaptain = p.id === team.captainId;
+          return `
+            <div class="card" style="padding:10px;${isCaptain ? 'border:2px solid gold;' : ''}">
+              ${p.photo ? `<img src="${escHtml(p.photo)}" alt="${esc(p.name)}" style="width:100%;height:60px;object-fit:cover;border-radius:6px" onerror="this.style.display='none'">` : ""}
+              <div style="font-weight:700;font-size:12px;margin:6px 0 2px">${esc(p.name)}${isCaptain ? ' 👑' : ''}</div>
+              <div style="font-size:11px;color:var(--muted)">${p.position} · ${p.teamShort}</div>
+              <div style="font-weight:700;color:var(--accent);font-size:12px;margin-top:4px">${p.price.toFixed(1)}M</div>
+            </div>
+          `;
+        }).join("")}
+        ${team.players.length > 6 ? `<div class="card" style="padding:10px;display:flex;align-items:center;justify-content:center;color:var(--muted)"><small>+${team.players.length - 6} mais...</small></div>` : ''}
+      </div>
+      <div style="margin-top:12px;text-align:center">
+        <button class="btn sec" onclick="switchFantasySubTab('my-team')">Ver Equipa Completa →</button>
+      </div>
+    </div>
+    ` : `
+    <div class="card" style="margin-bottom:16px;text-align:center;padding:30px">
+      <div style="font-size:48px">⚽</div>
+      <div class="muted" style="margin-top:8px">Ainda não tens equipa</div>
+      <div class="muted" style="margin-top:4px;font-size:13px">Começa por montar o teu plantel de 11 jogadores</div>
+      <button class="btn" style="margin-top:16px" onclick="switchFantasySubTab('my-team')">Montar Equipa</button>
+    </div>
+    `}
+
+    ${myLeagues.length > 0 ? `
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 12px">As tuas Ligas Privadas (${myLeagues.length})</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">
+        ${myLeagues.map(league => {
+          const isCurrent = league.code === amigosData.currentLeague;
+          const teamCount = league.teams ? Object.keys(league.teams).length : 0;
+          return `
+            <div class="card" style="padding:12px;${isCurrent ? 'border:2px solid var(--accent);' : ''}">
+              <div style="font-weight:700;margin-bottom:4px">${esc(league.name)}</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+                Código: <b style="color:var(--accent);font-family:monospace">${league.code}</b> · ${teamCount} membros
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn ${isCurrent ? '' : 'sec'}" style="flex:1;font-size:11px;padding:6px" onclick="switchFantasySubTab('friends');amigosSwitchLeague('${league.code}')">
+                  ${isCurrent ? 'Ativa' : 'Entrar'}
+                </button>
+                <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosCopyCode('${league.code}')">📋 Código</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+    ` : ''}
+
+    ${matchdaysPlayed > 0 ? `
+    <div class="card">
+      <h3 style="margin:0 0 12px">Últimas Jornadas</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">
+        ${Object.keys(history).map(Number).sort((a,b)=>b-a).slice(0,5).map(md => {
+          const mdData = history[md];
+          return `
+            <div class="card" style="padding:10px;text-align:center">
+              <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em">Jornada ${md}</div>
+              <div style="font-family:var(--serif);font-weight:800;font-size:28px;color:var(--accent);line-height:1">${mdData.totalPoints.toFixed(1)}</div>
+              <div style="font-size:11px;color:var(--muted)">pts</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <div style="margin-top:12px;text-align:center">
+        <button class="btn sec" onclick="switchFantasySubTab('standings')">Ver Histórico Completo →</button>
+      </div>
+    </div>
+    ` : ''}
+  `;
+
+  return h;
+}
+
+// ==================== FANTASY - Ligas Públicas ====================
+async function renderFantasyLeagues() {
+  // Para já, placeholder - futuramente ligar a rankings Supabase
+  let h = `
+    ${renderFantasyAuth()}
+    <div class="lead" style="text-align:left">
+      <div class="k">Fantasy · Ligas Públicas</div>
+      <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Rankings Oficiais</div>
+      <div class="cap">Classificações gerais por liga (dados do Supabase)</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="text-align:center;padding:40px">
+        <div style="font-size:48px">🏆</div>
+        <div class="muted" style="margin-top:8px">Em desenvolvimento</div>
+        <div class="muted" style="margin-top:4px;font-size:13px">Rankings públicos serão alimentados pelo workflow fantasy_points.py</div>
+        <div class="muted" style="margin-top:4px;font-size:13px">A correr às segundas-feiras 06:00 UTC</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 12px">Ligas Disponíveis</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
+        ${(window.FANTASY_ALL_LEAGUES || []).map(l => `
+          <div class="card" style="padding:12px;text-align:center">
+            <div style="font-weight:700">${esc(l.name)}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(l.fantasyShort)}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+  return h;
+}
+
+// ==================== FANTASY - Amigos (Ligas Privadas) ====================
+async function renderFantasyFriends() {
+  // Reutiliza a lógica existente de renderAmigosTab mas adaptada
+  const amigosData = loadAmigosData();
+  const currentLeague = amigosData.currentLeague;
+  const myLeagues = Object.entries(amigosData.leagues || {}).map(([code, l]) => ({ code, ...l }));
+
+  let h = `
+    ${renderFantasyAuth()}
+    <div class="lead" style="text-align:left">
+      <div class="k">Fantasy · Amigos</div>
+      <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Ligas Privadas</div>
+      <div class="cap">Cria ligas com amigos. Só alcunha + código de 6 letras. Sem emails, sem contas.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <button class="btn" id="amigosCreateBtn">➕ Criar Liga</button>
+        <button class="btn sec" id="amigosJoinBtn">🔗 Entrar na Liga</button>
+      </div>
+    </div>
+  `;
+
+  if (myLeagues.length === 0) {
+    h += `
+      <div class="card">
+        <div style="text-align:center;padding:30px">
+          <div style="font-size:48px">🏆</div>
+          <div class="muted" style="margin-top:8px">Ainda não tens ligas</div>
+          <div class="muted" style="margin-top:4px;font-size:13px">Clica em "Criar Liga" ou "Entrar na Liga" para começar</div>
+        </div>
+      </div>
+    `;
+  } else {
+    h += `
+      <div class="card">
+        <h3 style="margin:0 0 12px">As tuas Ligas (${myLeagues.length})</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+    `;
+    for (const league of myLeagues) {
+      const isCurrent = league.code === currentLeague;
+      const teamCount = league.teams ? Object.keys(league.teams).length : 0;
+      h += `
+        <div class="card" style="padding:12px;${isCurrent ? 'border:2px solid var(--accent);' : ''}">
+          <div style="font-weight:700;margin-bottom:4px">${esc(league.name)}</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+            Código: <b style="color:var(--accent);font-family:monospace">${league.code}</b> · ${teamCount} membros
+          </div>
+          <div style="display:flex;gap:6px;margin-top:8px">
+            ${currentLeague === league.code ? `
+              <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosLeaveLeague('${league.code}')">Sair</button>
+            ` : `
+              <button class="btn" style="flex:1;font-size:11px;padding:6px" onclick="amigosSwitchLeague('${league.code}')">Entrar</button>
+              <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosLeaveLeague('${league.code}')">Sair</button>
+            `}
+            <button class="btn sec" style="flex:1;font-size:11px;padding:6px" onclick="amigosCopyCode('${league.code}')">📋 Código</button>
+          </div>
+        </div>
+      `;
+    }
+    h += `
+        </div>
+      </div>
+    `;
+  }
+
+  if (currentLeague) {
+    const league = loadAmigosData().leagues[currentLeague];
+    if (league) {
+      h += await renderAmigosLeagueDetail(currentLeague, league);
+    }
+  }
+
+  // Bind events after render
+  setTimeout(() => {
+    document.getElementById("amigosCreateBtn")?.addEventListener("click", amigosCreateLeague);
+    document.getElementById("amigosJoinBtn")?.addEventListener("click", amigosJoinLeague);
+  }, 0);
+
+  return h;
+}
+
+// ==================== FANTASY - Classificações ====================
+async function renderFantasyStandings() {
+  const team = loadFantasyTeam();
+  const history = getMatchdayHistory(team);
+  const amigosData = loadAmigosData();
+
+  let h = `
+    ${renderFantasyAuth()}
+    <div class="lead" style="text-align:left">
+      <div class="k">Fantasy · Classificações</div>
+      <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Rankings</div>
+      <div class="cap">Histórico de pontos por jornada e ligas privadas</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <label style="font-size:13px;color:var(--muted)">Jornada</label>
+        <select id="fantasyMatchdaySelect" style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+          ${[...Array(38).keys()].map(i => i+1).map(md => `<option value="${md}" ${md === (Object.keys(history).map(Number).sort((a,b)=>b-a)[0] || 1) ? 'selected' : ''}>Jornada ${md}</option>`).join("")}
+        </select>
+        <button class="btn" style="flex:1" onclick="refreshMatchdayHistory()">Recalcular Todas</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 12px">Resumo da Época</h3>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+        <div class="kpi"><div class="v">${Object.values(history).reduce((s, md) => s + (md.totalPoints || 0), 0).toFixed(1)}</div><div class="l">Total Pontos</div></div>
+        <div class="kpi"><div class="v">${Object.keys(history).length}</div><div class="l">Jornadas Jogadas</div></div>
+        <div class="kpi"><div class="v">${Object.keys(history).length > 0 ? (Object.values(history).reduce((s, md) => s + (md.totalPoints || 0), 0) / Object.keys(history).length).toFixed(1) : 0}</div><div class="l">Média/Jornada</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 12px">Detalhe por Jornada</h3>
+  `;
+
+  const sortedMatchdays = Object.keys(history).map(Number).sort((a, b) => b - a);
+
+  for (const md of sortedMatchdays) {
+    const mdData = history[md];
+    h += `
+      <details class="card" style="margin-bottom:8px">
+        <summary style="display:flex;justify-content:space-between;cursor:pointer;padding:8px 0">
+          <span style="font-weight:700">Jornada ${md}</summary>
+          <span style="color:var(--accent);font-weight:700">${mdData.totalPoints.toFixed(1)} pts</span>
+        </summary>
+        <div style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">
+    `;
+
+    const playerPoints = mdData.playerPoints || {};
+    for (const [pid, pdata] of Object.entries(playerPoints)) {
+      const captainStar = pdata.isCaptain ? " 👑" : "";
+      h += `
+        <div class="card" style="padding:8px;font-size:12px">
+          <div style="font-weight:700">${esc(pdata.playerName)}${captainStar}</div>
+          <div style="display:flex;gap:12px;color:var(--muted);font-size:11px;margin-top:4px">
+            <span>${pdata.position}</span>
+            <span>${pdata.minutes}'</span>
+            <span>${pdata.goals}⚽ ${pdata.assists}🎯</span>
+            <span>${pdata.yellowCard}🟨 ${pdata.redCard}🟥</span>
+            ${pdata.cleanSheet ? '<span style="color:var(--good)">🧤 Clean sheet</span>' : ''}
+          </div>
+          <div style="font-weight:700;color:var(--accent);margin-top:4px">${pdata.totalPoints.toFixed(1)} pts${pdata.isCaptain ? " (×2)" : ""}</div>
+        </div>
+      `;
+    }
+
+    h += `
+        </div>
+      </details>
+    `;
+  }
+
+  h += `
+      </div>
+      <div style="text-align:center;margin-top:16px">
+        <button class="btn" onclick="refreshMatchdayHistory()">Atualizar Histórico</button>
+      </div>
+    </div>
+  `;
+
+  // Ligações das ligas privadas
+  const myLeagues = Object.entries(amigosData.leagues || {}).map(([code, l]) => ({ code, ...l }));
+  if (myLeagues.length > 0) {
+    h += `
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin:0 0 12px">Classificações das Ligas Privadas</h3>
+    `;
+    for (const league of myLeagues) {
+      h += `
+        <details class="card" style="margin-bottom:8px">
+          <summary style="font-weight:700;cursor:pointer;padding:8px 0">${esc(league.name)} (${league.code})</summary>
+          <div style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+      `;
+      for (const [teamId, tdata] of Object.entries(league.teams || {})) {
+        h += `
+          <div class="card" style="padding:8px;${tdata.teamId === amigosData.myTeamId ? 'border:2px solid var(--accent);' : ''}">
+            <div style="font-weight:700;font-size:12px">${esc(tdata.nickname)}${tdata.teamId === amigosData.myTeamId ? ' 👤' : ''}</div>
+            <div style="font-size:11px;color:var(--muted)">${tdata.teamData?.players?.length || 0}/11 jogadores</div>
+            <div style="font-size:11px;color:var(--muted)">Pontos: ${tdata.totalPoints || 0}</div>
+          </div>
+        `;
+      }
+      h += `
+          </div>
+        </details>
+      `;
+    }
+    h += `</div>`;
+  }
+
+  return h;
+}
+
 // ==================== FANTASY MATCHDAY SCORING ====================
 
 // Matchday scoring state
