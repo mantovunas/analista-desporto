@@ -1,11 +1,115 @@
 [
   {
+    "id_bzzoiro": 85,
+    "nome": "Liga Profesional de Fútbol",
+    "pais": "Argentina",
+    "epoca_atual": 1635,
+    "fantasy_id": 128,
+    "fantasy_short": "AR"
+  },
+  {
+    "id_bzzoiro": 104,
+    "nome": "A-League Men",
+    "pais": "Australia",
+    "epoca_atual": 2144,
+    "fantasy_id": 83,
+    "fantasy_short": "AU"
+  },
+  {
+    "id_bzzoiro": 96,
+    "nome": "Austrian Bundesliga",
+    "pais": "Austria",
+    "epoca_atual": 1999,
+    "fantasy_id": 79,
+    "fantasy_short": "AB"
+  },
+  {
+    "id_bzzoiro": 14,
+    "nome": "Pro League",
+    "pais": "Belgium",
+    "epoca_atual": 1327,
+    "fantasy_id": 37,
+    "fantasy_short": "BE"
+  },
+  {
+    "id_bzzoiro": 9,
+    "nome": "Brasileirão Serie A",
+    "pais": "Brazil",
+    "epoca_atual": 28,
+    "fantasy_id": 71,
+    "fantasy_short": "BR"
+  },
+  {
+    "id_bzzoiro": 111,
+    "nome": "Liga de Primera",
+    "pais": "Chile",
+    "epoca_atual": 2305,
+    "fantasy_id": 82,
+    "fantasy_short": "CL"
+  },
+  {
+    "id_bzzoiro": 52,
+    "nome": "Chinese Super League",
+    "pais": "China",
+    "epoca_atual": 1040,
+    "fantasy_id": 87,
+    "fantasy_short": "CN"
+  },
+  {
+    "id_bzzoiro": 99,
+    "nome": "Czech First League",
+    "pais": "Czech Republic",
+    "epoca_atual": 2065,
+    "fantasy_id": 33,
+    "fantasy_short": "CZ"
+  },
+  {
+    "id_bzzoiro": 84,
+    "nome": "Danish Superliga",
+    "pais": "Denmark",
+    "epoca_atual": 1612,
+    "fantasy_id": 55,
+    "fantasy_short": "DK"
+  },
+  {
+    "id_bzzoiro": 12,
+    "nome": "Championship",
+    "pais": "England",
+    "epoca_atual": 1111,
+    "fantasy_id": 40,
+    "fantasy_short": "CH"
+  },
+  {
+    "id_bzzoiro": 86,
+    "nome": "League One",
+    "pais": "England",
+    "epoca_atual": 1655,
+    "fantasy_id": 41,
+    "fantasy_short": "L1"
+  },
+  {
+    "id_bzzoiro": 87,
+    "nome": "League Two",
+    "pais": "England",
+    "epoca_atual": 1674,
+    "fantasy_id": 42,
+    "fantasy_short": "L2"
+  },
+  {
     "id_bzzoiro": 1,
     "nome": "Premier League",
     "pais": "England",
     "epoca_atual": 1058,
     "fantasy_id": 39,
     "fantasy_short": "PL"
+  },
+  {
+    "id_bzzoiro": 55,
+    "nome": "Veikkausliiga",
+    "pais": "Finland",
+    "epoca_atual": 1446,
+    "fantasy_id": 57,
+    "fantasy_short": "FI"
   },
   {
     "id_bzzoiro": 6,

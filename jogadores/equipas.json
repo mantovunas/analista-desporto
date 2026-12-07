@@ -1,5 +1,2938 @@
 [
   {
+    "id_bzzoiro": 4993,
+    "nome": "Aldosivi",
+    "nome_normalizado": "aldosivi",
+    "liga_id": 85,
+    "short_name": "Aldosivi"
+  },
+  {
+    "id_bzzoiro": 7231,
+    "nome": "All Boys",
+    "nome_normalizado": "all boys",
+    "liga_id": 85,
+    "short_name": "All Boys"
+  },
+  {
+    "id_bzzoiro": 806,
+    "nome": "Argentinos Juniors",
+    "nome_normalizado": "argentinos juniors",
+    "liga_id": 85,
+    "short_name": "Argentinos Jrs."
+  },
+  {
+    "id_bzzoiro": 5646,
+    "nome": "Arsenal de Sarandí",
+    "nome_normalizado": "arsenal de sarandí",
+    "liga_id": 85,
+    "short_name": "Arsenal"
+  },
+  {
+    "id_bzzoiro": 6810,
+    "nome": "Atlético de Rafaela",
+    "nome_normalizado": "atlético de rafaela",
+    "liga_id": 85,
+    "short_name": "Atlético Rafaela"
+  },
+  {
+    "id_bzzoiro": 3132,
+    "nome": "Atlético Tucumán",
+    "nome_normalizado": "atlético tucumán",
+    "liga_id": 85,
+    "short_name": "Atlético Tucumán"
+  },
+  {
+    "id_bzzoiro": 4994,
+    "nome": "Banfield",
+    "nome_normalizado": "banfield",
+    "liga_id": 85,
+    "short_name": "Banfield"
+  },
+  {
+    "id_bzzoiro": 734,
+    "nome": "Barracas Central",
+    "nome_normalizado": "barracas central",
+    "liga_id": 85,
+    "short_name": "Barracas"
+  },
+  {
+    "id_bzzoiro": 780,
+    "nome": "Boca Juniors",
+    "nome_normalizado": "boca juniors",
+    "liga_id": 85,
+    "short_name": "Boca Juniors"
+  },
+  {
+    "id_bzzoiro": 2390,
+    "nome": "CA Independiente",
+    "nome_normalizado": "ca independiente",
+    "liga_id": 85,
+    "short_name": "Independiente"
+  },
+  {
+    "id_bzzoiro": 785,
+    "nome": "CA Lanús",
+    "nome_normalizado": "ca lanús",
+    "liga_id": 85,
+    "short_name": "Lanús"
+  },
+  {
+    "id_bzzoiro": 2391,
+    "nome": "CA Talleres",
+    "nome_normalizado": "ca talleres",
+    "liga_id": 85,
+    "short_name": "Talleres"
+  },
+  {
+    "id_bzzoiro": 4995,
+    "nome": "Central Córdoba",
+    "nome_normalizado": "central córdoba",
+    "liga_id": 85,
+    "short_name": "Central Córdoba"
+  },
+  {
+    "id_bzzoiro": 3299,
+    "nome": "Club Atlético Belgrano",
+    "nome_normalizado": "club atlético belgrano",
+    "liga_id": 85,
+    "short_name": "Belgrano"
+  },
+  {
+    "id_bzzoiro": 6713,
+    "nome": "Club Atlético Chacarita Juniors",
+    "nome_normalizado": "club atlético chacarita juniors",
+    "liga_id": 85,
+    "short_name": "Chacarita Jrs."
+  },
+  {
+    "id_bzzoiro": 5647,
+    "nome": "Club Atletico Colón",
+    "nome_normalizado": "club atletico colón",
+    "liga_id": 85,
+    "short_name": "Colón"
+  },
+  {
+    "id_bzzoiro": 796,
+    "nome": "Club Atlético Platense",
+    "nome_normalizado": "club atlético platense",
+    "liga_id": 85,
+    "short_name": "Platense"
+  },
+  {
+    "id_bzzoiro": 4620,
+    "nome": "Club Atlético Unión de Santa Fe",
+    "nome_normalizado": "club atlético unión de santa fe",
+    "liga_id": 85,
+    "short_name": "Unión de Santa Fe"
+  },
+  {
+    "id_bzzoiro": 6923,
+    "nome": "Crucero del Norte",
+    "nome_normalizado": "crucero del norte",
+    "liga_id": 85,
+    "short_name": "Crucero"
+  },
+  {
+    "id_bzzoiro": 3136,
+    "nome": "Defensa y Justicia",
+    "nome_normalizado": "defensa y justicia",
+    "liga_id": 85,
+    "short_name": "Def y Justicia"
+  },
+  {
+    "id_bzzoiro": 743,
+    "nome": "Deportivo Riestra",
+    "nome_normalizado": "deportivo riestra",
+    "liga_id": 85,
+    "short_name": "Dep. Riestra"
+  },
+  {
+    "id_bzzoiro": 787,
+    "nome": "Estudiantes de La Plata",
+    "nome_normalizado": "estudiantes de la plata",
+    "liga_id": 85,
+    "short_name": "Estudiantes"
+  },
+  {
+    "id_bzzoiro": 5000,
+    "nome": "Estudiantes de Río Cuarto",
+    "nome_normalizado": "estudiantes de río cuarto",
+    "liga_id": 85,
+    "short_name": "Estudiantes R.C."
+  },
+  {
+    "id_bzzoiro": 4998,
+    "nome": "Gimnasia y Esgrima",
+    "nome_normalizado": "gimnasia y esgrima",
+    "liga_id": 85,
+    "short_name": "Gimnasia"
+  },
+  {
+    "id_bzzoiro": 7689,
+    "nome": "Gimnasia Y Esgrima De Jujuy",
+    "nome_normalizado": "gimnasia y esgrima de jujuy",
+    "liga_id": 85,
+    "short_name": "Gimnasia J."
+  },
+  {
+    "id_bzzoiro": 3125,
+    "nome": "Gimnasia y Esgrima Mendoza",
+    "nome_normalizado": "gimnasia y esgrima mendoza",
+    "liga_id": 85,
+    "short_name": "Gimnasia Mendoza"
+  },
+  {
+    "id_bzzoiro": 5097,
+    "nome": "Godoy Cruz",
+    "nome_normalizado": "godoy cruz",
+    "liga_id": 85,
+    "short_name": "Godoy Cruz"
+  },
+  {
+    "id_bzzoiro": 2352,
+    "nome": "Huracán",
+    "nome_normalizado": "huracán",
+    "liga_id": 85,
+    "short_name": "Huracán"
+  },
+  {
+    "id_bzzoiro": 774,
+    "nome": "Independiente Rivadavia",
+    "nome_normalizado": "independiente rivadavia",
+    "liga_id": 85,
+    "short_name": "Ind. Rivadavia"
+  },
+  {
+    "id_bzzoiro": 4996,
+    "nome": "Instituto De Córdoba",
+    "nome_normalizado": "instituto de córdoba",
+    "liga_id": 85,
+    "short_name": "Instituto"
+  },
+  {
+    "id_bzzoiro": 4997,
+    "nome": "Newell's Old Boys",
+    "nome_normalizado": "newell's old boys",
+    "liga_id": 85,
+    "short_name": "Newell's"
+  },
+  {
+    "id_bzzoiro": 6924,
+    "nome": "Nueva Chicago",
+    "nome_normalizado": "nueva chicago",
+    "liga_id": 85,
+    "short_name": "Nueva Chicago"
+  },
+  {
+    "id_bzzoiro": 6714,
+    "nome": "Olimpo",
+    "nome_normalizado": "olimpo",
+    "liga_id": 85,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 5534,
+    "nome": "Patronato",
+    "nome_normalizado": "patronato",
+    "liga_id": 85,
+    "short_name": "Patronato"
+  },
+  {
+    "id_bzzoiro": 3141,
+    "nome": "Quilmes Atlético Club",
+    "nome_normalizado": "quilmes atlético club",
+    "liga_id": 85,
+    "short_name": "Quilmes"
+  },
+  {
+    "id_bzzoiro": 733,
+    "nome": "Racing Club",
+    "nome_normalizado": "racing club",
+    "liga_id": 85,
+    "short_name": "Racing"
+  },
+  {
+    "id_bzzoiro": 755,
+    "nome": "River Plate",
+    "nome_normalizado": "river plate",
+    "liga_id": 85,
+    "short_name": "River Plate"
+  },
+  {
+    "id_bzzoiro": 792,
+    "nome": "Rosario Central",
+    "nome_normalizado": "rosario central",
+    "liga_id": 85,
+    "short_name": "Rosario Central"
+  },
+  {
+    "id_bzzoiro": 742,
+    "nome": "San Lorenzo",
+    "nome_normalizado": "san lorenzo",
+    "liga_id": 85,
+    "short_name": "San Lorenzo"
+  },
+  {
+    "id_bzzoiro": 5140,
+    "nome": "San Martín de San Juan",
+    "nome_normalizado": "san martín de san juan",
+    "liga_id": 85,
+    "short_name": "San Martín"
+  },
+  {
+    "id_bzzoiro": 6609,
+    "nome": "San Martín de Tucumán",
+    "nome_normalizado": "san martín de tucumán",
+    "liga_id": 85,
+    "short_name": "SM Tucumán"
+  },
+  {
+    "id_bzzoiro": 4999,
+    "nome": "Sarmiento",
+    "nome_normalizado": "sarmiento",
+    "liga_id": 85,
+    "short_name": "Sarmiento"
+  },
+  {
+    "id_bzzoiro": 6715,
+    "nome": "Temperley",
+    "nome_normalizado": "temperley",
+    "liga_id": 85,
+    "short_name": "Temperley"
+  },
+  {
+    "id_bzzoiro": 739,
+    "nome": "Tigre",
+    "nome_normalizado": "tigre",
+    "liga_id": 85,
+    "short_name": "Tigre"
+  },
+  {
+    "id_bzzoiro": 2397,
+    "nome": "Vélez Sarsfield",
+    "nome_normalizado": "vélez sarsfield",
+    "liga_id": 85,
+    "short_name": "Vélez Sarsfield"
+  },
+  {
+    "id_bzzoiro": 7810,
+    "nome": "Adelaide United",
+    "nome_normalizado": "adelaide united",
+    "liga_id": 104,
+    "short_name": "Adelaide United"
+  },
+  {
+    "id_bzzoiro": 8463,
+    "nome": "Brisbane Roar",
+    "nome_normalizado": "brisbane roar",
+    "liga_id": 104,
+    "short_name": "Brisbane Roar"
+  },
+  {
+    "id_bzzoiro": 7813,
+    "nome": "Central Coast Mariners",
+    "nome_normalizado": "central coast mariners",
+    "liga_id": 104,
+    "short_name": "Central Coast"
+  },
+  {
+    "id_bzzoiro": 7811,
+    "nome": "Macarthur FC",
+    "nome_normalizado": "macarthur fc",
+    "liga_id": 104,
+    "short_name": "Macarthur"
+  },
+  {
+    "id_bzzoiro": 2341,
+    "nome": "Melbourne City",
+    "nome_normalizado": "melbourne city",
+    "liga_id": 104,
+    "short_name": "Melbourne City"
+  },
+  {
+    "id_bzzoiro": 2340,
+    "nome": "Melbourne Victory",
+    "nome_normalizado": "melbourne victory",
+    "liga_id": 104,
+    "short_name": "Melbourne Victory"
+  },
+  {
+    "id_bzzoiro": 2389,
+    "nome": "Newcastle Jets",
+    "nome_normalizado": "newcastle jets",
+    "liga_id": 104,
+    "short_name": "Newcastle Jets"
+  },
+  {
+    "id_bzzoiro": 3176,
+    "nome": "Perth Glory",
+    "nome_normalizado": "perth glory",
+    "liga_id": 104,
+    "short_name": "Perth Glory"
+  },
+  {
+    "id_bzzoiro": 2342,
+    "nome": "Sydney FC",
+    "nome_normalizado": "sydney fc",
+    "liga_id": 104,
+    "short_name": "Sydney FC"
+  },
+  {
+    "id_bzzoiro": 2386,
+    "nome": "Western Sydney Wanderers",
+    "nome_normalizado": "western sydney wanderers",
+    "liga_id": 104,
+    "short_name": "Western Sydney"
+  },
+  {
+    "id_bzzoiro": 2388,
+    "nome": "Auckland FC",
+    "nome_normalizado": "auckland fc",
+    "liga_id": 104,
+    "short_name": "Auckland"
+  },
+  {
+    "id_bzzoiro": 2387,
+    "nome": "Wellington Phoenix",
+    "nome_normalizado": "wellington phoenix",
+    "liga_id": 104,
+    "short_name": "Wellington"
+  },
+  {
+    "id_bzzoiro": 4172,
+    "nome": "Admira Wacker",
+    "nome_normalizado": "admira wacker",
+    "liga_id": 96,
+    "short_name": "Admira"
+  },
+  {
+    "id_bzzoiro": 9090,
+    "nome": "Austria Kärnten",
+    "nome_normalizado": "austria kärnten",
+    "liga_id": 96,
+    "short_name": "Austria Karnten"
+  },
+  {
+    "id_bzzoiro": 7814,
+    "nome": "Austria Klagenfurt",
+    "nome_normalizado": "austria klagenfurt",
+    "liga_id": 96,
+    "short_name": "A. Klagenfurt"
+  },
+  {
+    "id_bzzoiro": 1412,
+    "nome": "FC Blau Weiss Linz",
+    "nome_normalizado": "fc blau weiss linz",
+    "liga_id": 96,
+    "short_name": "BW Linz"
+  },
+  {
+    "id_bzzoiro": 7742,
+    "nome": "FC Wacker Innsbruck",
+    "nome_normalizado": "fc wacker innsbruck",
+    "liga_id": 96,
+    "short_name": "Wacker"
+  },
+  {
+    "id_bzzoiro": 1410,
+    "nome": "FK Austria Wien",
+    "nome_normalizado": "fk austria wien",
+    "liga_id": 96,
+    "short_name": "Austria Wien"
+  },
+  {
+    "id_bzzoiro": 1409,
+    "nome": "Grazer AK 1902",
+    "nome_normalizado": "grazer ak 1902",
+    "liga_id": 96,
+    "short_name": "GAK"
+  },
+  {
+    "id_bzzoiro": 4667,
+    "nome": "Kapfenberger SV",
+    "nome_normalizado": "kapfenberger sv",
+    "liga_id": 96,
+    "short_name": "KSV"
+  },
+  {
+    "id_bzzoiro": 1404,
+    "nome": "LASK",
+    "nome_normalizado": "lask",
+    "liga_id": 96,
+    "short_name": "LASK"
+  },
+  {
+    "id_bzzoiro": 147,
+    "nome": "Red Bull Salzburg",
+    "nome_normalizado": "red bull salzburg",
+    "liga_id": 96,
+    "short_name": "RB Salzburg"
+  },
+  {
+    "id_bzzoiro": 2871,
+    "nome": "SC Austria Lustenau",
+    "nome_normalizado": "sc austria lustenau",
+    "liga_id": 96,
+    "short_name": "A. Lustenau"
+  },
+  {
+    "id_bzzoiro": 1407,
+    "nome": "SCR Altach",
+    "nome_normalizado": "scr altach",
+    "liga_id": 96,
+    "short_name": "Altach"
+  },
+  {
+    "id_bzzoiro": 2883,
+    "nome": "SKN St. Pölten",
+    "nome_normalizado": "skn st. pölten",
+    "liga_id": 96,
+    "short_name": "St. Pölten"
+  },
+  {
+    "id_bzzoiro": 1411,
+    "nome": "SK Rapid Wien",
+    "nome_normalizado": "sk rapid wien",
+    "liga_id": 96,
+    "short_name": "Rapid"
+  },
+  {
+    "id_bzzoiro": 128,
+    "nome": "SK Sturm Graz",
+    "nome_normalizado": "sk sturm graz",
+    "liga_id": 96,
+    "short_name": "Sturm"
+  },
+  {
+    "id_bzzoiro": 7044,
+    "nome": "SV Grödig",
+    "nome_normalizado": "sv grödig",
+    "liga_id": 96,
+    "short_name": "Grödig"
+  },
+  {
+    "id_bzzoiro": 4161,
+    "nome": "SV Mattersburg",
+    "nome_normalizado": "sv mattersburg",
+    "liga_id": 96,
+    "short_name": "Mattersburg"
+  },
+  {
+    "id_bzzoiro": 1408,
+    "nome": "SV Ried",
+    "nome_normalizado": "sv ried",
+    "liga_id": 96,
+    "short_name": "Ried"
+  },
+  {
+    "id_bzzoiro": 1406,
+    "nome": "TSV Hartberg",
+    "nome_normalizado": "tsv hartberg",
+    "liga_id": 96,
+    "short_name": "Hartberg"
+  },
+  {
+    "id_bzzoiro": 4006,
+    "nome": "Wiener Neustädter SC",
+    "nome_normalizado": "wiener neustädter sc",
+    "liga_id": 96,
+    "short_name": "W. Neustadt"
+  },
+  {
+    "id_bzzoiro": 411,
+    "nome": "Wolfsberger AC",
+    "nome_normalizado": "wolfsberger ac",
+    "liga_id": 96,
+    "short_name": "WAC"
+  },
+  {
+    "id_bzzoiro": 1405,
+    "nome": "WSG Tirol",
+    "nome_normalizado": "wsg tirol",
+    "liga_id": 96,
+    "short_name": "Tirol"
+  },
+  {
+    "id_bzzoiro": 7729,
+    "nome": "ASV Geel",
+    "nome_normalizado": "asv geel",
+    "liga_id": 14,
+    "short_name": "Geel"
+  },
+  {
+    "id_bzzoiro": 7792,
+    "nome": "Berchem Sport",
+    "nome_normalizado": "berchem sport",
+    "liga_id": 14,
+    "short_name": "Berchem"
+  },
+  {
+    "id_bzzoiro": 235,
+    "nome": "Cercle Brugge",
+    "nome_normalizado": "cercle brugge",
+    "liga_id": 14,
+    "short_name": "Cercle Brugge"
+  },
+  {
+    "id_bzzoiro": 123,
+    "nome": "Club Brugge KV",
+    "nome_normalizado": "club brugge kv",
+    "liga_id": 14,
+    "short_name": "Club Brugge"
+  },
+  {
+    "id_bzzoiro": 7641,
+    "nome": "Excelsior Mouscron",
+    "nome_normalizado": "excelsior mouscron",
+    "liga_id": 14,
+    "short_name": "Mouscron"
+  },
+  {
+    "id_bzzoiro": 7710,
+    "nome": "FC Molenbeek Brussel",
+    "nome_normalizado": "fc molenbeek brussel",
+    "liga_id": 14,
+    "short_name": "FC Brussel"
+  },
+  {
+    "id_bzzoiro": 234,
+    "nome": "FCV Dender",
+    "nome_normalizado": "fcv dender",
+    "liga_id": 14,
+    "short_name": "Dender "
+  },
+  {
+    "id_bzzoiro": 7728,
+    "nome": "Hamme",
+    "nome_normalizado": "hamme",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 7735,
+    "nome": "Heusden-Zolder",
+    "nome_normalizado": "heusden-zolder",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 245,
+    "nome": "KAA Gent",
+    "nome_normalizado": "kaa gent",
+    "liga_id": 14,
+    "short_name": "Gent"
+  },
+  {
+    "id_bzzoiro": 4853,
+    "nome": "KAS Eupen",
+    "nome_normalizado": "kas eupen",
+    "liga_id": 14,
+    "short_name": "Eupen"
+  },
+  {
+    "id_bzzoiro": 1826,
+    "nome": "K. Beerschot V.A.",
+    "nome_normalizado": "k. beerschot v.a.",
+    "liga_id": 14,
+    "short_name": "Beerschot"
+  },
+  {
+    "id_bzzoiro": 7795,
+    "nome": "K. Beringen F.C.",
+    "nome_normalizado": "k. beringen f.c.",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 7774,
+    "nome": "K. Boom F.C.",
+    "nome_normalizado": "k. boom f.c.",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 7740,
+    "nome": "KFC Lommel SK",
+    "nome_normalizado": "kfc lommel sk",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 5653,
+    "nome": "KMSK Deinze",
+    "nome_normalizado": "kmsk deinze",
+    "liga_id": 14,
+    "short_name": "Deinze"
+  },
+  {
+    "id_bzzoiro": 3735,
+    "nome": "Koninklijke Lierse Sportkring",
+    "nome_normalizado": "koninklijke lierse sportkring",
+    "liga_id": 14,
+    "short_name": "K. Lierse SK"
+  },
+  {
+    "id_bzzoiro": 7786,
+    "nome": "Koninklijke Racing Club Mechelen",
+    "nome_normalizado": "koninklijke racing club mechelen",
+    "liga_id": 14,
+    "short_name": "Racing Mechelen"
+  },
+  {
+    "id_bzzoiro": 146,
+    "nome": "KRC Genk",
+    "nome_normalizado": "krc genk",
+    "liga_id": 14,
+    "short_name": "Genk"
+  },
+  {
+    "id_bzzoiro": 7749,
+    "nome": "KRC Zuid-West-Vlaanderen",
+    "nome_normalizado": "krc zuid-west-vlaanderen",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 2554,
+    "nome": "KSC Lokeren",
+    "nome_normalizado": "ksc lokeren",
+    "liga_id": 14,
+    "short_name": "Lokeren"
+  },
+  {
+    "id_bzzoiro": 6613,
+    "nome": "KSC Lokeren Oost-Vlaanderen",
+    "nome_normalizado": "ksc lokeren oost-vlaanderen",
+    "liga_id": 14,
+    "short_name": "Lokeren OV"
+  },
+  {
+    "id_bzzoiro": 7794,
+    "nome": "K. Sint-Niklase S.K.E.",
+    "nome_normalizado": "k. sint-niklase s.k.e.",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 4233,
+    "nome": "KSK Beveren",
+    "nome_normalizado": "ksk beveren",
+    "liga_id": 14,
+    "short_name": "Beveren"
+  },
+  {
+    "id_bzzoiro": 7796,
+    "nome": "K.S.K. Tongeren",
+    "nome_normalizado": "k.s.k. tongeren",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 6813,
+    "nome": "KSV Roeselare",
+    "nome_normalizado": "ksv roeselare",
+    "liga_id": 14,
+    "short_name": "Roeselare"
+  },
+  {
+    "id_bzzoiro": 7767,
+    "nome": "KSV Waregem",
+    "nome_normalizado": "ksv waregem",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 241,
+    "nome": "KVC Westerlo",
+    "nome_normalizado": "kvc westerlo",
+    "liga_id": 14,
+    "short_name": "Westerlo"
+  },
+  {
+    "id_bzzoiro": 2763,
+    "nome": "KV Kortrijk",
+    "nome_normalizado": "kv kortrijk",
+    "liga_id": 14,
+    "short_name": "Kortrijk"
+  },
+  {
+    "id_bzzoiro": 237,
+    "nome": "KV Mechelen",
+    "nome_normalizado": "kv mechelen",
+    "liga_id": 14,
+    "short_name": "Mechelen"
+  },
+  {
+    "id_bzzoiro": 5871,
+    "nome": "KV Oostende",
+    "nome_normalizado": "kv oostende",
+    "liga_id": 14,
+    "short_name": "Oostende"
+  },
+  {
+    "id_bzzoiro": 1827,
+    "nome": "Lommel SK",
+    "nome_normalizado": "lommel sk",
+    "liga_id": 14,
+    "short_name": "Lommel"
+  },
+  {
+    "id_bzzoiro": 242,
+    "nome": "Oud-Heverlee Leuven",
+    "nome_normalizado": "oud-heverlee leuven",
+    "liga_id": 14,
+    "short_name": "OH Leuven"
+  },
+  {
+    "id_bzzoiro": 1825,
+    "nome": "Patro Eisden Maasmechelen",
+    "nome_normalizado": "patro eisden maasmechelen",
+    "liga_id": 14,
+    "short_name": "Patro"
+  },
+  {
+    "id_bzzoiro": 238,
+    "nome": "RAAL La Louvière",
+    "nome_normalizado": "raal la louvière",
+    "liga_id": 14,
+    "short_name": "La Louvière"
+  },
+  {
+    "id_bzzoiro": 7235,
+    "nome": "RAEC Mons",
+    "nome_normalizado": "raec mons",
+    "liga_id": 14,
+    "short_name": "Mons"
+  },
+  {
+    "id_bzzoiro": 243,
+    "nome": "RC Sporting Charleroi",
+    "nome_normalizado": "rc sporting charleroi",
+    "liga_id": 14,
+    "short_name": "Charleroi"
+  },
+  {
+    "id_bzzoiro": 1828,
+    "nome": "RFC Liège",
+    "nome_normalizado": "rfc liège",
+    "liga_id": 14,
+    "short_name": "Club Liège"
+  },
+  {
+    "id_bzzoiro": 7768,
+    "nome": "R.F.C. Seraing",
+    "nome_normalizado": "r.f.c. seraing",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 4662,
+    "nome": "RFC Seraing",
+    "nome_normalizado": "rfc seraing",
+    "liga_id": 14,
+    "short_name": "RFC Seraing"
+  },
+  {
+    "id_bzzoiro": 233,
+    "nome": "Royal Antwerp FC",
+    "nome_normalizado": "royal antwerp fc",
+    "liga_id": 14,
+    "short_name": "Royal Antwerp"
+  },
+  {
+    "id_bzzoiro": 116,
+    "nome": "Royale Union Saint-Gilloise",
+    "nome_normalizado": "royale union saint-gilloise",
+    "liga_id": 14,
+    "short_name": "USG"
+  },
+  {
+    "id_bzzoiro": 7691,
+    "nome": "Royale Union Tubize-Braine",
+    "nome_normalizado": "royale union tubize-braine",
+    "liga_id": 14,
+    "short_name": "Tubize-Braine"
+  },
+  {
+    "id_bzzoiro": 6278,
+    "nome": "Royal Excel Mouscron",
+    "nome_normalizado": "royal excel mouscron",
+    "liga_id": 14,
+    "short_name": "Royal Mouscron"
+  },
+  {
+    "id_bzzoiro": 240,
+    "nome": "RSC Anderlecht",
+    "nome_normalizado": "rsc anderlecht",
+    "liga_id": 14,
+    "short_name": "Anderlecht"
+  },
+  {
+    "id_bzzoiro": 2574,
+    "nome": "RWDM Brussels",
+    "nome_normalizado": "rwdm brussels",
+    "liga_id": 14,
+    "short_name": "RWDM Brussels"
+  },
+  {
+    "id_bzzoiro": 7745,
+    "nome": "RWD Molenbeek",
+    "nome_normalizado": "rwd molenbeek",
+    "liga_id": 14,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 7746,
+    "nome": "SC Eendracht Aalst",
+    "nome_normalizado": "sc eendracht aalst",
+    "liga_id": 14,
+    "short_name": "Eendracht Aalst"
+  },
+  {
+    "id_bzzoiro": 244,
+    "nome": "Sint-Truidense VV",
+    "nome_normalizado": "sint-truidense vv",
+    "liga_id": 14,
+    "short_name": "Sint-Truiden"
+  },
+  {
+    "id_bzzoiro": 2414,
+    "nome": "SK Beveren",
+    "nome_normalizado": "sk beveren",
+    "liga_id": 14,
+    "short_name": "Beveren"
+  },
+  {
+    "id_bzzoiro": 838,
+    "nome": "América Mineiro",
+    "nome_normalizado": "américa mineiro",
+    "liga_id": 9,
+    "short_name": "América-MG"
+  },
+  {
+    "id_bzzoiro": 876,
+    "nome": "América-RN",
+    "nome_normalizado": "américa-rn",
+    "liga_id": 9,
+    "short_name": "América-RN"
+  },
+  {
+    "id_bzzoiro": 371,
+    "nome": "Athletico",
+    "nome_normalizado": "athletico",
+    "liga_id": 9,
+    "short_name": "Athletico"
+  },
+  {
+    "id_bzzoiro": 819,
+    "nome": "Atlético Goianiense",
+    "nome_normalizado": "atlético goianiense",
+    "liga_id": 9,
+    "short_name": "Atlético-GO"
+  },
+  {
+    "id_bzzoiro": 155,
+    "nome": "Atlético Mineiro",
+    "nome_normalizado": "atlético mineiro",
+    "liga_id": 9,
+    "short_name": "Atlético-MG"
+  },
+  {
+    "id_bzzoiro": 860,
+    "nome": "Avaí",
+    "nome_normalizado": "avaí",
+    "liga_id": 9,
+    "short_name": "Avaí"
+  },
+  {
+    "id_bzzoiro": 166,
+    "nome": "Bahia",
+    "nome_normalizado": "bahia",
+    "liga_id": 9,
+    "short_name": "Bahia"
+  },
+  {
+    "id_bzzoiro": 163,
+    "nome": "Botafogo",
+    "nome_normalizado": "botafogo",
+    "liga_id": 9,
+    "short_name": "Botafogo"
+  },
+  {
+    "id_bzzoiro": 927,
+    "nome": "Botafogo-SP",
+    "nome_normalizado": "botafogo-sp",
+    "liga_id": 9,
+    "short_name": "Botafogo-SP"
+  },
+  {
+    "id_bzzoiro": 5251,
+    "nome": "Brasiliense",
+    "nome_normalizado": "brasiliense",
+    "liga_id": 9,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 169,
+    "nome": "Ceará",
+    "nome_normalizado": "ceará",
+    "liga_id": 9,
+    "short_name": "Ceará"
+  },
+  {
+    "id_bzzoiro": 373,
+    "nome": "Chapecoense",
+    "nome_normalizado": "chapecoense",
+    "liga_id": 9,
+    "short_name": "Chapecoense"
+  },
+  {
+    "id_bzzoiro": 167,
+    "nome": "Corinthians",
+    "nome_normalizado": "corinthians",
+    "liga_id": 9,
+    "short_name": "Corinthians"
+  },
+  {
+    "id_bzzoiro": 370,
+    "nome": "Coritiba",
+    "nome_normalizado": "coritiba",
+    "liga_id": 9,
+    "short_name": "Coritiba"
+  },
+  {
+    "id_bzzoiro": 929,
+    "nome": "Criciúma",
+    "nome_normalizado": "criciúma",
+    "liga_id": 9,
+    "short_name": "Criciúma"
+  },
+  {
+    "id_bzzoiro": 150,
+    "nome": "Cruzeiro",
+    "nome_normalizado": "cruzeiro",
+    "liga_id": 9,
+    "short_name": "Cruzeiro"
+  },
+  {
+    "id_bzzoiro": 890,
+    "nome": "CSA",
+    "nome_normalizado": "csa",
+    "liga_id": 9,
+    "short_name": "CSA"
+  },
+  {
+    "id_bzzoiro": 863,
+    "nome": "Cuiabá",
+    "nome_normalizado": "cuiabá",
+    "liga_id": 9,
+    "short_name": "Cuiabá"
+  },
+  {
+    "id_bzzoiro": 6175,
+    "nome": "EC Santo André",
+    "nome_normalizado": "ec santo andré",
+    "liga_id": 9,
+    "short_name": "Santo André"
+  },
+  {
+    "id_bzzoiro": 834,
+    "nome": "Figueirense",
+    "nome_normalizado": "figueirense",
+    "liga_id": 9,
+    "short_name": "Figueirense"
+  },
+  {
+    "id_bzzoiro": 160,
+    "nome": "Flamengo",
+    "nome_normalizado": "flamengo",
+    "liga_id": 9,
+    "short_name": "Flamengo"
+  },
+  {
+    "id_bzzoiro": 153,
+    "nome": "Fluminense",
+    "nome_normalizado": "fluminense",
+    "liga_id": 9,
+    "short_name": "Fluminense"
+  },
+  {
+    "id_bzzoiro": 152,
+    "nome": "Fortaleza",
+    "nome_normalizado": "fortaleza",
+    "liga_id": 9,
+    "short_name": "Fortaleza"
+  },
+  {
+    "id_bzzoiro": 848,
+    "nome": "Gama",
+    "nome_normalizado": "gama",
+    "liga_id": 9,
+    "short_name": "Gama"
+  },
+  {
+    "id_bzzoiro": 809,
+    "nome": "Goiás",
+    "nome_normalizado": "goiás",
+    "liga_id": 9,
+    "short_name": "Goiás"
+  },
+  {
+    "id_bzzoiro": 154,
+    "nome": "Grêmio",
+    "nome_normalizado": "grêmio",
+    "liga_id": 9,
+    "short_name": "Grêmio"
+  },
+  {
+    "id_bzzoiro": 6980,
+    "nome": "Grêmio Barueri",
+    "nome_normalizado": "grêmio barueri",
+    "liga_id": 9,
+    "short_name": "Barueri"
+  },
+  {
+    "id_bzzoiro": 894,
+    "nome": "Guarani",
+    "nome_normalizado": "guarani",
+    "liga_id": 9,
+    "short_name": "Guarani"
+  },
+  {
+    "id_bzzoiro": 161,
+    "nome": "Internacional",
+    "nome_normalizado": "internacional",
+    "liga_id": 9,
+    "short_name": "Internacional"
+  },
+  {
+    "id_bzzoiro": 7252,
+    "nome": "Ipatinga",
+    "nome_normalizado": "ipatinga",
+    "liga_id": 9,
+    "short_name": "Ipatinga"
+  },
+  {
+    "id_bzzoiro": 872,
+    "nome": "Joinville",
+    "nome_normalizado": "joinville",
+    "liga_id": 9,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 156,
+    "nome": "Juventude",
+    "nome_normalizado": "juventude",
+    "liga_id": 9,
+    "short_name": "Juventude"
+  },
+  {
+    "id_bzzoiro": 151,
+    "nome": "Mirassol",
+    "nome_normalizado": "mirassol",
+    "liga_id": 9,
+    "short_name": "Mirassol"
+  },
+  {
+    "id_bzzoiro": 928,
+    "nome": "Náutico",
+    "nome_normalizado": "náutico",
+    "liga_id": 9,
+    "short_name": "Náutico"
+  },
+  {
+    "id_bzzoiro": 162,
+    "nome": "Palmeiras",
+    "nome_normalizado": "palmeiras",
+    "liga_id": 9,
+    "short_name": "Palmeiras"
+  },
+  {
+    "id_bzzoiro": 1341,
+    "nome": "Paraná Clube",
+    "nome_normalizado": "paraná clube",
+    "liga_id": 9,
+    "short_name": "Paraná"
+  },
+  {
+    "id_bzzoiro": 822,
+    "nome": "Paysandu SC",
+    "nome_normalizado": "paysandu sc",
+    "liga_id": 9,
+    "short_name": "Paysandu"
+  },
+  {
+    "id_bzzoiro": 844,
+    "nome": "Ponte Preta",
+    "nome_normalizado": "ponte preta",
+    "liga_id": 9,
+    "short_name": "Ponte Preta"
+  },
+  {
+    "id_bzzoiro": 842,
+    "nome": "Portuguesa",
+    "nome_normalizado": "portuguesa",
+    "liga_id": 9,
+    "short_name": "Portuguesa"
+  },
+  {
+    "id_bzzoiro": 168,
+    "nome": "Red Bull Bragantino",
+    "nome_normalizado": "red bull bragantino",
+    "liga_id": 9,
+    "short_name": "RB Bragantino"
+  },
+  {
+    "id_bzzoiro": 372,
+    "nome": "Remo",
+    "nome_normalizado": "remo",
+    "liga_id": 9,
+    "short_name": "Remo"
+  },
+  {
+    "id_bzzoiro": 870,
+    "nome": "Santa Cruz",
+    "nome_normalizado": "santa cruz",
+    "liga_id": 9,
+    "short_name": "Santa Cruz"
+  },
+  {
+    "id_bzzoiro": 165,
+    "nome": "Santos",
+    "nome_normalizado": "santos",
+    "liga_id": 9,
+    "short_name": "Santos"
+  },
+  {
+    "id_bzzoiro": 6509,
+    "nome": "São Caetano U23",
+    "nome_normalizado": "são caetano u23",
+    "liga_id": 9,
+    "short_name": "São Caetano U23"
+  },
+  {
+    "id_bzzoiro": 158,
+    "nome": "São Paulo",
+    "nome_normalizado": "são paulo",
+    "liga_id": 9,
+    "short_name": "São Paulo"
+  },
+  {
+    "id_bzzoiro": 159,
+    "nome": "Sport Recife",
+    "nome_normalizado": "sport recife",
+    "liga_id": 9,
+    "short_name": "Sport Recife"
+  },
+  {
+    "id_bzzoiro": 164,
+    "nome": "Vasco da Gama",
+    "nome_normalizado": "vasco da gama",
+    "liga_id": 9,
+    "short_name": "Vasco"
+  },
+  {
+    "id_bzzoiro": 157,
+    "nome": "Vitória",
+    "nome_normalizado": "vitória",
+    "liga_id": 9,
+    "short_name": "Vitória"
+  },
+  {
+    "id_bzzoiro": 745,
+    "nome": "Audax Italiano",
+    "nome_normalizado": "audax italiano",
+    "liga_id": 111,
+    "short_name": "Audax Italiano"
+  },
+  {
+    "id_bzzoiro": 760,
+    "nome": "Cobresal",
+    "nome_normalizado": "cobresal",
+    "liga_id": 111,
+    "short_name": "Cobresal"
+  },
+  {
+    "id_bzzoiro": 2627,
+    "nome": "Colo-Colo",
+    "nome_normalizado": "colo-colo",
+    "liga_id": 111,
+    "short_name": "Colo-Colo"
+  },
+  {
+    "id_bzzoiro": 783,
+    "nome": "Coquimbo Unido",
+    "nome_normalizado": "coquimbo unido",
+    "liga_id": 111,
+    "short_name": "Coquimbo"
+  },
+  {
+    "id_bzzoiro": 4580,
+    "nome": "Deportes Concepción",
+    "nome_normalizado": "deportes concepción",
+    "liga_id": 111,
+    "short_name": "D. Concepción"
+  },
+  {
+    "id_bzzoiro": 4577,
+    "nome": "Deportes La Serena",
+    "nome_normalizado": "deportes la serena",
+    "liga_id": 111,
+    "short_name": "La Serena"
+  },
+  {
+    "id_bzzoiro": 9436,
+    "nome": "Deportes Limache",
+    "nome_normalizado": "deportes limache",
+    "liga_id": 111,
+    "short_name": "Deportes Limache"
+  },
+  {
+    "id_bzzoiro": 5016,
+    "nome": "Everton de Viña del Mar",
+    "nome_normalizado": "everton de viña del mar",
+    "liga_id": 111,
+    "short_name": "Everton"
+  },
+  {
+    "id_bzzoiro": 804,
+    "nome": "Huachipato",
+    "nome_normalizado": "huachipato",
+    "liga_id": 111,
+    "short_name": "Huachipato"
+  },
+  {
+    "id_bzzoiro": 5094,
+    "nome": "Ñublense",
+    "nome_normalizado": "ñublense",
+    "liga_id": 111,
+    "short_name": "Ñublense"
+  },
+  {
+    "id_bzzoiro": 735,
+    "nome": "O'Higgins",
+    "nome_normalizado": "o'higgins",
+    "liga_id": 111,
+    "short_name": "O'Higgins"
+  },
+  {
+    "id_bzzoiro": 744,
+    "nome": "Palestino",
+    "nome_normalizado": "palestino",
+    "liga_id": 111,
+    "short_name": "Palestino"
+  },
+  {
+    "id_bzzoiro": 5267,
+    "nome": "Unión La Calera",
+    "nome_normalizado": "unión la calera",
+    "liga_id": 111,
+    "short_name": "Unión La Calera"
+  },
+  {
+    "id_bzzoiro": 779,
+    "nome": "Universidad Católica",
+    "nome_normalizado": "universidad católica",
+    "liga_id": 111,
+    "short_name": "U. Católica"
+  },
+  {
+    "id_bzzoiro": 765,
+    "nome": "Universidad de Chile",
+    "nome_normalizado": "universidad de chile",
+    "liga_id": 111,
+    "short_name": "U. De Chile"
+  },
+  {
+    "id_bzzoiro": 2401,
+    "nome": "Universidad de Concepción",
+    "nome_normalizado": "universidad de concepción",
+    "liga_id": 111,
+    "short_name": "U. de Concepción"
+  },
+  {
+    "id_bzzoiro": 2044,
+    "nome": "Beijing Guoan",
+    "nome_normalizado": "beijing guoan",
+    "liga_id": 52,
+    "short_name": "Guoan"
+  },
+  {
+    "id_bzzoiro": 6304,
+    "nome": "Beijing Renhe",
+    "nome_normalizado": "beijing renhe",
+    "liga_id": 52,
+    "short_name": "Renhe"
+  },
+  {
+    "id_bzzoiro": 2047,
+    "nome": "Cangzhou Mighty Lions",
+    "nome_normalizado": "cangzhou mighty lions",
+    "liga_id": 52,
+    "short_name": "Cangzhou"
+  },
+  {
+    "id_bzzoiro": 2045,
+    "nome": "Changchun Yatai",
+    "nome_normalizado": "changchun yatai",
+    "liga_id": 52,
+    "short_name": "Yatai"
+  },
+  {
+    "id_bzzoiro": 2029,
+    "nome": "Chengdu Rongcheng",
+    "nome_normalizado": "chengdu rongcheng",
+    "liga_id": 52,
+    "short_name": "Chengdu"
+  },
+  {
+    "id_bzzoiro": 7374,
+    "nome": "Chengdu Tiancheng",
+    "nome_normalizado": "chengdu tiancheng",
+    "liga_id": 52,
+    "short_name": "Chengdu"
+  },
+  {
+    "id_bzzoiro": 5920,
+    "nome": "Chongqing Liangjiang Athletic",
+    "nome_normalizado": "chongqing liangjiang athletic",
+    "liga_id": 52,
+    "short_name": "Chongqing"
+  },
+  {
+    "id_bzzoiro": 2034,
+    "nome": "Chongqing Tonglianglong FC",
+    "nome_normalizado": "chongqing tonglianglong fc",
+    "liga_id": 52,
+    "short_name": "Tongliang Long"
+  },
+  {
+    "id_bzzoiro": 2049,
+    "nome": "Dalian Pro",
+    "nome_normalizado": "dalian pro",
+    "liga_id": 52,
+    "short_name": "Dalian"
+  },
+  {
+    "id_bzzoiro": 7254,
+    "nome": "Dalian Shide",
+    "nome_normalizado": "dalian shide",
+    "liga_id": 52,
+    "short_name": "Shide"
+  },
+  {
+    "id_bzzoiro": 2036,
+    "nome": "Dalian Yingbo FC",
+    "nome_normalizado": "dalian yingbo fc",
+    "liga_id": 52,
+    "short_name": "Dalian Yingbo"
+  },
+  {
+    "id_bzzoiro": 5710,
+    "nome": "Guangzhou City",
+    "nome_normalizado": "guangzhou city",
+    "liga_id": 52,
+    "short_name": "GZ City"
+  },
+  {
+    "id_bzzoiro": 5707,
+    "nome": "Guangzhou FC",
+    "nome_normalizado": "guangzhou fc",
+    "liga_id": 52,
+    "short_name": "Guangzhou"
+  },
+  {
+    "id_bzzoiro": 6497,
+    "nome": "Guizhou",
+    "nome_normalizado": "guizhou",
+    "liga_id": 52,
+    "short_name": "Guizhou"
+  },
+  {
+    "id_bzzoiro": 5708,
+    "nome": "Hebei",
+    "nome_normalizado": "hebei",
+    "liga_id": 52,
+    "short_name": "Hebei"
+  },
+  {
+    "id_bzzoiro": 2038,
+    "nome": "Henan FC",
+    "nome_normalizado": "henan fc",
+    "liga_id": 52,
+    "short_name": "Henan"
+  },
+  {
+    "id_bzzoiro": 6153,
+    "nome": "Jiangsu",
+    "nome_normalizado": "jiangsu",
+    "liga_id": 52,
+    "short_name": "Jiangsu"
+  },
+  {
+    "id_bzzoiro": 6635,
+    "nome": "Liaoning Shenyang Hongyun",
+    "nome_normalizado": "liaoning shenyang hongyun",
+    "liga_id": 52,
+    "short_name": "Liaoning"
+  },
+  {
+    "id_bzzoiro": 2032,
+    "nome": "Liaoning Tieren FC",
+    "nome_normalizado": "liaoning tieren fc",
+    "liga_id": 52,
+    "short_name": "Tieren"
+  },
+  {
+    "id_bzzoiro": 2046,
+    "nome": "Meizhou Hakka",
+    "nome_normalizado": "meizhou hakka",
+    "liga_id": 52,
+    "short_name": "Hakka"
+  },
+  {
+    "id_bzzoiro": 2048,
+    "nome": "Nantong Zhiyun",
+    "nome_normalizado": "nantong zhiyun",
+    "liga_id": 52,
+    "short_name": "Zhiyun"
+  },
+  {
+    "id_bzzoiro": 5921,
+    "nome": "Qingdao",
+    "nome_normalizado": "qingdao",
+    "liga_id": 52,
+    "short_name": "Qingdao"
+  },
+  {
+    "id_bzzoiro": 2040,
+    "nome": "Qingdao Hainiu",
+    "nome_normalizado": "qingdao hainiu",
+    "liga_id": 52,
+    "short_name": "Hainiu"
+  },
+  {
+    "id_bzzoiro": 2042,
+    "nome": "Qingdao West Coast",
+    "nome_normalizado": "qingdao west coast",
+    "liga_id": 52,
+    "short_name": "Qingdao "
+  },
+  {
+    "id_bzzoiro": 2031,
+    "nome": "Shandong Taishan",
+    "nome_normalizado": "shandong taishan",
+    "liga_id": 52,
+    "short_name": "Taishan"
+  },
+  {
+    "id_bzzoiro": 2037,
+    "nome": "Shanghai Port",
+    "nome_normalizado": "shanghai port",
+    "liga_id": 52,
+    "short_name": "Port"
+  },
+  {
+    "id_bzzoiro": 2035,
+    "nome": "Shanghai Shenhua",
+    "nome_normalizado": "shanghai shenhua",
+    "liga_id": 52,
+    "short_name": "Shenhua"
+  },
+  {
+    "id_bzzoiro": 6842,
+    "nome": "Shanghai Shenxin",
+    "nome_normalizado": "shanghai shenxin",
+    "liga_id": 52,
+    "short_name": "Shenxin"
+  },
+  {
+    "id_bzzoiro": 2050,
+    "nome": "Shenzhen",
+    "nome_normalizado": "shenzhen",
+    "liga_id": 52,
+    "short_name": "Shenzhen"
+  },
+  {
+    "id_bzzoiro": 2030,
+    "nome": "Shenzhen Peng City",
+    "nome_normalizado": "shenzhen peng city",
+    "liga_id": 52,
+    "short_name": "Shenzhen"
+  },
+  {
+    "id_bzzoiro": 2033,
+    "nome": "Tianjin Jinmen Tiger",
+    "nome_normalizado": "tianjin jinmen tiger",
+    "liga_id": 52,
+    "short_name": "Jinmen Tiger"
+  },
+  {
+    "id_bzzoiro": 6305,
+    "nome": "Tianjin Tianhai",
+    "nome_normalizado": "tianjin tianhai",
+    "liga_id": 52,
+    "short_name": "Tianhai"
+  },
+  {
+    "id_bzzoiro": 5709,
+    "nome": "Wuhan",
+    "nome_normalizado": "wuhan",
+    "liga_id": 52,
+    "short_name": "Wuhan"
+  },
+  {
+    "id_bzzoiro": 2043,
+    "nome": "Wuhan Three Towns",
+    "nome_normalizado": "wuhan three towns",
+    "liga_id": 52,
+    "short_name": "Three Towns"
+  },
+  {
+    "id_bzzoiro": 6636,
+    "nome": "Yanbian Funde",
+    "nome_normalizado": "yanbian funde",
+    "liga_id": 52,
+    "short_name": "Yanbian"
+  },
+  {
+    "id_bzzoiro": 2039,
+    "nome": "Yunnan Yukun",
+    "nome_normalizado": "yunnan yukun",
+    "liga_id": 52,
+    "short_name": "Yukun"
+  },
+  {
+    "id_bzzoiro": 2041,
+    "nome": "Zhejiang",
+    "nome_normalizado": "zhejiang",
+    "liga_id": 52,
+    "short_name": "Zhejiang"
+  },
+  {
+    "id_bzzoiro": 6972,
+    "nome": "Zhejiang Yiteng Textile City",
+    "nome_normalizado": "zhejiang yiteng textile city",
+    "liga_id": 52,
+    "short_name": "Yiteng"
+  },
+  {
+    "id_bzzoiro": 4223,
+    "nome": "1. FC Slovácko",
+    "nome_normalizado": "1. fc slovácko",
+    "liga_id": 99,
+    "short_name": "Slovácko"
+  },
+  {
+    "id_bzzoiro": 1340,
+    "nome": "AC Sparta Praha",
+    "nome_normalizado": "ac sparta praha",
+    "liga_id": 99,
+    "short_name": "Sparta Praha"
+  },
+  {
+    "id_bzzoiro": 409,
+    "nome": "Baník Ostrava",
+    "nome_normalizado": "baník ostrava",
+    "liga_id": 99,
+    "short_name": "Baník"
+  },
+  {
+    "id_bzzoiro": 3680,
+    "nome": "Bohemians Praha 1905",
+    "nome_normalizado": "bohemians praha 1905",
+    "liga_id": 99,
+    "short_name": "Bohemians"
+  },
+  {
+    "id_bzzoiro": 2319,
+    "nome": "FC Hradec Králové",
+    "nome_normalizado": "fc hradec králové",
+    "liga_id": 99,
+    "short_name": "Hradec Králové"
+  },
+  {
+    "id_bzzoiro": 2312,
+    "nome": "FC Slovan Liberec",
+    "nome_normalizado": "fc slovan liberec",
+    "liga_id": 99,
+    "short_name": "Slovan Liberec"
+  },
+  {
+    "id_bzzoiro": 144,
+    "nome": "FC Viktoria Plzeň",
+    "nome_normalizado": "fc viktoria plzeň",
+    "liga_id": 99,
+    "short_name": "Viktoria Plzeň"
+  },
+  {
+    "id_bzzoiro": 2557,
+    "nome": "FC Zbrojovka Brno",
+    "nome_normalizado": "fc zbrojovka brno",
+    "liga_id": 99,
+    "short_name": "Zbrojovka Brno"
+  },
+  {
+    "id_bzzoiro": 2840,
+    "nome": "FC Zlín",
+    "nome_normalizado": "fc zlín",
+    "liga_id": 99,
+    "short_name": "Zlín"
+  },
+  {
+    "id_bzzoiro": 4078,
+    "nome": "FK Jablonec",
+    "nome_normalizado": "fk jablonec",
+    "liga_id": 99,
+    "short_name": "Jablonec"
+  },
+  {
+    "id_bzzoiro": 2731,
+    "nome": "FK Pardubice",
+    "nome_normalizado": "fk pardubice",
+    "liga_id": 99,
+    "short_name": "Pardubice"
+  },
+  {
+    "id_bzzoiro": 3567,
+    "nome": "FK Teplice",
+    "nome_normalizado": "fk teplice",
+    "liga_id": 99,
+    "short_name": "Teplice"
+  },
+  {
+    "id_bzzoiro": 4024,
+    "nome": "Mladá Boleslav",
+    "nome_normalizado": "mladá boleslav",
+    "liga_id": 99,
+    "short_name": "Mladá Boleslav"
+  },
+  {
+    "id_bzzoiro": 2957,
+    "nome": "SK Artis Brno",
+    "nome_normalizado": "sk artis brno",
+    "liga_id": 99,
+    "short_name": "Artis"
+  },
+  {
+    "id_bzzoiro": 405,
+    "nome": "SK Sigma Olomouc",
+    "nome_normalizado": "sk sigma olomouc",
+    "liga_id": 99,
+    "short_name": "Sigma Olomouc"
+  },
+  {
+    "id_bzzoiro": 120,
+    "nome": "SK Slavia Praha",
+    "nome_normalizado": "sk slavia praha",
+    "liga_id": 99,
+    "short_name": "Slavia Praha"
+  },
+  {
+    "id_bzzoiro": 3700,
+    "nome": "AaB",
+    "nome_normalizado": "aab",
+    "liga_id": 84,
+    "short_name": "Aalborg"
+  },
+  {
+    "id_bzzoiro": 3444,
+    "nome": "AC Horsens",
+    "nome_normalizado": "ac horsens",
+    "liga_id": 84,
+    "short_name": "Horsens"
+  },
+  {
+    "id_bzzoiro": 2372,
+    "nome": "AGF",
+    "nome_normalizado": "agf",
+    "liga_id": 84,
+    "short_name": "AGF"
+  },
+  {
+    "id_bzzoiro": 1375,
+    "nome": "Brøndby IF",
+    "nome_normalizado": "brøndby if",
+    "liga_id": 84,
+    "short_name": "Brøndby"
+  },
+  {
+    "id_bzzoiro": 3953,
+    "nome": "Esbjerg FB",
+    "nome_normalizado": "esbjerg fb",
+    "liga_id": 84,
+    "short_name": "Esbjerg"
+  },
+  {
+    "id_bzzoiro": 4261,
+    "nome": "FC Fredericia",
+    "nome_normalizado": "fc fredericia",
+    "liga_id": 84,
+    "short_name": "FC Fredericia"
+  },
+  {
+    "id_bzzoiro": 6691,
+    "nome": "FC Helsingør",
+    "nome_normalizado": "fc helsingør",
+    "liga_id": 84,
+    "short_name": "FC Helsingør"
+  },
+  {
+    "id_bzzoiro": 124,
+    "nome": "FC København",
+    "nome_normalizado": "fc københavn",
+    "liga_id": 84,
+    "short_name": "København"
+  },
+  {
+    "id_bzzoiro": 127,
+    "nome": "FC Midtjylland",
+    "nome_normalizado": "fc midtjylland",
+    "liga_id": 84,
+    "short_name": "Midtjylland"
+  },
+  {
+    "id_bzzoiro": 1332,
+    "nome": "FC Nordsjælland",
+    "nome_normalizado": "fc nordsjælland",
+    "liga_id": 84,
+    "short_name": "Nordsjælland"
+  },
+  {
+    "id_bzzoiro": 7036,
+    "nome": "FC Vestsjælland",
+    "nome_normalizado": "fc vestsjælland",
+    "liga_id": 84,
+    "short_name": "FC Vestsjælland"
+  },
+  {
+    "id_bzzoiro": 4537,
+    "nome": "HB Køge",
+    "nome_normalizado": "hb køge",
+    "liga_id": 84,
+    "short_name": "HB Køge"
+  },
+  {
+    "id_bzzoiro": 4631,
+    "nome": "Hobro",
+    "nome_normalizado": "hobro",
+    "liga_id": 84,
+    "short_name": "Hobro"
+  },
+  {
+    "id_bzzoiro": 1369,
+    "nome": "Hvidovre",
+    "nome_normalizado": "hvidovre",
+    "liga_id": 84,
+    "short_name": "Hvidovre"
+  },
+  {
+    "id_bzzoiro": 1370,
+    "nome": "Lyngby",
+    "nome_normalizado": "lyngby",
+    "liga_id": 84,
+    "short_name": "Lyngby"
+  },
+  {
+    "id_bzzoiro": 3120,
+    "nome": "Odense Boldklub",
+    "nome_normalizado": "odense boldklub",
+    "liga_id": 84,
+    "short_name": "OB"
+  },
+  {
+    "id_bzzoiro": 1373,
+    "nome": "Randers FC",
+    "nome_normalizado": "randers fc",
+    "liga_id": 84,
+    "short_name": "Randers"
+  },
+  {
+    "id_bzzoiro": 1374,
+    "nome": "Silkeborg IF",
+    "nome_normalizado": "silkeborg if",
+    "liga_id": 84,
+    "short_name": "Silkeborg"
+  },
+  {
+    "id_bzzoiro": 1378,
+    "nome": "Sønderjyske Fodbold",
+    "nome_normalizado": "sønderjyske fodbold",
+    "liga_id": 84,
+    "short_name": "Sønderjyske"
+  },
+  {
+    "id_bzzoiro": 1371,
+    "nome": "Vejle",
+    "nome_normalizado": "vejle",
+    "liga_id": 84,
+    "short_name": "Vejle"
+  },
+  {
+    "id_bzzoiro": 3454,
+    "nome": "Vendsyssel FF",
+    "nome_normalizado": "vendsyssel ff",
+    "liga_id": 84,
+    "short_name": "Vendsyssel FF"
+  },
+  {
+    "id_bzzoiro": 1376,
+    "nome": "Viborg FF",
+    "nome_normalizado": "viborg ff",
+    "liga_id": 84,
+    "short_name": "Viborg"
+  },
+  {
+    "id_bzzoiro": 3,
+    "nome": "Aston Villa",
+    "nome_normalizado": "aston villa",
+    "liga_id": 12,
+    "short_name": "Aston Villa"
+  },
+  {
+    "id_bzzoiro": 1414,
+    "nome": "Barnsley",
+    "nome_normalizado": "barnsley",
+    "liga_id": 12,
+    "short_name": "Barnsley"
+  },
+  {
+    "id_bzzoiro": 199,
+    "nome": "Birmingham City",
+    "nome_normalizado": "birmingham city",
+    "liga_id": 12,
+    "short_name": "Birmingham"
+  },
+  {
+    "id_bzzoiro": 218,
+    "nome": "Blackburn Rovers",
+    "nome_normalizado": "blackburn rovers",
+    "liga_id": 12,
+    "short_name": "Blackburn"
+  },
+  {
+    "id_bzzoiro": 1246,
+    "nome": "Blackpool",
+    "nome_normalizado": "blackpool",
+    "liga_id": 12,
+    "short_name": "Blackpool"
+  },
+  {
+    "id_bzzoiro": 1247,
+    "nome": "Bolton Wanderers",
+    "nome_normalizado": "bolton wanderers",
+    "liga_id": 12,
+    "short_name": "Bolton"
+  },
+  {
+    "id_bzzoiro": 2,
+    "nome": "Bournemouth",
+    "nome_normalizado": "bournemouth",
+    "liga_id": 12,
+    "short_name": "Bournemouth"
+  },
+  {
+    "id_bzzoiro": 1416,
+    "nome": "Bradford City",
+    "nome_normalizado": "bradford city",
+    "liga_id": 12,
+    "short_name": "Bradford"
+  },
+  {
+    "id_bzzoiro": 16,
+    "nome": "Brentford",
+    "nome_normalizado": "brentford",
+    "liga_id": 12,
+    "short_name": "Brentford"
+  },
+  {
+    "id_bzzoiro": 5,
+    "nome": "Brighton & Hove Albion",
+    "nome_normalizado": "brighton & hove albion",
+    "liga_id": 12,
+    "short_name": "Brighton"
+  },
+  {
+    "id_bzzoiro": 220,
+    "nome": "Bristol City",
+    "nome_normalizado": "bristol city",
+    "liga_id": 12,
+    "short_name": "Bristol City"
+  },
+  {
+    "id_bzzoiro": 10,
+    "nome": "Burnley",
+    "nome_normalizado": "burnley",
+    "liga_id": 12,
+    "short_name": "Burnley"
+  },
+  {
+    "id_bzzoiro": 1420,
+    "nome": "Burton Albion",
+    "nome_normalizado": "burton albion",
+    "liga_id": 12,
+    "short_name": "Burton"
+  },
+  {
+    "id_bzzoiro": 201,
+    "nome": "Charlton Athletic",
+    "nome_normalizado": "charlton athletic",
+    "liga_id": 12,
+    "short_name": "Charlton"
+  },
+  {
+    "id_bzzoiro": 203,
+    "nome": "Coventry City",
+    "nome_normalizado": "coventry city",
+    "liga_id": 12,
+    "short_name": "Coventry"
+  },
+  {
+    "id_bzzoiro": 1448,
+    "nome": "Crewe Alexandra",
+    "nome_normalizado": "crewe alexandra",
+    "liga_id": 12,
+    "short_name": "Crewe"
+  },
+  {
+    "id_bzzoiro": 14,
+    "nome": "Crystal Palace",
+    "nome_normalizado": "crystal palace",
+    "liga_id": 12,
+    "short_name": "Crystal Palace"
+  },
+  {
+    "id_bzzoiro": 216,
+    "nome": "Derby County",
+    "nome_normalizado": "derby county",
+    "liga_id": 12,
+    "short_name": "Derby"
+  },
+  {
+    "id_bzzoiro": 1253,
+    "nome": "Doncaster Rovers",
+    "nome_normalizado": "doncaster rovers",
+    "liga_id": 12,
+    "short_name": "Doncaster"
+  },
+  {
+    "id_bzzoiro": 6,
+    "nome": "Fulham",
+    "nome_normalizado": "fulham",
+    "liga_id": 12,
+    "short_name": "Fulham"
+  },
+  {
+    "id_bzzoiro": 1433,
+    "nome": "Gillingham",
+    "nome_normalizado": "gillingham",
+    "liga_id": 12,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 1250,
+    "nome": "Huddersfield Town",
+    "nome_normalizado": "huddersfield town",
+    "liga_id": 12,
+    "short_name": "Huddersfield"
+  },
+  {
+    "id_bzzoiro": 204,
+    "nome": "Hull City",
+    "nome_normalizado": "hull city",
+    "liga_id": 12,
+    "short_name": "Hull"
+  },
+  {
+    "id_bzzoiro": 200,
+    "nome": "Ipswich Town",
+    "nome_normalizado": "ipswich town",
+    "liga_id": 12,
+    "short_name": "Ipswich"
+  },
+  {
+    "id_bzzoiro": 19,
+    "nome": "Leeds United",
+    "nome_normalizado": "leeds united",
+    "liga_id": 12,
+    "short_name": "Leeds"
+  },
+  {
+    "id_bzzoiro": 221,
+    "nome": "Leicester City",
+    "nome_normalizado": "leicester city",
+    "liga_id": 12,
+    "short_name": "Leicester"
+  },
+  {
+    "id_bzzoiro": 1415,
+    "nome": "Lincoln City",
+    "nome_normalizado": "lincoln city",
+    "liga_id": 12,
+    "short_name": "Lincoln"
+  },
+  {
+    "id_bzzoiro": 1251,
+    "nome": "Luton Town",
+    "nome_normalizado": "luton town",
+    "liga_id": 12,
+    "short_name": "Luton"
+  },
+  {
+    "id_bzzoiro": 207,
+    "nome": "Middlesbrough",
+    "nome_normalizado": "middlesbrough",
+    "liga_id": 12,
+    "short_name": "Middlesbrough"
+  },
+  {
+    "id_bzzoiro": 210,
+    "nome": "Millwall",
+    "nome_normalizado": "millwall",
+    "liga_id": 12,
+    "short_name": "Millwall"
+  },
+  {
+    "id_bzzoiro": 1256,
+    "nome": "Milton Keynes Dons",
+    "nome_normalizado": "milton keynes dons",
+    "liga_id": 12,
+    "short_name": "MK Dons"
+  },
+  {
+    "id_bzzoiro": 4,
+    "nome": "Newcastle United",
+    "nome_normalizado": "newcastle united",
+    "liga_id": 12,
+    "short_name": "Newcastle"
+  },
+  {
+    "id_bzzoiro": 209,
+    "nome": "Norwich City",
+    "nome_normalizado": "norwich city",
+    "liga_id": 12,
+    "short_name": "Norwich"
+  },
+  {
+    "id_bzzoiro": 15,
+    "nome": "Nottingham Forest",
+    "nome_normalizado": "nottingham forest",
+    "liga_id": 12,
+    "short_name": "Forest"
+  },
+  {
+    "id_bzzoiro": 211,
+    "nome": "Oxford United",
+    "nome_normalizado": "oxford united",
+    "liga_id": 12,
+    "short_name": "Oxford Utd"
+  },
+  {
+    "id_bzzoiro": 1254,
+    "nome": "Peterborough United",
+    "nome_normalizado": "peterborough united",
+    "liga_id": 12,
+    "short_name": "Peterborough Utd"
+  },
+  {
+    "id_bzzoiro": 1258,
+    "nome": "Plymouth Argyle",
+    "nome_normalizado": "plymouth argyle",
+    "liga_id": 12,
+    "short_name": "Plymouth"
+  },
+  {
+    "id_bzzoiro": 212,
+    "nome": "Portsmouth",
+    "nome_normalizado": "portsmouth",
+    "liga_id": 12,
+    "short_name": "Portsmouth"
+  },
+  {
+    "id_bzzoiro": 214,
+    "nome": "Preston North End",
+    "nome_normalizado": "preston north end",
+    "liga_id": 12,
+    "short_name": "Preston"
+  },
+  {
+    "id_bzzoiro": 213,
+    "nome": "Queens Park Rangers",
+    "nome_normalizado": "queens park rangers",
+    "liga_id": 12,
+    "short_name": "QPR"
+  },
+  {
+    "id_bzzoiro": 1248,
+    "nome": "Reading",
+    "nome_normalizado": "reading",
+    "liga_id": 12,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 1425,
+    "nome": "Rotherham United",
+    "nome_normalizado": "rotherham united",
+    "liga_id": 12,
+    "short_name": "Rotherham"
+  },
+  {
+    "id_bzzoiro": 1252,
+    "nome": "Scunthorpe United",
+    "nome_normalizado": "scunthorpe united",
+    "liga_id": 12,
+    "short_name": "Scunthorpe"
+  },
+  {
+    "id_bzzoiro": 219,
+    "nome": "Sheffield United",
+    "nome_normalizado": "sheffield united",
+    "liga_id": 12,
+    "short_name": "Sheffield Utd"
+  },
+  {
+    "id_bzzoiro": 222,
+    "nome": "Sheffield Wednesday",
+    "nome_normalizado": "sheffield wednesday",
+    "liga_id": 12,
+    "short_name": "Sheffield Wed"
+  },
+  {
+    "id_bzzoiro": 205,
+    "nome": "Southampton",
+    "nome_normalizado": "southampton",
+    "liga_id": 12,
+    "short_name": "Southampton"
+  },
+  {
+    "id_bzzoiro": 215,
+    "nome": "Stoke City",
+    "nome_normalizado": "stoke city",
+    "liga_id": 12,
+    "short_name": "Stoke"
+  },
+  {
+    "id_bzzoiro": 7,
+    "nome": "Sunderland",
+    "nome_normalizado": "sunderland",
+    "liga_id": 12,
+    "short_name": "Sunderland"
+  },
+  {
+    "id_bzzoiro": 1441,
+    "nome": "Walsall",
+    "nome_normalizado": "walsall",
+    "liga_id": 12,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 202,
+    "nome": "Watford",
+    "nome_normalizado": "watford",
+    "liga_id": 12,
+    "short_name": "Watford"
+  },
+  {
+    "id_bzzoiro": 1422,
+    "nome": "Accrington Stanley",
+    "nome_normalizado": "accrington stanley",
+    "liga_id": 86,
+    "short_name": "Accrington"
+  },
+  {
+    "id_bzzoiro": 1421,
+    "nome": "AFC Wimbledon",
+    "nome_normalizado": "afc wimbledon",
+    "liga_id": 86,
+    "short_name": "Wimbledon"
+  },
+  {
+    "id_bzzoiro": 1414,
+    "nome": "Barnsley",
+    "nome_normalizado": "barnsley",
+    "liga_id": 86,
+    "short_name": "Barnsley"
+  },
+  {
+    "id_bzzoiro": 199,
+    "nome": "Birmingham City",
+    "nome_normalizado": "birmingham city",
+    "liga_id": 86,
+    "short_name": "Birmingham"
+  },
+  {
+    "id_bzzoiro": 218,
+    "nome": "Blackburn Rovers",
+    "nome_normalizado": "blackburn rovers",
+    "liga_id": 86,
+    "short_name": "Blackburn"
+  },
+  {
+    "id_bzzoiro": 1246,
+    "nome": "Blackpool",
+    "nome_normalizado": "blackpool",
+    "liga_id": 86,
+    "short_name": "Blackpool"
+  },
+  {
+    "id_bzzoiro": 1247,
+    "nome": "Bolton Wanderers",
+    "nome_normalizado": "bolton wanderers",
+    "liga_id": 86,
+    "short_name": "Bolton"
+  },
+  {
+    "id_bzzoiro": 2,
+    "nome": "Bournemouth",
+    "nome_normalizado": "bournemouth",
+    "liga_id": 86,
+    "short_name": "Bournemouth"
+  },
+  {
+    "id_bzzoiro": 1416,
+    "nome": "Bradford City",
+    "nome_normalizado": "bradford city",
+    "liga_id": 86,
+    "short_name": "Bradford"
+  },
+  {
+    "id_bzzoiro": 16,
+    "nome": "Brentford",
+    "nome_normalizado": "brentford",
+    "liga_id": 86,
+    "short_name": "Brentford"
+  },
+  {
+    "id_bzzoiro": 5,
+    "nome": "Brighton & Hove Albion",
+    "nome_normalizado": "brighton & hove albion",
+    "liga_id": 86,
+    "short_name": "Brighton"
+  },
+  {
+    "id_bzzoiro": 220,
+    "nome": "Bristol City",
+    "nome_normalizado": "bristol city",
+    "liga_id": 86,
+    "short_name": "Bristol City"
+  },
+  {
+    "id_bzzoiro": 1432,
+    "nome": "Bristol Rovers",
+    "nome_normalizado": "bristol rovers",
+    "liga_id": 86,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 1424,
+    "nome": "Bromley",
+    "nome_normalizado": "bromley",
+    "liga_id": 86,
+    "short_name": "Bromley"
+  },
+  {
+    "id_bzzoiro": 1420,
+    "nome": "Burton Albion",
+    "nome_normalizado": "burton albion",
+    "liga_id": 86,
+    "short_name": "Burton"
+  },
+  {
+    "id_bzzoiro": 4747,
+    "nome": "Bury FC",
+    "nome_normalizado": "bury fc",
+    "liga_id": 86,
+    "short_name": "Bury"
+  },
+  {
+    "id_bzzoiro": 1413,
+    "nome": "Cambridge United",
+    "nome_normalizado": "cambridge united",
+    "liga_id": 86,
+    "short_name": "Cambridge"
+  },
+  {
+    "id_bzzoiro": 1882,
+    "nome": "Carlisle United",
+    "nome_normalizado": "carlisle united",
+    "liga_id": 86,
+    "short_name": "Carlisle"
+  },
+  {
+    "id_bzzoiro": 201,
+    "nome": "Charlton Athletic",
+    "nome_normalizado": "charlton athletic",
+    "liga_id": 86,
+    "short_name": "Charlton"
+  },
+  {
+    "id_bzzoiro": 1426,
+    "nome": "Cheltenham Town",
+    "nome_normalizado": "cheltenham town",
+    "liga_id": 86,
+    "short_name": "Cheltenham"
+  },
+  {
+    "id_bzzoiro": 1434,
+    "nome": "Chesterfield",
+    "nome_normalizado": "chesterfield",
+    "liga_id": 86,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 1438,
+    "nome": "Colchester United",
+    "nome_normalizado": "colchester united",
+    "liga_id": 86,
+    "short_name": "Colchester"
+  },
+  {
+    "id_bzzoiro": 203,
+    "nome": "Coventry City",
+    "nome_normalizado": "coventry city",
+    "liga_id": 86,
+    "short_name": "Coventry"
+  },
+  {
+    "id_bzzoiro": 1447,
+    "nome": "Crawley Town",
+    "nome_normalizado": "crawley town",
+    "liga_id": 86,
+    "short_name": "Crawley"
+  },
+  {
+    "id_bzzoiro": 1448,
+    "nome": "Crewe Alexandra",
+    "nome_normalizado": "crewe alexandra",
+    "liga_id": 86,
+    "short_name": "Crewe"
+  },
+  {
+    "id_bzzoiro": 2525,
+    "nome": "Dagenham & Redbridge",
+    "nome_normalizado": "dagenham & redbridge",
+    "liga_id": 86,
+    "short_name": "Dag & Red"
+  },
+  {
+    "id_bzzoiro": 216,
+    "nome": "Derby County",
+    "nome_normalizado": "derby county",
+    "liga_id": 86,
+    "short_name": "Derby"
+  },
+  {
+    "id_bzzoiro": 1253,
+    "nome": "Doncaster Rovers",
+    "nome_normalizado": "doncaster rovers",
+    "liga_id": 86,
+    "short_name": "Doncaster"
+  },
+  {
+    "id_bzzoiro": 1443,
+    "nome": "Exeter City",
+    "nome_normalizado": "exeter city",
+    "liga_id": 86,
+    "short_name": "Exeter"
+  },
+  {
+    "id_bzzoiro": 1444,
+    "nome": "Fleetwood Town",
+    "nome_normalizado": "fleetwood town",
+    "liga_id": 86,
+    "short_name": "Fleetwood"
+  },
+  {
+    "id_bzzoiro": 1893,
+    "nome": "Forest Green Rovers",
+    "nome_normalizado": "forest green rovers",
+    "liga_id": 86,
+    "short_name": "Forest Green"
+  },
+  {
+    "id_bzzoiro": 1433,
+    "nome": "Gillingham",
+    "nome_normalizado": "gillingham",
+    "liga_id": 86,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 2778,
+    "nome": "Hartlepool United",
+    "nome_normalizado": "hartlepool united",
+    "liga_id": 86,
+    "short_name": "Hartlepool"
+  },
+  {
+    "id_bzzoiro": 2524,
+    "nome": "Hereford FC",
+    "nome_normalizado": "hereford fc",
+    "liga_id": 86,
+    "short_name": "Hereford"
+  },
+  {
+    "id_bzzoiro": 1250,
+    "nome": "Huddersfield Town",
+    "nome_normalizado": "huddersfield town",
+    "liga_id": 86,
+    "short_name": "Huddersfield"
+  },
+  {
+    "id_bzzoiro": 204,
+    "nome": "Hull City",
+    "nome_normalizado": "hull city",
+    "liga_id": 86,
+    "short_name": "Hull"
+  },
+  {
+    "id_bzzoiro": 200,
+    "nome": "Ipswich Town",
+    "nome_normalizado": "ipswich town",
+    "liga_id": 86,
+    "short_name": "Ipswich"
+  },
+  {
+    "id_bzzoiro": 19,
+    "nome": "Leeds United",
+    "nome_normalizado": "leeds united",
+    "liga_id": 86,
+    "short_name": "Leeds"
+  },
+  {
+    "id_bzzoiro": 221,
+    "nome": "Leicester City",
+    "nome_normalizado": "leicester city",
+    "liga_id": 86,
+    "short_name": "Leicester"
+  },
+  {
+    "id_bzzoiro": 1439,
+    "nome": "Leyton Orient",
+    "nome_normalizado": "leyton orient",
+    "liga_id": 86,
+    "short_name": "Leyton Orient"
+  },
+  {
+    "id_bzzoiro": 1415,
+    "nome": "Lincoln City",
+    "nome_normalizado": "lincoln city",
+    "liga_id": 86,
+    "short_name": "Lincoln"
+  },
+  {
+    "id_bzzoiro": 1251,
+    "nome": "Luton Town",
+    "nome_normalizado": "luton town",
+    "liga_id": 86,
+    "short_name": "Luton"
+  },
+  {
+    "id_bzzoiro": 1427,
+    "nome": "Mansfield Town",
+    "nome_normalizado": "mansfield town",
+    "liga_id": 86,
+    "short_name": "Mansfield"
+  },
+  {
+    "id_bzzoiro": 210,
+    "nome": "Millwall",
+    "nome_normalizado": "millwall",
+    "liga_id": 86,
+    "short_name": "Millwall"
+  },
+  {
+    "id_bzzoiro": 1256,
+    "nome": "Milton Keynes Dons",
+    "nome_normalizado": "milton keynes dons",
+    "liga_id": 86,
+    "short_name": "MK Dons"
+  },
+  {
+    "id_bzzoiro": 4756,
+    "nome": "Morecambe",
+    "nome_normalizado": "morecambe",
+    "liga_id": 86,
+    "short_name": "Morecambe"
+  },
+  {
+    "id_bzzoiro": 1442,
+    "nome": "Northampton Town",
+    "nome_normalizado": "northampton town",
+    "liga_id": 86,
+    "short_name": "Northampton"
+  },
+  {
+    "id_bzzoiro": 209,
+    "nome": "Norwich City",
+    "nome_normalizado": "norwich city",
+    "liga_id": 86,
+    "short_name": "Norwich"
+  },
+  {
+    "id_bzzoiro": 1437,
+    "nome": "Notts County",
+    "nome_normalizado": "notts county",
+    "liga_id": 86,
+    "short_name": "Notts County"
+  },
+  {
+    "id_bzzoiro": 1446,
+    "nome": "Oldham Athletic",
+    "nome_normalizado": "oldham athletic",
+    "liga_id": 86,
+    "short_name": "Oldham"
+  },
+  {
+    "id_bzzoiro": 1422,
+    "nome": "Accrington Stanley",
+    "nome_normalizado": "accrington stanley",
+    "liga_id": 87,
+    "short_name": "Accrington"
+  },
+  {
+    "id_bzzoiro": 1421,
+    "nome": "AFC Wimbledon",
+    "nome_normalizado": "afc wimbledon",
+    "liga_id": 87,
+    "short_name": "Wimbledon"
+  },
+  {
+    "id_bzzoiro": 1883,
+    "nome": "Aldershot Town",
+    "nome_normalizado": "aldershot town",
+    "liga_id": 87,
+    "short_name": "Aldershot"
+  },
+  {
+    "id_bzzoiro": 1445,
+    "nome": "Barnet",
+    "nome_normalizado": "barnet",
+    "liga_id": 87,
+    "short_name": "Barnet"
+  },
+  {
+    "id_bzzoiro": 1428,
+    "nome": "Barrow AFC",
+    "nome_normalizado": "barrow afc",
+    "liga_id": 87,
+    "short_name": "Barrow"
+  },
+  {
+    "id_bzzoiro": 1246,
+    "nome": "Blackpool",
+    "nome_normalizado": "blackpool",
+    "liga_id": 87,
+    "short_name": "Blackpool"
+  },
+  {
+    "id_bzzoiro": 1247,
+    "nome": "Bolton Wanderers",
+    "nome_normalizado": "bolton wanderers",
+    "liga_id": 87,
+    "short_name": "Bolton"
+  },
+  {
+    "id_bzzoiro": 2,
+    "nome": "Bournemouth",
+    "nome_normalizado": "bournemouth",
+    "liga_id": 87,
+    "short_name": "Bournemouth"
+  },
+  {
+    "id_bzzoiro": 1416,
+    "nome": "Bradford City",
+    "nome_normalizado": "bradford city",
+    "liga_id": 87,
+    "short_name": "Bradford"
+  },
+  {
+    "id_bzzoiro": 16,
+    "nome": "Brentford",
+    "nome_normalizado": "brentford",
+    "liga_id": 87,
+    "short_name": "Brentford"
+  },
+  {
+    "id_bzzoiro": 1432,
+    "nome": "Bristol Rovers",
+    "nome_normalizado": "bristol rovers",
+    "liga_id": 87,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 1424,
+    "nome": "Bromley",
+    "nome_normalizado": "bromley",
+    "liga_id": 87,
+    "short_name": "Bromley"
+  },
+  {
+    "id_bzzoiro": 1420,
+    "nome": "Burton Albion",
+    "nome_normalizado": "burton albion",
+    "liga_id": 87,
+    "short_name": "Burton"
+  },
+  {
+    "id_bzzoiro": 4747,
+    "nome": "Bury FC",
+    "nome_normalizado": "bury fc",
+    "liga_id": 87,
+    "short_name": "Bury"
+  },
+  {
+    "id_bzzoiro": 1413,
+    "nome": "Cambridge United",
+    "nome_normalizado": "cambridge united",
+    "liga_id": 87,
+    "short_name": "Cambridge"
+  },
+  {
+    "id_bzzoiro": 1882,
+    "nome": "Carlisle United",
+    "nome_normalizado": "carlisle united",
+    "liga_id": 87,
+    "short_name": "Carlisle"
+  },
+  {
+    "id_bzzoiro": 1426,
+    "nome": "Cheltenham Town",
+    "nome_normalizado": "cheltenham town",
+    "liga_id": 87,
+    "short_name": "Cheltenham"
+  },
+  {
+    "id_bzzoiro": 1888,
+    "nome": "Chester FC",
+    "nome_normalizado": "chester fc",
+    "liga_id": 87,
+    "short_name": "Chester"
+  },
+  {
+    "id_bzzoiro": 1434,
+    "nome": "Chesterfield",
+    "nome_normalizado": "chesterfield",
+    "liga_id": 87,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 1438,
+    "nome": "Colchester United",
+    "nome_normalizado": "colchester united",
+    "liga_id": 87,
+    "short_name": "Colchester"
+  },
+  {
+    "id_bzzoiro": 203,
+    "nome": "Coventry City",
+    "nome_normalizado": "coventry city",
+    "liga_id": 87,
+    "short_name": "Coventry"
+  },
+  {
+    "id_bzzoiro": 1447,
+    "nome": "Crawley Town",
+    "nome_normalizado": "crawley town",
+    "liga_id": 87,
+    "short_name": "Crawley"
+  },
+  {
+    "id_bzzoiro": 1448,
+    "nome": "Crewe Alexandra",
+    "nome_normalizado": "crewe alexandra",
+    "liga_id": 87,
+    "short_name": "Crewe"
+  },
+  {
+    "id_bzzoiro": 2525,
+    "nome": "Dagenham & Redbridge",
+    "nome_normalizado": "dagenham & redbridge",
+    "liga_id": 87,
+    "short_name": "Dag & Red"
+  },
+  {
+    "id_bzzoiro": 4677,
+    "nome": "Darlington",
+    "nome_normalizado": "darlington",
+    "liga_id": 87,
+    "short_name": "Darlington"
+  },
+  {
+    "id_bzzoiro": 1253,
+    "nome": "Doncaster Rovers",
+    "nome_normalizado": "doncaster rovers",
+    "liga_id": 87,
+    "short_name": "Doncaster"
+  },
+  {
+    "id_bzzoiro": 1443,
+    "nome": "Exeter City",
+    "nome_normalizado": "exeter city",
+    "liga_id": 87,
+    "short_name": "Exeter"
+  },
+  {
+    "id_bzzoiro": 1444,
+    "nome": "Fleetwood Town",
+    "nome_normalizado": "fleetwood town",
+    "liga_id": 87,
+    "short_name": "Fleetwood"
+  },
+  {
+    "id_bzzoiro": 1893,
+    "nome": "Forest Green Rovers",
+    "nome_normalizado": "forest green rovers",
+    "liga_id": 87,
+    "short_name": "Forest Green"
+  },
+  {
+    "id_bzzoiro": 1433,
+    "nome": "Gillingham",
+    "nome_normalizado": "gillingham",
+    "liga_id": 87,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 1418,
+    "nome": "Grimsby Town",
+    "nome_normalizado": "grimsby town",
+    "liga_id": 87,
+    "short_name": "Grimsby"
+  },
+  {
+    "id_bzzoiro": 1431,
+    "nome": "Harrogate Town",
+    "nome_normalizado": "harrogate town",
+    "liga_id": 87,
+    "short_name": "Harrogate"
+  },
+  {
+    "id_bzzoiro": 2778,
+    "nome": "Hartlepool United",
+    "nome_normalizado": "hartlepool united",
+    "liga_id": 87,
+    "short_name": "Hartlepool"
+  },
+  {
+    "id_bzzoiro": 2524,
+    "nome": "Hereford FC",
+    "nome_normalizado": "hereford fc",
+    "liga_id": 87,
+    "short_name": "Hereford"
+  },
+  {
+    "id_bzzoiro": 1439,
+    "nome": "Leyton Orient",
+    "nome_normalizado": "leyton orient",
+    "liga_id": 87,
+    "short_name": "Leyton Orient"
+  },
+  {
+    "id_bzzoiro": 1415,
+    "nome": "Lincoln City",
+    "nome_normalizado": "lincoln city",
+    "liga_id": 87,
+    "short_name": "Lincoln"
+  },
+  {
+    "id_bzzoiro": 1251,
+    "nome": "Luton Town",
+    "nome_normalizado": "luton town",
+    "liga_id": 87,
+    "short_name": "Luton"
+  },
+  {
+    "id_bzzoiro": 6303,
+    "nome": "Macclesfield Town",
+    "nome_normalizado": "macclesfield town",
+    "liga_id": 87,
+    "short_name": "Macclesfield"
+  },
+  {
+    "id_bzzoiro": 1427,
+    "nome": "Mansfield Town",
+    "nome_normalizado": "mansfield town",
+    "liga_id": 87,
+    "short_name": "Mansfield"
+  },
+  {
+    "id_bzzoiro": 1256,
+    "nome": "Milton Keynes Dons",
+    "nome_normalizado": "milton keynes dons",
+    "liga_id": 87,
+    "short_name": "MK Dons"
+  },
+  {
+    "id_bzzoiro": 4756,
+    "nome": "Morecambe",
+    "nome_normalizado": "morecambe",
+    "liga_id": 87,
+    "short_name": "Morecambe"
+  },
+  {
+    "id_bzzoiro": 1442,
+    "nome": "Northampton Town",
+    "nome_normalizado": "northampton town",
+    "liga_id": 87,
+    "short_name": "Northampton"
+  },
+  {
+    "id_bzzoiro": 1437,
+    "nome": "Notts County",
+    "nome_normalizado": "notts county",
+    "liga_id": 87,
+    "short_name": "Notts County"
+  },
+  {
+    "id_bzzoiro": 1446,
+    "nome": "Oldham Athletic",
+    "nome_normalizado": "oldham athletic",
+    "liga_id": 87,
+    "short_name": "Oldham"
+  },
+  {
+    "id_bzzoiro": 211,
+    "nome": "Oxford United",
+    "nome_normalizado": "oxford united",
+    "liga_id": 87,
+    "short_name": "Oxford Utd"
+  },
+  {
+    "id_bzzoiro": 1258,
+    "nome": "Plymouth Argyle",
+    "nome_normalizado": "plymouth argyle",
+    "liga_id": 87,
+    "short_name": "Plymouth"
+  },
+  {
+    "id_bzzoiro": 212,
+    "nome": "Portsmouth",
+    "nome_normalizado": "portsmouth",
+    "liga_id": 87,
+    "short_name": "Portsmouth"
+  },
+  {
+    "id_bzzoiro": 1417,
+    "nome": "Port Vale",
+    "nome_normalizado": "port vale",
+    "liga_id": 87,
+    "short_name": "Port Vale"
+  },
+  {
+    "id_bzzoiro": 3702,
+    "nome": "Rochdale",
+    "nome_normalizado": "rochdale",
+    "liga_id": 87,
+    "short_name": "Rochdale"
+  },
+  {
+    "id_bzzoiro": 1425,
+    "nome": "Rotherham United",
+    "nome_normalizado": "rotherham united",
+    "liga_id": 87,
+    "short_name": "Rotherham"
+  },
+  {
     "id_bzzoiro": 18,
     "nome": "Arsenal",
     "nome_normalizado": "arsenal",
@@ -348,6 +3281,188 @@
     "nome_normalizado": "cardiff city",
     "liga_id": 1,
     "short_name": "Cardiff"
+  },
+  {
+    "id_bzzoiro": 2097,
+    "nome": "AC Oulu",
+    "nome_normalizado": "ac oulu",
+    "liga_id": 55,
+    "short_name": "Oulu"
+  },
+  {
+    "id_bzzoiro": 2170,
+    "nome": "EIF",
+    "nome_normalizado": "eif",
+    "liga_id": 55,
+    "short_name": "EIF"
+  },
+  {
+    "id_bzzoiro": 2143,
+    "nome": "FC Haka",
+    "nome_normalizado": "fc haka",
+    "liga_id": 55,
+    "short_name": "Haka"
+  },
+  {
+    "id_bzzoiro": 2126,
+    "nome": "FC Honka",
+    "nome_normalizado": "fc honka",
+    "liga_id": 55,
+    "short_name": "Honka"
+  },
+  {
+    "id_bzzoiro": 2101,
+    "nome": "FC Lahti",
+    "nome_normalizado": "fc lahti",
+    "liga_id": 55,
+    "short_name": "Lahti"
+  },
+  {
+    "id_bzzoiro": 6284,
+    "nome": "FC Viikingit",
+    "nome_normalizado": "fc viikingit",
+    "liga_id": 55,
+    "short_name": ""
+  },
+  {
+    "id_bzzoiro": 2094,
+    "nome": "FF Jaro",
+    "nome_normalizado": "ff jaro",
+    "liga_id": 55,
+    "short_name": "Jaro"
+  },
+  {
+    "id_bzzoiro": 5454,
+    "nome": "HIFK",
+    "nome_normalizado": "hifk",
+    "liga_id": 55,
+    "short_name": "HIFK"
+  },
+  {
+    "id_bzzoiro": 2096,
+    "nome": "HJK",
+    "nome_normalizado": "hjk",
+    "liga_id": 55,
+    "short_name": "HJK"
+  },
+  {
+    "id_bzzoiro": 2095,
+    "nome": "IF Gnistan",
+    "nome_normalizado": "if gnistan",
+    "liga_id": 55,
+    "short_name": "Gnistan"
+  },
+  {
+    "id_bzzoiro": 2102,
+    "nome": "IFK Mariehamn",
+    "nome_normalizado": "ifk mariehamn",
+    "liga_id": 55,
+    "short_name": "Mariehamn"
+  },
+  {
+    "id_bzzoiro": 417,
+    "nome": "Ilves",
+    "nome_normalizado": "ilves",
+    "liga_id": 55,
+    "short_name": "Ilves"
+  },
+  {
+    "id_bzzoiro": 2098,
+    "nome": "Inter Turku",
+    "nome_normalizado": "inter turku",
+    "liga_id": 55,
+    "short_name": "Inter"
+  },
+  {
+    "id_bzzoiro": 2115,
+    "nome": "JJK Jyväskylä",
+    "nome_normalizado": "jjk jyväskylä",
+    "liga_id": 55,
+    "short_name": "JJK"
+  },
+  {
+    "id_bzzoiro": 2130,
+    "nome": "KPV",
+    "nome_normalizado": "kpv",
+    "liga_id": 55,
+    "short_name": "KPV"
+  },
+  {
+    "id_bzzoiro": 2206,
+    "nome": "KTP",
+    "nome_normalizado": "ktp",
+    "liga_id": 55,
+    "short_name": "KTP"
+  },
+  {
+    "id_bzzoiro": 377,
+    "nome": "Kuopion Palloseura",
+    "nome_normalizado": "kuopion palloseura",
+    "liga_id": 55,
+    "short_name": "KuPS"
+  },
+  {
+    "id_bzzoiro": 2131,
+    "nome": "MyPa",
+    "nome_normalizado": "mypa",
+    "liga_id": 55,
+    "short_name": "MyPa"
+  },
+  {
+    "id_bzzoiro": 2108,
+    "nome": "PK-35",
+    "nome_normalizado": "pk-35",
+    "liga_id": 55,
+    "short_name": "PK-35"
+  },
+  {
+    "id_bzzoiro": 6822,
+    "nome": "PK-35 Vantaa",
+    "nome_normalizado": "pk-35 vantaa",
+    "liga_id": 55,
+    "short_name": "PK-35 Vantaa"
+  },
+  {
+    "id_bzzoiro": 6472,
+    "nome": "PS Kemi Kings",
+    "nome_normalizado": "ps kemi kings",
+    "liga_id": 55,
+    "short_name": "PS Kemi"
+  },
+  {
+    "id_bzzoiro": 2135,
+    "nome": "RoPS",
+    "nome_normalizado": "rops",
+    "liga_id": 55,
+    "short_name": "RoPS"
+  },
+  {
+    "id_bzzoiro": 2100,
+    "nome": "SJK",
+    "nome_normalizado": "sjk",
+    "liga_id": 55,
+    "short_name": "SJK"
+  },
+  {
+    "id_bzzoiro": 2145,
+    "nome": "Tampere United",
+    "nome_normalizado": "tampere united",
+    "liga_id": 55,
+    "short_name": "Tampere"
+  },
+  {
+    "id_bzzoiro": 2099,
+    "nome": "Turun Palloseura",
+    "nome_normalizado": "turun palloseura",
+    "liga_id": 55,
+    "short_name": "TPS"
+  },
+  {
+    "id_bzzoiro": 2093,
+    "nome": "VPS",
+    "nome_normalizado": "vps",
+    "liga_id": 55,
+    "short_name": "VPS"
   },
   {
     "id_bzzoiro": 7799,
