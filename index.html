@@ -2192,12 +2192,13 @@ document.addEventListener("click",async e=>{
 });
 function renderAoVivo(L){
   const pl=renderPlacar(DATA.PL),nt=renderNotif();
-  // Adiciona jogos europeus ao vivo/próximos
-  const jogosEuropaAoVivo = getJogosEuropaHoje(DATA.J, 1).filter(j => j.estado === "em_direto" || j.estado === "agendado");
+  // Apenas jogos de hoje (fuso Lisboa)
+  const todayKey = dayKey(new Date());
+  const jogosEuropaHoje = getJogosEuropaHoje(DATA.J, 1).filter(j => dayKey(new Date(j.inicio_utc)) === todayKey);
   let h = nt + pl;
-  if(jogosEuropaAoVivo.length > 0){
-    h += `<h2 style="margin-top:24px">⚽ Competições Europeias (Agora / Próximas)</h2>`;
-    h += jogosEuropaAoVivo.map(gameCard).join("");
+  if(jogosEuropaHoje.length > 0){
+    h += `<h2 style="margin-top:24px">⚽ Competições Europeias (Hoje)</h2>`;
+    h += jogosEuropaHoje.map(gameCard).join("");
   }
   return h;
 }
