@@ -107,6 +107,20 @@ COMPETITIONS = {
         cache_file="site/data/jogos_dfb_pokal.json",
         source_priority=[Source.OPENLIGADB, Source.API_FOOTBALL, Source.FOOTBALL_DATA],
     ),
+    "primeira_liga": CompetitionConfig(
+        key="primeira_liga", nome_pt="Liga Portugal", nome_curto="Liga Portugal",
+        apifootball_id=94, footballdata_code="PPL", thesportsdb_id=4661,
+        espn_slug="por.1",
+        cache_file="site/data/jogos_primeira_liga.json",
+        source_priority=[Source.API_FOOTBALL, Source.FOOTBALL_DATA, Source.THESPORTSDB, Source.ESPN],
+    ),
+    "premier_league": CompetitionConfig(
+        key="premier_league", nome_pt="Premier League", nome_curto="Premier League",
+        apifootball_id=39, footballdata_code="PL", thesportsdb_id=4328,
+        espn_slug="eng.1",
+        cache_file="site/data/jogos_premier_league.json",
+        source_priority=[Source.API_FOOTBALL, Source.FOOTBALL_DATA, Source.THESPORTSDB, Source.ESPN],
+    ),
 }
 
 # ─── Imports & Globals ───────────────────────────────────────────
