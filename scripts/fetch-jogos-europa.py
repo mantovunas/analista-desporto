@@ -90,7 +90,7 @@ FD_KEY = os.getenv("FOOTBALL_DATA_KEY")
 CACHE_DIR = Path("site/data")
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
-MAX_CACHE_AGE_HOURS = 6  # marca desatualizado se mais velho
+MAX_CACHE_AGE_HOURS = 48  # marca desatualizado se mais velho (2 dias)
 REQUEST_DELAY = 0.5  # segundos entre pedidos
 MAX_RETRIES = 3
 
@@ -202,11 +202,11 @@ def parse_utc_date(date_str: str) -> Optional[str]:
 
 # ─── TheSportsDB ─────────────────────────────────────────────────
 def fetch_thesportsdb(comp: Dict, season: str) -> List[Dict]:
-    """Busca jogos via TheSportsDB (eventsseason + eventsround fallback)"""
+    """Busca jogos via TheSportsDB (eventsseason + eventsround fallback) - época completa"""
     league_id = comp["thesportsdb_id"]
     all_games = []
 
-    # 1. eventsseason
+    # 1. eventsseason - dá a época toda (limitado a ~15 no free)
     url = f"{THESPORTSDB_BASE}/eventsseason.php"
     params = {"id": league_id, "s": season}
     resp = http_get(url, params=params)
@@ -221,10 +221,10 @@ def fetch_thesportsdb(comp: Dict, season: str) -> List[Dict]:
                 all_games.append(game)
         print(f"  TheSportsDB eventsseason: {len(all_games)} jogos")
 
-    # Se eventsseason deu rate limit ou poucos jogos, tentar eventsround
-    if resp.status_code == 429 or len(all_games) < 10:
-        print(f"  TheSportsDB: a tentar eventsround...")
-        for round_num in range(1, 10):  # até 9 jornadas
+    # Se eventsseason deu rate limit ou poucos jogos, tentar eventsround para mais jornadas
+    if resp.status_code == 429 or len(all_games) < 50:
+        print(f"  TheSportsDB: a tentar eventsround para época completa...")
+        for round_num in range(1, 50):  # até 49 jornadas (época completa)
             url = f"{THESPORTSDB_BASE}/eventsround.php"
             params = {"id": league_id, "r": str(round_num), "s": season}
             resp = http_get(url, params=params)
@@ -247,7 +247,7 @@ def fetch_thesportsdb(comp: Dict, season: str) -> List[Dict]:
                         round_games += 1
                 print(f"    eventsround r={round_num}: {round_games} jogos")
                 if round_games == 0:
-                    # Jornada vazia, continua
+                    # Jornada vazia, continua (pode haver jornadas vazias no meio)
                     continue
             else:
                 break
@@ -335,11 +335,12 @@ def fetch_apifootball(comp: Dict, season: int) -> List[Dict]:
         return []
 
     headers = {"x-apisports-key": AF_KEY}
-    from_date = (date.today() - timedelta(days=14)).isoformat()
-    to_date = (date.today() + timedelta(days=14)).isoformat()
+    # Época completa: agosto a maio do ano seguinte
+    season_start = date(season, 8, 1).isoformat()
+    season_end = date(season + 1, 5, 31).isoformat()
 
     url = f"{APIFOOTBALL_BASE}/fixtures"
-    params = {"league": league_id, "season": season, "from": from_date, "to": to_date}
+    params = {"league": league_id, "season": season, "from": season_start, "to": season_end}
 
     all_games = []
     page = 1
@@ -371,7 +372,7 @@ def fetch_apifootball(comp: Dict, season: int) -> List[Dict]:
             break
         page += 1
 
-    print(f"  API-Football: {len(all_games)} jogos")
+    print(f"  API-Football: {len(all_games)} jogos (época {season}-{season+1})")
     return all_games
 
 def parse_apifootball_fixture(fx: Dict) -> Optional[Dict]:
@@ -444,11 +445,13 @@ def fetch_footballdata(comp: Dict) -> List[Dict]:
         return []
 
     headers = {"X-Auth-Token": FD_KEY}
-    from_date = (date.today() - timedelta(days=14)).isoformat()
-    to_date = (date.today() + timedelta(days=14)).isoformat()
+    # Época completa: agosto a maio
+    season = current_season()
+    season_start = date(season, 8, 1).isoformat()
+    season_end = date(season + 1, 5, 31).isoformat()
 
     url = f"{FOOTBALLDATA_BASE}/competitions/{code}/matches"
-    params = {"dateFrom": from_date, "dateTo": to_date}
+    params = {"dateFrom": season_start, "dateTo": season_end}
 
     resp = http_get(url, headers=headers, params=params)
     time.sleep(REQUEST_DELAY)
@@ -465,7 +468,7 @@ def fetch_footballdata(comp: Dict) -> List[Dict]:
         if game:
             all_games.append(game)
 
-    print(f"  football-data.org: {len(all_games)} jogos")
+    print(f"  football-data.org: {len(all_games)} jogos (época {season}-{season+1})")
     return all_games
 
 def parse_footballdata_match(m: Dict) -> Optional[Dict]:

@@ -2,9 +2,9 @@ name: Fetch Jogos Competições Europeias
 
 on:
   schedule:
-    # A cada 3 horas (alinhado com news-pipeline: 0, 3, 6, 9, 12, 15, 18, 21 UTC)
-    # Lisboa inverno = UTC+0, verão = UTC+1
-    - cron: "0 */3 * * *"
+    # A cada 2 dias às 06:00 UTC (cobre adiamentos, mudanças de TV, etc.)
+    # Lisboa inverno = UTC+0, verão = UTC+1 → 06:00 ou 07:00 Lisboa
+    - cron: "0 6 */2 * *"
   workflow_dispatch:  # Botão para correr manualmente
 
 permissions:

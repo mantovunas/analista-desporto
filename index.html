@@ -2478,30 +2478,21 @@ function teamPanel(team){
 
   const allFuture = [...futureAnalyzed.map(r=>({...r, source:'analyzed'})), ...futureExtra.map(r=>({...r, source:'extra'})), ...futureFixtures.map(r=>({...r, source:'fixture'})), ...futureEuropa.map(r=>({...r, source:'europa'}))].sort((a,b)=>(a.inicio_utc||a.data||a.data_utc).localeCompare(b.inicio_utc||b.data||b.data_utc));
 
-  // Estado para "Carregar mais"
-  const teamState = window.__teamState || (window.__teamState = {});
-  if(!teamState[team]) teamState[team] = {showAll: false};
-  const showAll = teamState[team].showAll;
-  const displayGames = showAll ? allFuture : allFuture.slice(0, 5);
-  const hasMore = allFuture.length > 5 && !showAll;
-
+  // Mostra TODOS os jogos até ao final da época (sem paginação)
   if(allFuture.length){
-    h+=`<h2>Próximos jogos${hasMore ? ` (mostrando 5 de ${allFuture.length})` : ` (${allFuture.length})`}</h2>`;
-    h+=`<div class="card">`+displayGames.map(r=>{
+    h+=`<h2>Próximos jogos (${allFuture.length} até final da época)</h2>`;
+    h+=`<div class="card">`+allFuture.map(r=>{
       const isAnalyzed = r.source==='analyzed';
       const isFixture = r.source==='fixture';
+      const isEuropa = r.source==='europa';
       const k = new Date(r.inicio_utc||r.data||r.data_utc);
       const iconHome = clubIconImg(r.casa, 28);
       const iconAway = clubIconImg(r.fora, 28);
       const liga = r.liga || '';
-      const hasProbs = isAnalyzed && fin(r);
-      const label = isAnalyzed ? ' (analisado)' : isFixture ? ' (calendário)' : '';
+      const hasProbs = (isAnalyzed || isEuropa) && fin(r);
+      const label = isAnalyzed ? ' (analisado)' : isFixture ? ' (calendário)' : isEuropa ? ' (europa)' : '';
       return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${hasProbs?`<span class="sc" style="margin:0 8px">${fin(r).map(x=>Math.round(x*100)).join("/")}</span>`:''} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span><div class="muted">${fmtDay(k)} às ${fmtHour(k)} · ${esc(liga)}${label}</div></div>${hasProbs?`<div class="bar" style="margin-top:6px"><i class="h" style="width:${fin(r)[0]*100}%"></i><i class="d" style="width:${fin(r)[1]*100}%"></i><i class="a" style="width:${fin(r)[2]*100}%"></i></div><div class="probs" style="margin-top:4px"><span>🏠 ${pct(fin(r)[0])}</span><span>🤝 ${pct(fin(r)[1])}</span><span>✈️ ${pct(fin(r)[2])}</span></div>`:''}</div>`;
     }).join("")+`</div>`;
-
-    if(hasMore){
-      h+=`<div style="text-align:center;margin:12px 0"><button class="btn sec" onclick="toggleTeamGames('${escHtml(team)}')">Carregar mais (${allFuture.length - 5} jogos)</button></div>`;
-    }
   } else {
     h+=`<h2>Próximos jogos</h2>`+empty("Sem jogos agendados para esta equipa.");
   }
