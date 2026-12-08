@@ -18,7 +18,7 @@
   script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com;
-  img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://a.espncdn.com https://site.api.espn.com https://github.githubassets.com;
+  img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://github.githubusercontent.com https://a.espncdn.com https://site.api.espn.com https://github.githubassets.com https://*.png;
   connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io https://cdn.jsdelivr.net https://fantasy.premierleague.com https://raw.githubusercontent.com https://radar-golo.mantovunascomercial.workers.dev;
   frame-ancestors 'none';
   base-uri 'self';
@@ -4277,9 +4277,6 @@ function draw(){
   document.getElementById("aovivo").innerHTML=renderAoVivo(DATA.L);
   document.getElementById("equipa").innerHTML=renderEquipa();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
-  if (DATA.J) {
-    document.getElementById("jogos-europa").innerHTML=renderJogosEuropa(DATA.J);
-  }
   bindTeamButtons();updateTeamBtn();
   const a=document.getElementById("selL"),b=document.getElementById("selM");
   if(a) a.onchange=()=>{renderEpoca.st.liga=a.value;draw()};
@@ -4303,13 +4300,18 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
     }
     renderFantasyHub();
   }
-  if(btn.dataset.t==="jogos-europa" && DATA.J) {
-    document.getElementById("jogos-europa").innerHTML=renderJogosEuropa(DATA.J);
-  }
 });
 (async()=>{
-  // Carrega dados principais + duelo_grupo (pode não existir) + fixtures + news_final + jogos competições europeias de site/data/
-  const [P,K,S,E,X,G,F,J]=await Promise.all([load("previsoes.csv"),load("sugestoes.csv"),load("simulacao.csv"),load("equipas.csv"),load("outras_ligas.csv"),load("duelo_grupo.csv"),load("fixtures.csv"),load("site/data/jogos_competicoes.json")]);
+  // Carrega dados principais + fixtures + news_final + jogos competições europeias
+  const [P,K,S,E,X,G,F,J]=await Promise.all([
+    load("previsoes.csv"),
+    load("sugestoes.csv"),
+    load("simulacao.csv"),
+    load("equipas.csv"),
+    load("outras_ligas.csv"),
+    load("fixtures.csv"),
+    load("jogos_competicoes.json")
+  ]);
   // news_final.json está em site/data/ não em historico/
   let N={};
   try{const r=await fetchWithTimeout("site/data/news_final.json?t="+Math.floor(Date.now()/60000), {}, 10000); if(r.ok) N=await r.json();}catch(e){}
