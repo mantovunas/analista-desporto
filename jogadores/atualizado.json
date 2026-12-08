@@ -1,9 +1,9 @@
 {
-  "data_hora": "2026-12-07T21:50:40.176750",
-  "total_pedidos": 4,
-  "total_jogadores": 15595,
+  "data_hora": "2026-12-08T15:26:27.678343",
+  "total_pedidos": 1,
+  "total_jogadores": 15618,
   "total_equipas": 545,
-  "total_fotos": 15594,
+  "total_fotos": 15598,
   "ligas": [
     "Liga Profesional de Fútbol",
     "A-League Men",
@@ -21,7 +21,5 @@
     "Veikkausliiga",
     "Ligue 1"
   ],
-  "ratelimit_headers": {
-    "retry-after": "60"
-  }
+  "ratelimit_headers": {}
 }
