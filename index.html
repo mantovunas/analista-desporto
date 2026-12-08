@@ -2708,8 +2708,20 @@ function renderLigas(){
       jornadasOrdenadas.forEach(jornada => {
         const jogosJornada = jornadas[jornada];
         const primeiroJogo = new Date(jogosJornada[0].inicio_utc);
-        const labelJornada = jornada === dayKey(new Date()) ? `Jornada ${jornada} (Hoje)` : `Jornada ${jornada}`;
-        h += `<h2 style="margin:20px 0 10px">${esc(labelJornada)}</h2>`;
+        const ultimoJogo = new Date(jogosJornada[jogosJornada.length - 1].inicio_utc);
+        const isHoje = jornada === dayKey(new Date());
+
+        // Jornada number on left, date range on right
+        const jornadaLabel = `Jornada ${jornada}`;
+        const dateRange = primeiroJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'}) +
+          (primeiroJogo.getTime() !== ultimoJogo.getTime()
+            ? ' – ' + ultimoJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'})
+            : '');
+
+        h += `<h2 style="margin:20px 0 10px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:800;color:${isHoje ? 'var(--accent)' : 'var(--ink)'}">${esc(jornadaLabel)}${isHoje ? ' (Hoje)' : ''}</span>
+          <span style="font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap">${esc(dateRange)}</span>
+        </h2>`;
         h += jogosJornada.map(renderJogoLigas).join("");
       });
 
