@@ -642,7 +642,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="aovivo">Ao vivo</button>
   <button role="tab" aria-selected="false" data-t="equipa">A minha equipa</button>
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
-  <button role="tab" aria-selected="false" data-t="jogos-europa">Jogos Europa</button>
   <button role="tab" aria-selected="false" data-t="fantasy">Fantasy</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
 </nav>
@@ -651,7 +650,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="aovivo"></section>
 <section id="equipa"></section>
 <section id="epoca"></section>
-<section id="jogos-europa"></section>
 <section id="fantasy"></section>
 <section id="noticias"></section>
 <dialog id="dlg"></dialog>
@@ -1967,54 +1965,44 @@ function renderNoticias(newsData){
   return h;
 }
 
-function renderJogosEuropa(J){
-  if(!J || !J.competicoes) return empty("Sem dados de jogos das competições europeias.");
+// Helper: obtém jogos europeus (próximos 3 dias, com probabilidades se tiver fin)
+function getJogosEuropaHoje(J, maxDias=3){
+  if(!J || !J.competicoes) return [];
+  const now = new Date();
+  const maxDate = new Date(now.getTime() + maxDias * 86400000);
+  const jogos = [];
 
-  const compOrder = ["champions", "europa", "conference", "liga2", "liga3"];
-  let h = "";
-
-  for(const key of compOrder){
-    const comp = J.competicoes[key];
-    if(!comp || !comp.jogos || comp.jogos.length === 0) continue;
-
-    const nome = comp.competicao || key;
-    const fonte = comp.fonte || "desconhecida";
-    const atualizado = comp.atualizado_em ? new Date(comp.atualizado_em).toLocaleString("pt-PT", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", timeZone:"Europe/Lisbon"}) : "desconhecido";
-    const desatualizado = comp.desatualizado ? ` <span style="color:var(--bad)">⚠️ Dados desatualizados</span>` : "";
-
-    // Agrupa por data
-    const days = {};
-    comp.jogos.forEach(j => {
-      const dia = dayKey(new Date(j.inicio_utc));
-      (days[dia] ??= []).push(j);
-    });
-
-    const dayKeys = Object.keys(days).sort();
-    if(dayKeys.length === 0) continue;
-
-    h += `<h2>${esc(nome)} <span class="muted" style="font-size:12px;font-weight:400">(fonte: ${esc(fonte)}, atualizado ${esc(atualizado)})${desatualizado}</span></h2>`;
-
-    for(const dk of dayKeys.slice(0, 3)){ // mostra até 3 dias
-      const d = new Date(days[dk][0].inicio_utc);
-      const label = dk === dayKey(new Date()) ? "Hoje" : fmtDay(d);
-      h += `<h3 style="margin:16px 0 8px;font-size:14px;font-weight:700;color:var(--muted)">${esc(label)}</h3>`;
-      h += days[dk].map(gameCard).join("");
+  for(const key of ["champions", "europa", "conference", "liga2", "liga3"]){
+    const comp = J.competicoes?.[key];
+    if(!comp || !comp.jogos) continue;
+    for(const j of comp.jogos){
+      const dt = new Date(j.inicio_utc);
+      if(dt >= now && dt <= maxDate){
+        jogos.push({...j, competencia: comp.competicao || key, fonte: comp.fonte});
+      }
     }
   }
 
-  return h || empty("Sem jogos agendados para as competições europeias nos próximos dias.");
+  // Ordena por data
+  jogos.sort((a,b) => new Date(a.inicio_utc) - new Date(b.inicio_utc));
+  return jogos;
 }
 
 function renderHoje(P){
   const now=new Date();
   const up=P.filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=new Date(now-3*3600e3)).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
+
+  // Adiciona jogos europeus (próximos 3 dias) aos jogos analisados
+  const jogosEuropa = getJogosEuropaHoje(DATA.J, 3);
+  const upCombined = [...up, ...jogosEuropa].sort((a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc));
+
   const days={};
-  up.forEach(r=>{(days[dayKey(new Date(r.inicio_utc))]??=[]).push(r)});
+  upCombined.forEach(r=>{(days[dayKey(new Date(r.inicio_utc))]??=[]).push(r)});
   let h="";
   // "Jogo do dia" = só jogos de HOJE. Se hoje já não há nenhum por começar, usa o próximo dia com jogos e diz que é o próximo;
   const today=dayKey(now);
   const sameDay=(r,k)=>dayKey(new Date(r.inicio_utc))===k;
-  let cand=up.filter(r=>fin(r)&&sameDay(r,today)&&new Date(r.inicio_utc)>new Date(now.getTime()+30*60e3));
+  let cand=upCombined.filter(r=>fin(r)&&sameDay(r,today)&&new Date(r.inicio_utc)>new Date(now.getTime()+30*60e3));
   let heroTag="O jogo do dia";
   if(!cand.length){
     const nextKey=Object.keys(days).find(k=>k!==today&&days[k].some(r=>fin(r)));
@@ -2034,8 +2022,7 @@ function renderHoje(P){
   if(rec.length){
     h+=`<h2>Resultados recentes</h2><div class="card">`+rec.slice(0,10).map(r=>{
       const f=fin(r),top=f?argmax(f):null,ok=top===resIdx(r);
-      return `<div class="res"><div class="m"><b>${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}</b><div class="muted">${f?`previsto: ${["casa","empate","fora"][top]} ${pct(f[top])}`:""}</div></div><div class="s ${ok?"ok":"no"}">${ok?"✅":"❌"}</div></div>`}).join("")+`</div>`;
-  }
+      return `<div class="res"><div class="m"><b>${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}</b><div class="muted">${f?`previsto: ${["casa","empate","fora"][top]} ${pct(f[top])}`:""}</div></div><div class="s ${ok?"ok":"no"}">${ok?"✅":"❌"}</div></div>`}).join("")+`</div>`};
   return h;
 }
 function groupDuel(G){
@@ -2208,7 +2195,14 @@ document.addEventListener("click",async e=>{
 });
 function renderAoVivo(L){
   const pl=renderPlacar(DATA.PL),nt=renderNotif();
-  return nt+pl;
+  // Adiciona jogos europeus ao vivo/próximos
+  const jogosEuropaAoVivo = getJogosEuropaHoje(DATA.J, 1).filter(j => j.estado === "em_direto" || j.estado === "agendado");
+  let h = nt + pl;
+  if(jogosEuropaAoVivo.length > 0){
+    h += `<h2 style="margin-top:24px">⚽ Competições Europeias (Agora / Próximas)</h2>`;
+    h += jogosEuropaAoVivo.map(gameCard).join("");
+  }
+  return h;
 }
 function renderAoVivoMain(L){
   if(!L) return `<div class="lead"><div class="k">Edição especial</div><div class="big"><span class="n" style="font-size:clamp(64px,19vw,120px)">Ao vivo</span></div><div class="cap">Todos os dias o grupo vota no jogo a seguir ao vivo. Quando começar, aparece aqui o resultado e as probabilidades a mudar.</div><div class="cap">Ainda não houve nenhum jogo ao vivo.</div></div>`;
@@ -2374,8 +2368,11 @@ async function refreshLive(){
 function renderEpoca(S){
   if(!S.length) return empty("A corrida da época é publicada às segundas-feiras.");
   const leagues=[...new Set(S.map(r=>r.liga))];
-  const st=renderEpoca.st||(renderEpoca.st={liga:leagues[0],met:"p_titulo"});
-  if(!leagues.includes(st.liga)) st.liga=leagues[0];
+  // Adiciona competições europeias se tiverem dados de simulação
+  const euroLeagues = ["Liga dos Campeões", "Liga Europa", "Liga Conferência"];
+  const allLeagues = [...leagues, ...euroLeagues.filter(l => leagues.includes(l) || S.some(r => r.liga === l))];
+  const st=renderEpoca.st||(renderEpoca.st={liga:allLeagues[0],met:"p_titulo"});
+  if(!allLeagues.includes(st.liga)) st.liga=allLeagues[0];
   const rows=S.filter(r=>r.liga===st.liga),dates=[...new Set(rows.map(r=>r.data))].sort();
   const by={};rows.forEach(r=>{(by[r.equipa]??={})[r.data]=num(r[st.met])});
   const last=dates[dates.length-1],prev=dates[dates.length-2];
@@ -2384,7 +2381,7 @@ function renderEpoca(S){
   const ser=teams.slice(0,topN).map((t,i)=>({name:short(t),color:PAL[i%PAL.length],pts:dates.map(d=>by[t][d]??null)}));
   const mx=Math.max(.1,...ser.flatMap(s=>s.pts.filter(v=>v!=null)));
   const name={p_titulo:"campeão",p_champions:"Champions",p_descida:"descida"}[st.met];
-  let h=`<select id="selL" aria-label="Liga">${leagues.map(l=>`<option ${l===st.liga?"selected":""}>${esc(l)}</option>`).join("")}</select>
+  let h=`<select id="selL" aria-label="Liga">${allLeagues.map(l=>`<option ${l===st.liga?"selected":""}>${esc(l)}</option>`).join("")}</select>
    <select id="selM" aria-label="Métrica"><option value="p_titulo" ${st.met==="p_titulo"?"selected":""}>Ser campeão</option><option value="p_champions" ${st.met==="p_champions"?"selected":""}>Champions</option><option value="p_descida" ${st.met==="p_descida"?"selected":""}>Descer</option></select>`;
   if(teams.length&&by[teams[0]][last]!=null){const v0=by[teams[0]][last]*100;h+=`<div class="lead"><div class="k">Favorito a ${name} · ${esc(st.liga)}</div><div class="big"><span class="n">${v0<10?v0.toFixed(1):Math.round(v0)}</span><span class="p">%</span></div><div class="cap serif" style="font-family:var(--serif);font-weight:800;font-size:28px;color:var(--ink)">${esc(short(teams[0]))}</div></div>`}
   h+=`<div class="card"><b>Probabilidade de ${name}</b><div class="muted">Simulação semanal da época. Atualizado em ${new Date(last+"T12:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"long"})}.</div>${lineChart(ser,{yMin:0,yMax:[.04,.08,.2,.4,.8,1].find(v=>v>=mx)||1,labels:dates.map(d=>new Date(d+"T12:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"short"}))})}</div>`;
@@ -2469,12 +2466,17 @@ function botVsTeam(team){
 }
 function teamPanel(team){
   let h="";
-  // Todos os jogos futuros (analisados + outras ligas + fixtures completos da época)
+  // Todos os jogos futuros (analisados + outras ligas + fixtures completos da época + competições europeias)
   const now = Date.now();
   const futureAnalyzed = (DATA.P||[]).filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
   const futureExtra = (DATA.X||[]).filter(r=>r.estado==="agendado"&&new Date(r.data)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data.localeCompare(b.data));
   const futureFixtures = (DATA.F||[]).filter(r=>new Date(r.data_utc)>=now&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data_utc.localeCompare(b.data_utc));
-  const allFuture = [...futureAnalyzed.map(r=>({...r, source:'analyzed'})), ...futureExtra.map(r=>({...r, source:'extra'})), ...futureFixtures.map(r=>({...r, source:'fixture'}))].sort((a,b)=>(a.inicio_utc||a.data||a.data_utc).localeCompare(b.inicio_utc||b.data||b.data_utc));
+
+  // Jogos europeus (próximos 30 dias) para esta equipa
+  const jogosEuropaEquipa = getJogosEuropaHoje(DATA.J, 30).filter(j => sameTeam(j.casa, team) || sameTeam(j.fora, team));
+  const futureEuropa = jogosEuropaEquipa.map(j => ({...j, source:'europa', data: j.inicio_utc.split('T')[0], data_utc: j.inicio_utc}));
+
+  const allFuture = [...futureAnalyzed.map(r=>({...r, source:'analyzed'})), ...futureExtra.map(r=>({...r, source:'extra'})), ...futureFixtures.map(r=>({...r, source:'fixture'})), ...futureEuropa.map(r=>({...r, source:'europa'}))].sort((a,b)=>(a.inicio_utc||a.data||a.data_utc).localeCompare(b.inicio_utc||b.data||b.data_utc));
 
   // Estado para "Carregar mais"
   const teamState = window.__teamState || (window.__teamState = {});
