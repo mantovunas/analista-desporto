@@ -2408,7 +2408,7 @@ function renderLigas(){
   // De DATA.X (outras ligas/fixtures)
   (DATA.X||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
   // De DATA.F (fixtures API-Football)
-  (DATA.F||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
+  (Array.isArray(DATA.F) ? DATA.F : []).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
   // De DATA.J (competições europeias)
   if (DATA.J && DATA.J.competicoes) {
     Object.values(DATA.J.competicoes).forEach(c => { if(c.competicao) ligasSet.add(c.competicao); });
@@ -2459,7 +2459,7 @@ function renderLigas(){
       });
 
       // DATA.F - fixtures API-Football
-      (DATA.F||[]).forEach(r => {
+      (Array.isArray(DATA.F) ? DATA.F : []).forEach(r => {
         if((!ligaSel || r.liga === ligaSel) && new Date(r.data_utc) >= new Date()) {
           todosJogos.push({...r, source: 'fixture', liga: r.liga, inicio_utc: r.data_utc});
         }
