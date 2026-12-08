@@ -2438,14 +2438,18 @@ function renderLigas(){
     const container = document.getElementById("ligasContainer");
     if(!sel || !container) return;
 
-    function renderLigasFiltrada() {
-      const ligaSel = sel.value;
-      const hoje = dayKey(new Date());
+    // Estado para paginação
+    const ligasState = {
+      todosJogos: [],
+      indiceAtual: 0,
+      TAMANHO_PAGINA: 15
+    };
 
-      // Reúne TODOS os jogos da época (passados e futuros) de todas as fontes
+    function prepararTodosJogos() {
+      const ligaSel = sel.value;
       let todosJogos = [];
 
-      // DATA.P - jogos analisados (pendentes e resolvidos)
+      // DATA.P - jogos analisados
       (DATA.P||[]).forEach(r => {
         if((!ligaSel || r.liga === ligaSel)) {
           todosJogos.push({...r, source: 'analyzed', liga: r.liga});
@@ -2478,20 +2482,37 @@ function renderLigas(){
         });
       }
 
-      // Filtrar por liga selecionada
-      let jogosFiltrados = todosJogos.filter(j => !ligaSel || j.liga === ligaSel);
+      // Filtrar apenas jogos a partir de hoje (08/12/2026)
+      const hoje = new Date();
+      hoje.setHours(0,0,0,0);
+
+      let jogosFiltrados = todosJogos.filter(j => {
+        const dataJogo = new Date(j.inicio_utc);
+        return dataJogo >= hoje && (!ligaSel || j.liga === ligaSel);
+      });
 
       // Ordenar por data
       jogosFiltrados.sort((a,b) => new Date(a.inicio_utc) - new Date(b.inicio_utc));
 
-      if(jogosFiltrados.length === 0) {
-        container.innerHTML = empty("Sem jogos agendados para esta liga.");
+      ligasState.todosJogos = jogosFiltrados;
+      ligasState.indiceAtual = 0;
+    }
+
+    function renderProximaPagina() {
+      const { todosJogos, indiceAtual, TAMANHO_PAGINA } = ligasState;
+      const proximoIndice = indiceAtual + TAMANHO_PAGINA;
+      const jogosPagina = todosJogos.slice(indiceAtual, proximoIndice);
+
+      if (jogosPagina.length === 0) {
+        // Esconde botão se não há mais jogos
+        const btn = container.querySelector('.btn-carregar-mais');
+        if (btn) btn.style.display = 'none';
         return;
       }
 
       // Agrupar por data
       const dias = {};
-      jogosFiltrados.forEach(j => {
+      jogosPagina.forEach(j => {
         const dia = dayKey(new Date(j.inicio_utc));
         (dias[dia] ??= []).push(j);
       });
@@ -2504,13 +2525,47 @@ function renderLigas(){
         h += dias[dia].map(renderJogoLigas).join("");
       });
 
-      container.innerHTML = h || empty("Sem jogos agendados.");
+      // Se é a primeira página, substitui o conteúdo; senão adiciona
+      if (indiceAtual === 0) {
+        container.innerHTML = h;
+      } else {
+        container.innerHTML += h;
+      }
+
+      // Atualiza índice
+      ligasState.indiceAtual = proximoIndice;
+
+      // Adiciona/atualiza botão "Carregar mais" se houver mais jogos
+      if (proximoIndice < todosJogos.length) {
+        let btn = container.querySelector('.btn-carregar-mais');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.className = 'btn btn-carregar-mais';
+          btn.style.cssText = 'margin:16px auto;display:block;padding:12px 24px;font-size:14px;font-weight:600';
+          btn.textContent = `Carregar mais (${todosJogos.length - proximoIndice} restantes)`;
+          btn.onclick = renderProximaPagina;
+          container.appendChild(btn);
+        } else {
+          btn.textContent = `Carregar mais (${todosJogos.length - proximoIndice} restantes)`;
+        }
+      } else {
+        // Remove botão se não há mais jogos
+        const btn = container.querySelector('.btn-carregar-mais');
+        if (btn) btn.remove();
+      }
+    }
+
+    function renderLigasFiltrada() {
+      ligasState.TAMANHO_PAGINA = 15;
+      prepararTodosJogos();
+      container.innerHTML = '';
+      renderProximaPagina();
     }
 
     // Render inicial
     renderLigasFiltrada();
 
-    // Event listener
+    // Event listener para mudança de liga
     sel.addEventListener("change", renderLigasFiltrada);
   }, 0);
 
