@@ -1990,34 +1990,31 @@ function getJogosEuropaHoje(J, maxDias=3){
 
 function renderHoje(P){
   const now=new Date();
-  const up=P.filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=new Date(now-3*3600e3)).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
+  const today=dayKey(now);
 
-  // Adiciona jogos europeus (próximos 3 dias) aos jogos analisados
-  const jogosEuropa = getJogosEuropaHoje(DATA.J, 3);
+  // Jogos analisados de hoje (apenas hoje)
+  const up=P.filter(r=>r.estado==="pendente"&&dayKey(new Date(r.inicio_utc))===today).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
+
+  // Jogos europeus de hoje
+  const jogosEuropa = getJogosEuropaHoje(DATA.J, 1);
   const upCombined = [...up, ...jogosEuropa].sort((a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc));
 
-  const days={};
-  upCombined.forEach(r=>{(days[dayKey(new Date(r.inicio_utc))]??=[]).push(r)});
   let h="";
-  // "Jogo do dia" = só jogos de HOJE. Se hoje já não há nenhum por começar, usa o próximo dia com jogos e diz que é o próximo;
-  const today=dayKey(now);
-  const sameDay=(r,k)=>dayKey(new Date(r.inicio_utc))===k;
-  let cand=upCombined.filter(r=>fin(r)&&sameDay(r,today)&&new Date(r.inicio_utc)>new Date(now.getTime()+30*60e3));
-  let heroTag="O jogo do dia";
-  if(!cand.length){
-    const nextKey=Object.keys(days).find(k=>k!==today&&days[k].some(r=>fin(r)));
-    if(nextKey){cand=days[nextKey].filter(r=>fin(r));heroTag="Próximo jogo em destaque · "+fmtDay(new Date(cand[0].inicio_utc))}
-  }
+  // "Jogo do dia" = só jogos de HOJE com probabilidades
+  let cand=upCombined.filter(r=>fin(r)&&new Date(r.inicio_utc)>new Date(now.getTime()+30*60e3));
   if(cand.length){
     const sc=r=>10*((FAMOUS.some(f=>nrm(r.casa).includes(f))?1:0)+(FAMOUS.some(f=>nrm(r.fora).includes(f))?1:0))+(LFAME[r.liga]||0)+2*(1-Math.max(...fin(r)));
-    h+=heroCard(cand.reduce((a,b)=>sc(b)>sc(a)?b:a),heroTag);
+    h+=heroCard(cand.reduce((a,b)=>sc(b)>sc(a)?b:a),"O jogo do dia");
   }
-  const keys=Object.keys(days).slice(0,3);
-  for(const k of keys){
-    const d=new Date(days[k][0].inicio_utc);
-    h+=`<h2>${k===today?"Hoje":fmtDay(d)}</h2>`+days[k].map(gameCard).join("");
+
+  // Jogos de hoje
+  if(upCombined.length){
+    h+=`<h2>Hoje</h2>`+upCombined.map(gameCard).join("");
+  } else {
+    h=empty("Sem jogos para hoje. O bot publica a análise todas as manhãs.");
   }
-  if(!keys.length) h=empty("Sem jogos analisados para já. O bot publica a análise todas as manhãs.");
+
+  // Resultados recentes (últimas 36h)
   const rec=P.filter(r=>r.estado==="resolvida"&&new Date(r.inicio_utc)>new Date(now-36*3600e3)).sort((a,b)=>b.inicio_utc.localeCompare(a.inicio_utc));
   if(rec.length){
     h+=`<h2>Resultados recentes</h2><div class="card">`+rec.slice(0,10).map(r=>{
