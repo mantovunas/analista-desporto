@@ -20,7 +20,6 @@
   font-src 'self' https://fonts.gstatic.com;
   img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://github.githubusercontent.com https://a.espncdn.com https://site.api.espn.com https://github.githubassets.com https://*.png;
   connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io https://cdn.jsdelivr.net https://fantasy.premierleague.com https://raw.githubusercontent.com https://radar-golo.mantovunascomercial.workers.dev;
-  frame-ancestors 'none';
   base-uri 'self';
   form-action 'self';
 ">
@@ -2569,36 +2568,6 @@ function renderLigas(){
         renderLigasFiltrada();
       });
     });
-  }, 0);
-
-  return h;
-}
-          btn.style.cssText = 'margin:16px auto;display:block;padding:12px 24px;font-size:14px;font-weight:600';
-          btn.textContent = `Carregar mais (${todosJogos.length - proximoIndice} restantes)`;
-          btn.onclick = renderProximaPagina;
-          container.appendChild(btn);
-        } else {
-          btn.textContent = `Carregar mais (${todosJogos.length - proximoIndice} restantes)`;
-        }
-      } else {
-        // Remove botão se não há mais jogos
-        const btn = container.querySelector('.btn-carregar-mais');
-        if (btn) btn.remove();
-      }
-    }
-
-    function renderLigasFiltrada() {
-      ligasState.TAMANHO_PAGINA = 15;
-      prepararTodosJogos();
-      container.innerHTML = '';
-      renderProximaPagina();
-    }
-
-    // Render inicial
-    renderLigasFiltrada();
-
-    // Event listener para mudança de liga
-    sel.addEventListener("change", renderLigasFiltrada);
   }, 0);
 
   return h;
