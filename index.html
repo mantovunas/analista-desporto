@@ -2478,7 +2478,6 @@ function renderLigas(){
       }
 
       // Filtrar por liga selecionada
-      const ligaSel = document.getElementById("ligasFilter")?.value || "";
       let jogosFiltrados = todosJogos.filter(j => !ligaSel || j.liga === ligaSel);
 
       // Ordenar por data
