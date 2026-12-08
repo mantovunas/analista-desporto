@@ -827,7 +827,9 @@ function calibChart(points){
 /* ---------- secções ---------- */
 function gameCard(r){
   const f=fin(r);if(!f) return "";
-  const k=new Date(r.inicio_utc);
+  const rawDate = r.inicio_utc || r.data_utc;
+  const k = rawDate ? new Date(rawDate) : null;
+  if(!k || isNaN(k.getTime())) return ""; // Skip invalid dates
   const conf={alta:"🟢 confiança alta",média:"🟡 confiança média",baixa:"🔴 confiança baixa"}[r.confianca]||"";
   // Ícones dos clubes (20px)
   const iconHome = clubIconImg(r.casa, 28);
@@ -847,7 +849,11 @@ const LFAME={"Champions League":6,"Premier League":3,"La Liga":3,"Liga Portugal"
 const nrm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and|1)\b/g," ").replace(/\s+/g," ").trim();
 const sameTeam=(a,b)=>{a=nrm(a);b=nrm(b);return a.length>2&&b.length>2&&(a===b||a.includes(b)||b.includes(a))};
 function heroCard(r,tag){
-  const f=fin(r),k=new Date(r.inicio_utc),i=f.indexOf(Math.max(...f));
+  const f=fin(r);
+  const rawDate = r.inicio_utc || r.data_utc;
+  const k = rawDate ? new Date(rawDate) : null;
+  if(!k || isNaN(k.getTime())) return "";
+  const i=f.indexOf(Math.max(...f));
   const win=i===0?esc(short(r.casa))+" ganha":i===2?esc(short(r.fora))+" ganha":"Empate";
   const iconHome = clubIconImg(r.casa, 48);
   const iconAway = clubIconImg(r.fora, 48);
@@ -2755,7 +2761,9 @@ function renderJogoLigas(r){
 
 // Helper para renderizar jogo na aba "A minha equipa" (COM previsões)
 function renderJogoEquipa(r){
-  const k = new Date(r.inicio_utc||r.data||r.data_utc);
+  const rawDate = r.inicio_utc || r.data || r.data_utc;
+  const k = rawDate ? new Date(rawDate) : null;
+  if(!k || isNaN(k.getTime())) return "";
   const iconHome = clubIconImg(r.casa, 28);
   const iconAway = clubIconImg(r.fora, 28);
   const isAnalyzed = r.source==='analyzed';

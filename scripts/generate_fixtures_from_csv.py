@@ -126,6 +126,35 @@ def main():
     # Sort by date
     all_fixtures.sort(key=lambda r: r["data_utc"])
 
+    # Calculate jornada for each league properly
+    # Group by league, sort by date, assign jornada by counting games
+    # Standard European leagues: 18 teams = 9 games per jornada = 34 jornadas
+    # Premier League: 20 teams = 10 games per jornada = 38 jornadas
+    # Championship: 24 teams = 12 games per jornada = 46 jornadas
+
+    from collections import defaultdict
+    league_games = defaultdict(list)
+    for fixture in all_fixtures:
+        league_games[fixture["liga"]].append(fixture)
+
+    for league, games in league_games.items():
+        # Sort games by date
+        games.sort(key=lambda r: r["data_utc"])
+
+        # Determine games per jornada based on league size
+        # Count unique teams
+        teams = set()
+        for g in games:
+            teams.add(g["casa"])
+            teams.add(g["fora"])
+        num_teams = len(teams)
+        games_per_jornada = num_teams // 2
+
+        # Assign jornada by counting games sequentially
+        for i, game in enumerate(games):
+            jornada_num = (i // games_per_jornada) + 1
+            game["jornada"] = jornada_num
+
     # Write CSV
     output_path = "historico/fixtures.csv"
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
