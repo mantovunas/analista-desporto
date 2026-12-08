@@ -847,8 +847,8 @@ def parse_footballdata_match(m: Dict) -> Optional[Dict]:
 # ─── ESPN ────────────────────────────────────────────────────────
 ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 
-def fetch_espn(comp: Dict) -> List[Dict]:
-    slug = comp.get("espn_slug")
+def fetch_espn(comp: CompetitionConfig) -> List[Dict]:
+    slug = comp.espn_slug
     if not slug: return []
     url = f"{ESPN_BASE}/{slug}/scoreboard"
     resp = http_get_with_retry(url, source=Source.ESPN)
@@ -859,7 +859,7 @@ def fetch_espn(comp: Dict) -> List[Dict]:
     for e in data.get("events", []):
         game = parse_espn_event(e)
         if game: all_games.append(game)
-    print(f"  ESPN ({comp.get('espn_slug')}): {len(all_games)} jogos")
+    print(f"  ESPN ({comp.espn_slug}): {len(all_games)} jogos")
     return all_games
 
 def parse_espn_event(e: Dict) -> Optional[Dict]:
