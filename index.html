@@ -2864,19 +2864,9 @@ function updateUserAvatar() {
       };
       logoutBtn.dataset.listenerAdded = "true";
     }
-    } else {
+  } else {
     if (userAvatar) userAvatar.style.display = "none";
     if (teamBtn) teamBtn.style.display = "inline-flex";
-  }
-
-  // Also update logout button visibility
-  const logoutBtn = document.getElementById("logoutBtn");
-  if (logoutBtn) {
-    if (currentUser && currentUser.email) {
-      logoutBtn.style.display = "inline-flex";
-    } else {
-      logoutBtn.style.display = "none";
-    }
   }
 }
 function openTeamDialog(first=false){
