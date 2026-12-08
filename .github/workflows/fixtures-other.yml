@@ -3,8 +3,8 @@ name: Fetch Fixtures - Other Leagues
 on:
   schedule:
     # Every 2 days at 06:00 UTC (Tue, Sat) - offset from top leagues
-    # Other leagues: more stable schedules
-    # ~15 requests per run = ~7.5/day average
+    # Other leagues: more stable schedules (2nd divisions + other European + Americas + Asia)
+    # ~30 requests per run = ~15/day average (well under 100/day free tier)
     - cron: "0 6 * * 1,5"
   workflow_dispatch:  # manual trigger
 

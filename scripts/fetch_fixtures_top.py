@@ -46,6 +46,16 @@ TOP_LEAGUES = {
     106: ("SPL", "Scottish Premiership"),
     144: ("BEL", "Pro League Belgium"),
     179: ("TUR", "Süper Lig"),
+    203: ("AUT", "Bundesliga Austria"),
+    207: ("SUI", "Super League Switzerland"),
+    218: ("DEN", "Superliga Denmark"),
+    239: ("GRE", "Super League Greece"),
+    119: ("BSA", "Brasileirão"),
+    128: ("ARG", "Liga Profesional Argentina"),
+    301: ("MLS", "Major League Soccer"),
+    345: ("J1", "J1 League Japan"),
+    169: ("MEX", "Liga MX"),
+    204: ("ROS", "Russian Premier League"),
 
     # European competitions
     2: ("CL", "Champions League"),

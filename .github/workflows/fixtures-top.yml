@@ -4,7 +4,7 @@ on:
   schedule:
     # Every 2 days at 06:00 UTC (Mon, Wed, Fri, Sun)
     # Top leagues: frequent TV changes, postponements
-    # ~12 requests per run = ~6/day average
+    # ~28 requests per run = ~14/day average (well under 100/day free tier)
     - cron: "0 6 * * 0,2,4,6"
   workflow_dispatch:  # manual trigger
 

@@ -76,6 +76,9 @@ h2{font-size:16px;margin:22px 0 10px}
 .probs{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted)}
+.liga-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s}
+.liga-chip.active,.liga-chip.active:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.liga-chip:hover:not(.active){border-color:var(--accent);color:var(--accent)}
 .res{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .res:last-child{border-bottom:0}
 .res .m{min-width:0}.res .m b{font-weight:600}
@@ -2603,8 +2606,8 @@ function renderLigas(){
   (DATA.P||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
   // De DATA.X (outras ligas/fixtures)
   (DATA.X||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
-  // De DATA.F (fixtures API-Football)
-  (Array.isArray(DATA.F) ? DATA.F : []).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
+  // De DATA.G (fixtures.csv - array com todos os jogos da época)
+  (Array.isArray(DATA.G) ? DATA.G : []).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
   // De DATA.J (competições europeias)
   if (DATA.J && DATA.J.competicoes) {
     Object.values(DATA.J.competicoes).forEach(c => { if(c.competicao) ligasSet.add(c.competicao); });
@@ -2617,8 +2620,8 @@ function renderLigas(){
   // Botões de filtro por liga (chips horizontais com scroll)
   h += `<div class="card" style="margin-bottom:16px">
     <div id="ligasFilterChips" style="display:flex;gap:8px;flex-wrap:wrap;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none">
-      <button class="liga-chip active" data-liga="" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">Todas</button>
-      ${ligas.map(l => `<button class="liga-chip" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">${escHtml(l)}</button>`).join("")}
+      <button class="liga-chip active" data-liga="" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">Todas</button>
+      ${ligas.map(l => `<button class="liga-chip" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">${escHtml(l)}</button>`).join("")}
     </div>
   </div>`;
 
@@ -2651,8 +2654,8 @@ function renderLigas(){
         }
       });
 
-      // DATA.F - fixtures API-Football
-      (Array.isArray(DATA.F) ? DATA.F : []).forEach(r => {
+      // DATA.G - fixtures.csv (array com todos os jogos da época)
+      (Array.isArray(DATA.G) ? DATA.G : []).forEach(r => {
         if(!ligaSel || r.liga === ligaSel) {
           todosJogos.push({...r, source: 'fixture', liga: r.liga, inicio_utc: r.data_utc, jornada: r.jornada || ""});
         }
@@ -4708,7 +4711,7 @@ function draw(){
   document.getElementById("aovivo").innerHTML=renderAoVivo(DATA.L);
   document.getElementById("equipa").innerHTML=renderEquipa();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
-  if (DATA.F || DATA.X || DATA.J) {
+  if (DATA.G || DATA.X || DATA.J) {
     document.getElementById("ligas").innerHTML=renderLigas();
   }
   bindTeamButtons();updateTeamBtn();

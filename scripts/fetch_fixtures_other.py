@@ -21,10 +21,32 @@ BASE = "https://v3.football.api-sports.io"
 HEADERS = {"x-apisports-key": AF_KEY}
 
 # OTHER LEAGUES - more stable schedules
-# ~20 requests per run
+# ~30 requests per run (2nd divisions + other European + Americas + Asia)
 OTHER_LEAGUES = {
     # Other European 2nd divisions
     89: ("ED2", "Eerste Divisie"),
+    142: ("SD2", "Primera Federación Spain"),
+    137: ("SB2", "Serie C Italy"),
+    80: ("BL3", "3. Liga Germany"),
+    63: ("FL3", "National France"),
+
+    # Other European leagues (1st divisions)
+    106: ("SPL", "Scottish Premiership"),
+    144: ("BEL", "Pro League Belgium"),
+    179: ("TUR", "Süper Lig"),
+    203: ("AUT", "Bundesliga Austria"),
+    207: ("SUI", "Super League Switzerland"),
+    218: ("DEN", "Superliga Denmark"),
+    239: ("GRE", "Super League Greece"),
+    204: ("ROS", "Russian Premier League"),
+    205: ("CRO", "HNL Croatia"),
+    206: ("CZE", "First League Czech Republic"),
+    208: ("POL", "Ekstraklasa Poland"),
+    210: ("ROU", "Liga I Romania"),
+    211: ("SRB", "SuperLiga Serbia"),
+    212: ("SVK", "Super Liga Slovakia"),
+    213: ("SVN", "PrvaLiga Slovenia"),
+    214: ("UKR", "Premier League Ukraine"),
 
     # Americas
     119: ("BSA", "Brasileirão"),
@@ -32,17 +54,8 @@ OTHER_LEAGUES = {
     301: ("MLS", "Major League Soccer"),
     169: ("MEX", "Liga MX"),
 
-    # Other European leagues
-    203: ("AUT", "Bundesliga Austria"),
-    207: ("SUI", "Super League Switzerland"),
-    218: ("DEN", "Superliga Denmark"),
-    239: ("GRE", "Super League Greece"),
-
     # Asia
     345: ("J1", "J1 League Japan"),
-
-    # Other
-    204: ("ROS", "Russian Premier League"),
 }
 
 # Época atual (começa em agosto)
