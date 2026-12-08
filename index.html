@@ -2153,17 +2153,18 @@ function renderHoje(P){
     h+=heroCard(cand.reduce((a,b)=>sc(b)>sc(a)?b:a),"O jogo do dia");
   }
 
-  // Jogos de hoje - separados por "com previsão" e "sem previsão"
+  // Jogos de hoje - APLICAR PREVISÕES ESTATÍSTICAS A TODOS SEM PREVISÃO
   const comPrevisao = upCombined.filter(r => fin(r));
-  const semPrevisao = upCombined.filter(r => !fin(r));
+  let semPrevisao = upCombined.filter(r => !fin(r));
 
-  if(comPrevisao.length || semPrevisao.length){
-    if(comPrevisao.length){
-      h+=`<h2>Hoje (com previsão)</h2>`+comPrevisao.map(gameCard).join("");
-    }
-    if(semPrevisao.length){
-      h+=`<h2>Hoje (outras ligas - sem previsão)</h2>`+semPrevisao.map(r => renderJogoSemPrevisao(r)).join("");
-    }
+  // Aplicar previsões estatísticas a TODOS os jogos sem previsão
+  semPrevisao = applyStatisticalPredictions(semPrevisao);
+
+  // Agora TODOS têm previsão - combinar
+  const todosComPrevisao = [...comPrevisao, ...semPrevisao].sort((a,b)=>new Date(a.inicio_utc||a.data_utc)-new Date(b.inicio_utc||b.data_utc));
+
+  if(todosComPrevisao.length){
+    h+=`<h2>Hoje (${todosComPrevisao.length} jogos)</h2>`+todosComPrevisao.map(gameCard).join("");
   } else {
     h=empty("Sem jogos para hoje.");
   }
@@ -2177,19 +2178,6 @@ function renderHoje(P){
   return h;
 }
 
-// Helper para renderizar jogo SEM previsão (apenas calendário)
-function renderJogoSemPrevisao(r){
-  const k = new Date(r.inicio_utc||r.data_utc);
-  const iconHome = clubIconImg(r.casa, 28);
-  const iconAway = clubIconImg(r.fora, 28);
-
-  return `<div class="card game">
-    <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
-    <div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
-    <div class="muted" style="text-align:center;padding:8px;color:var(--muted)">Sem previsão disponível para esta liga</div>
-    <div class="muted" style="font-size:12px;margin-top:4px">${esc(r.liga)} (calendário)</div>
-  </div>`;
-}
 function groupDuel(G){
   const sc=(G||[]).filter(r=>r.grupo_ok!=="");
   if(!sc.length) return "";
