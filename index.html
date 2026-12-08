@@ -13,6 +13,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Radar do Golo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com;
+  img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://a.espncdn.com https://site.api.espn.com;
+  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io https://cdn.jsdelivr.net https://fantasy.premierleague.com;
+  frame-ancestors 'none';
+  base-uri 'self';
+  form-action 'self';
+">
 <style>
 :root{
   --bg:#f5f6f8; --card:#ffffff; --ink:#15191f; --muted:#5d6672; --line:#e3e6ea;
@@ -602,7 +613,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   .fantasy-subnav button { padding: 10px 14px; font-size: 10px; }
 }
 </style>
-<link rel="stylesheet" href="dna/style.css">
 <script type="importmap">
 {
   "imports": {
@@ -617,7 +627,6 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
      NOTA: Google Fonts CSS não usa SRI pois o conteúdo pode mudar.
      ATENÇÃO: hashes abaixo são placeholders - substituir pelos reais em produção. -->
 <script src="config.js"></script>
-<link rel="stylesheet" href="dna/style.css">
 </head>
 <body>
 <div class="wrap">
@@ -633,9 +642,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="aovivo">Ao vivo</button>
   <button role="tab" aria-selected="false" data-t="equipa">A minha equipa</button>
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
-  <button role="tab" aria-selected="false" data-t="dna">Team DNA</button>
   <button role="tab" aria-selected="false" data-t="fantasy">Fantasy</button>
-  <button role="tab" aria-selected="false" data-t="como">Como funciona</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
 </nav>
 
@@ -643,9 +650,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="aovivo"></section>
 <section id="equipa"></section>
 <section id="epoca"></section>
-<section id="dna"></section>
 <section id="fantasy"></section>
-<section id="como"></section>
 <section id="noticias"></section>
 <dialog id="dlg"></dialog>
 
@@ -2350,17 +2355,6 @@ function renderEpoca(S){
   return h;
 }
 
-function renderComo(){
-  let qn=0;const q=(t,a)=>`<details class="card faq"><summary><span class="qn">${String(++qn).padStart(2,"0")}</span><b>${t}</b></summary><p class="muted" style="font-size:14.5px;margin:10px 0 0">${a}</p></details>`;
-  return `<div class="lead" style="text-align:left"><div class="k">Radar do Golo · Manual de leitura</div><div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(34px,10vw,56px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Probabilidades honestas, <i style="color:var(--accent)">com as contas à vista.</i></div><div class="cap">Um bot de Telegram que analisa jogos todos os dias e um site que mostra se tem razão.</div></div>`+
-  q("De onde vêm as percentagens?","De duas fontes: um modelo estatístico (golos esperados de cada equipa, a partir dos resultados desta e das últimas épocas) e o consenso das casas de apostas, depois de retirada a margem. O resultado final é sobretudo o mercado, com um toque do modelo, porque nos nossos testes o mercado é mais certeiro que o modelo sozinho.")+
-  q("O bot dá conselhos de apostas?","Não. As sugestões são odds que ficam acima do consenso, e servem para medir se o bot encontra valor. Um palpite provável não é o mesmo que um bom negócio: quanto mais provável, mais baixa a odd. Aposta com responsabilidade.")+
-  q("Como sei que não apagam os falhanços?","As previsões são gravadas num repositório público do GitHub antes dos jogos, com a hora de cada alteração. Qualquer pessoa pode ver o histórico completo.")+
-  q("O que é a “confiança”?","Indica quantos jogos o modelo tem de cada equipa e se há sinais de incerteza: muitas baixas ou casas de apostas em desacordo fazem-na descer. Não muda as percentagens.")+
-    q("O que é “o bot está afinado?”","Compara o que o bot diz com o que acontece. Se disser 60% muitas vezes e acontecer perto de 60% das vezes, está bem calibrado.")+
-  q("E o ao vivo?","Para o jogo escolhido pelo grupo, a mensagem do Telegram atualiza-se durante o jogo com a probabilidade recalculada pelo resultado e pelo tempo que falta. Há um pequeno atraso em relação à televisão.")+
-  q("Limites","Não conta lesões nem onzes (exceto lesões da Premier League), nem transferências, nem motivação. São estimativas estatísticas e podem falhar.");
-}
 /* ---------- equipa favorita (guardada neste telemóvel, sem contas) ---------- */
 const KEY="radar_equipa";
 function getTeam(){try{return localStorage.getItem(KEY)||""}catch(e){return ""}}
@@ -3615,7 +3609,7 @@ async function renderFantasyFriends() {
     <div class="lead" style="text-align:left">
       <div class="k">Fantasy · Amigos</div>
       <div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Ligas Privadas</div>
-      <div class="cap">Cria ligas com amigos. Só alcunha + código de 6 letras. Sem emails, sem contas.</div>
+      <div class="cap">Cria ligas com amigos. Só alcunha + código de 6 letras.</div>
     </div>
 
     <div class="card" style="margin-bottom:16px">
@@ -3626,7 +3620,19 @@ async function renderFantasyFriends() {
     </div>
   `;
 
-  if (myLeagues.length === 0) {
+  if (!currentUser) {
+    h += `
+      <div class="card" style="background:var(--accent);color:#fff;padding:20px;text-align:center;border-radius:12px">
+        <div style="font-size:32px;margin-bottom:8px">🔒</div>
+        <div style="font-weight:700;font-size:16px;margin-bottom:8px">Ligas privadas requerem conta</div>
+        <div style="font-size:13px;opacity:0.9;margin-bottom:16px">Cria uma conta ou entra para aceder às ligas privadas com amigos</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn" onclick="openAuthModal('signup')" style="background:#fff;color:var(--accent)">Criar conta</button>
+          <button class="btn sec" onclick="openAuthModal('login')" style="border-color:#fff;color:#fff">Entrar</button>
+        </div>
+      </div>
+    `;
+  } else if (myLeagues.length === 0) {
     h += `
       <div class="card">
         <div style="text-align:center;padding:30px">
@@ -4237,7 +4243,6 @@ function draw(){
   document.getElementById("epoca").innerHTML=renderEpoca(DATA.S);
   document.getElementById("aovivo").innerHTML=renderAoVivo(DATA.L);
   document.getElementById("equipa").innerHTML=renderEquipa();
-  document.getElementById("como").innerHTML=renderComo();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
   bindTeamButtons();updateTeamBtn();
   const a=document.getElementById("selL"),b=document.getElementById("selM");
@@ -4249,26 +4254,11 @@ function draw(){
     renderFantasyHub();
   }
 }
-let dnaLoaded=false;
-async function loadDNA(){
-  if(dnaLoaded) return;
-  dnaLoaded=true;
-  const el=document.getElementById("dna");
-  if(!el) return;
-  el.innerHTML='<div class="card" style="text-align:center;padding:40px"><div style="font-size:24px">🧬</div><div class="muted" style="margin-top:8px">A carregar Team DNA…</div></div>';
-  try{
-    const mod=await import("./dna/galaxy.js");
-    if(mod.init) await mod.init();
-  }catch(e){
-    el.innerHTML='<div class="card"><div class="muted" style="color:var(--bad)">Erro a carregar Team DNA: '+esc(e.message||e)+'</div><button class="btn sec" onclick="loadDNA()">Tentar novamente</button></div>';
-  }
-}
 document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b===btn));
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===btn.dataset.t));
   try{history.replaceState(null,"","#"+btn.dataset.t)}catch(e){}
   window.scrollTo(0,0);
-  if(btn.dataset.t==="dna") loadDNA();
   if(btn.dataset.t==="fantasy") {
     // Inicializar sub-tab do hash se existir
     const hash = location.hash.slice(1);
@@ -4421,6 +4411,12 @@ async function renderAmigosLeagueDetail(code, league) {
 
 // Amigos actions
 async function amigosCreateLeague() {
+  // Exigir autenticação
+  if (!currentUser) {
+    openAuthModal('signup');
+    return;
+  }
+
   const name = prompt("Nome da liga (3-50 chars):");
   if (!name || name.length < 3) return;
 
@@ -4439,6 +4435,12 @@ async function amigosCreateLeague() {
 }
 
 async function amigosJoinLeague(code = null) {
+  // Exigir autenticação
+  if (!currentUser) {
+    openAuthModal('signup');
+    return;
+  }
+
   const codeInput = code || prompt("Código da liga (6 letras):");
   if (!codeInput) return;
   const nickname = prompt("Tua alcunha (2-20 chars):");
