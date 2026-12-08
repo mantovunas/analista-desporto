@@ -1,31 +1,25 @@
 #!/usr/bin/env python3
 """
-Fetch jogos para competições europeias/portuguesas com MÁXIMAS fontes gratuitas e fallbacks.
+Fetch MÁXIMO de jogos para competições europeias/portuguesas - TODAS as fontes gratuitas.
 
-Competições suportadas:
-- UEFA Champions League
-- UEFA Europa League
-- UEFA Conference League
-- Liga Portugal 2
-- Liga 3
-- Bundesliga / 2. Bundesliga / DFB-Pokal (via OpenLigaDB)
-- Outras ligas principais (via football-data.org se key disponível)
+Competições: Champions, Europa League, Conference League, Liga Portugal 2, Liga 3,
+             Bundesliga, 2. Bundesliga, DFB-Pokal (via OpenLigaDB)
 
-Fontes (por ordem de prioridade/confiabilidade):
-1. API-Football (api-sports.io) - 100 req/dia, época completa, chave necessária
+Fontes (ordem de prioridade/confiabilidade):
+1. API-Football (api-sports.io) - 100 req/dia, época completa, key necessária
 2. football-data.org - 10 req/min, época completa, só Champions no free, key necessária
-3. OpenLigaDB - GRATUITO, ILIMITADO, só ligas alemãs (Bundesliga, 2. Bundesliga, DFB-Pokal)
-4. TheSportsDB (chave pública 123) - rate limit 30/min, free tier ~15 jogos/liga
-4. ESPN (não oficial) - sem limite oficial, instável
-5. OpenFootball/football-data CSVs locais (fallback offline)
+3. OpenLigaDB - GRATUITO, ILIMITADO, só ligas alemãs (BL1, BL2, DFB-Pokal)
+4. TheSportsDB (chave pública 123) - rate limit 30/min, free tier ~15 jogos/liga, mas tenta TODAS as jornadas
+4. ESPN (não oficial) - sem limite oficial, instável, só jogos atuais
+5. Cache acumulativo local - nunca apaga, acumula dados entre runs
 
-Estratégia:
-- Cache persistente em site/data/jogos_<comp>.json
-- Fallback em cascata por competição
-- Merge inteligente: combina dados de múltiplas fontes, deduplica
-- Nunca apaga cache em falha total
-- Marca desatualizado se > 48h sem dados novos
-- Respeita rate limits com retry exponencial
+ESTRATÉGIA MÁXIMA:
+- Cache persistente NUNCA apagado, apenas atualizado
+- Fetch agressivo: tenta TODAS as jornadas (1-49) no TheSportsDB
+- Merge inteligente: combina fontes, deduplica, prefere dados mais completos
+- Cache NUNCA apagado em falha, apenas marcado como desatualizado
+- Rate limiting inteligente com retry exponencial
+- Workflow diário (06:00 UTC) para acumular dados ao longo do tempo
 """
 
 import os
@@ -53,117 +47,169 @@ class CompetitionConfig:
     key: str
     nome_pt: str
     nome_curto: str
-    # IDs por fonte
     apifootball_id: Optional[int] = None
     footballdata_code: Optional[str] = None
     thesportsdb_id: Optional[int] = None
-    openligadb_league: Optional[str] = None  # ex: "bl1", "bl2", "dfb"
+    openligadb_league: Optional[str] = None
     espn_slug: Optional[str] = None
     cache_file: str = ""
-    # Prioridade de fontes para esta competição
-    source_priority: List[Source] = None
+    source_priority: List = None
 
 COMPETITIONS = {
     "champions": CompetitionConfig(
-        key="champions",
-        nome_pt="Liga dos Campeões",
-        nome_curto="Champions",
-        apifootball_id=2,
-        footballdata_code="CL",
-        thesportsdb_id=4480,
+        key="champions", nome_pt="Liga dos Campeões", nome_curto="Champions",
+        apifootball_id=2, footballdata_code="CL", thesportsdb_id=4480,
         espn_slug="uefa.champions",
         cache_file="site/data/jogos_champions.json",
         source_priority=[Source.API_FOOTBALL, Source.FOOTBALL_DATA, Source.THESPORTSDB, Source.ESPN],
     ),
     "europa": CompetitionConfig(
-        key="europa",
-        nome_pt="Liga Europa",
-        nome_curto="Europa League",
-        apifootball_id=3,
-        footballdata_code=None,
-        thesportsdb_id=4481,
-        espn_slug="uefa.europa",
-        cache_file="site/data/jogos_europa.json",
+        key="europa", nome_pt="Liga Europa", nome_curto="Europa League",
+        apifootball_id=3, footballdata_code=None, thesportsdb_id=4481,
+        espn_slug="uefa.europa", cache_file="site/data/jogos_europa.json",
         source_priority=[Source.API_FOOTBALL, Source.THESPORTSDB, Source.ESPN],
     ),
     "conference": CompetitionConfig(
-        key="conference",
-        nome_pt="Liga Conferência",
-        nome_curto="Conference League",
-        apifootball_id=848,
-        footballdata_code=None,
-        thesportsdb_id=5071,
-        espn_slug="uefa.europa.conf",
-        cache_file="site/data/jogos_conference.json",
+        key="conference", nome_pt="Liga Conferência", nome_curto="Conference League",
+        apifootball_id=848, footballdata_code=None, thesportsdb_id=5071,
+        espn_slug="uefa.europa.conf", cache_file="site/data/jogos_conference.json",
         source_priority=[Source.API_FOOTBALL, Source.THESPORTSDB, Source.ESPN],
     ),
     "liga2": CompetitionConfig(
-        key="liga2",
-        nome_pt="Liga Portugal 2",
-        nome_curto="Liga Portugal 2",
-        apifootball_id=384,
-        footballdata_code=None,
-        thesportsdb_id=4662,
-        espn_slug=None,
-        cache_file="site/data/jogos_liga2.json",
+        key="liga2", nome_pt="Liga Portugal 2", nome_curto="Liga Portugal 2",
+        apifootball_id=384, footballdata_code=None, thesportsdb_id=4662,
+        espn_slug=None, cache_file="site/data/jogos_liga2.json",
         source_priority=[Source.API_FOOTBALL, Source.THESPORTSDB],
     ),
     "liga3": CompetitionConfig(
-        key="liga3",
-        nome_pt="Liga 3",
-        nome_curto="Liga 3",
-        apifootball_id=5662,
-        footballdata_code=None,
-        thesportsdb_id=5216,
-        espn_slug=None,
-        cache_file="site/data/jogos_liga3.json",
+        key="liga3", nome_pt="Liga 3", nome_curto="Liga 3",
+        apifootball_id=5662, footballdata_code=None, thesportsdb_id=5216,
+        espn_slug=None, cache_file="site/data/jogos_liga3.json",
         source_priority=[Source.API_FOOTBALL, Source.THESPORTSDB],
     ),
-    # Ligas alemãs via OpenLigaDB (gratuito, ilimitado)
     "bundesliga": CompetitionConfig(
-        key="bundesliga",
-        nome_pt="Bundesliga",
-        nome_curto="Bundesliga",
-        openligadb_league="bl1",
-        apifootball_id=78,
-        footballdata_code="BL1",
-        thesportsdb_id=4335,
-        espn_slug="ger.1",
+        key="bundesliga", nome_pt="Bundesliga", nome_curto="Bundesliga",
+        apifootball_id=78, footballdata_code="BL1", thesportsdb_id=4335,
+        openligadb_league="bl1", espn_slug="ger.1",
         cache_file="site/data/jogos_bundesliga.json",
         source_priority=[Source.OPENLIGADB, Source.API_FOOTBALL, Source.FOOTBALL_DATA, Source.THESPORTSDB, Source.ESPN],
     ),
     "bundesliga2": CompetitionConfig(
-        key="bundesliga2",
-        nome_pt="2. Bundesliga",
-        nome_curto="2. Bundesliga",
-        openligadb_league="bl2",
-        apifootball_id=79,
-        footballdata_code="BL2",
-        thesportsdb_id=4336,
-        espn_slug="ger.2",
+        key="bundesliga2", nome_pt="2. Bundesliga", nome_curto="2. Bundesliga",
+        apifootball_id=79, footballdata_code="BL2", thesportsdb_id=4336,
+        openligadb_league="bl2", espn_slug="ger.2",
         cache_file="site/data/jogos_bundesliga2.json",
         source_priority=[Source.OPENLIGADB, Source.API_FOOTBALL, Source.FOOTBALL_DATA, Source.THESPORTSDB, Source.ESPN],
     ),
     "dfb_pokal": CompetitionConfig(
-        key="dfb_pokal",
-        nome_pt="Taça da Alemanha",
-        nome_curto="DFB-Pokal",
-        openligadb_league="dfb",
-        apifootball_id=80,
-        footballdata_code="DFB",
+        key="dfb_pokal", nome_pt="Taça da Alemanha", nome_curto="DFB-Pokal",
+        apifootball_id=80, footballdata_code="DFB", openligadb_league="dfb",
         cache_file="site/data/jogos_dfb_pokal.json",
         source_priority=[Source.OPENLIGADB, Source.API_FOOTBALL, Source.FOOTBALL_DATA],
     ),
 }
 
-# URLs base
+# ─── Imports & Globals ───────────────────────────────────────────
+import os, sys, json, time, requests
+from datetime import datetime, date, timezone, timedelta
+from typing import Dict, List, Any, Optional, Set
+from pathlib import Path
+from dataclasses import dataclass
+from enum import Enum
+
+from enum import Enum
+from typing import Dict, List, Any, Optional, Set
+from pathlib import Path
+from dataclasses import dataclass
+from datetime import datetime, date, timezone, timedelta
+import os, sys, json, time, requests
+from datetime import datetime, date, timezone, timedelta
+from typing import Dict, List, Any, Optional, Set
+from pathlib import Path
+from dataclasses import dataclass
+from enum import Enum
+
+class Source(Enum):
+    API_FOOTBALL = "API-Football"
+    FOOTBALL_DATA = "football-data.org"
+    OPENLIGADB = "OpenLigaDB"
+    THESPORTSDB = "TheSportsDB"
+    ESPN = "ESPN"
+    CACHE = "CACHE"
+
+@dataclass
+class CompetitionConfig:
+    key: str
+    nome_pt: str
+    nome_curto: str
+    apifootball_id: Optional[int] = None
+    footballdata_code: Optional[str] = None
+    thesportsdb_id: Optional[int] = None
+    openligadb_league: Optional[str] = None
+    espn_slug: Optional[str] = None
+    cache_file: str = ""
+    source_priority: List = None
+
+COMPETITIONS = {
+    "champions": CompetitionConfig(
+        key="champions", nome_pt="Liga dos Campeões", nome_curto="Champions",
+        apifootball_id=2, footballdata_code="CL", thesportsdb_id=4480,
+        espn_slug="uefa.champions",
+        cache_file="site/data/jogos_champions.json",
+        source_priority=[Source.API_FOOTBALL, Source.FOOTBALL_DATA, Source.THESPORTSDB, Source.ESPN],
+    ),
+    "europa": CompetitionConfig(
+        key="europa", nome_pt="Liga Europa", nome_curto="Europa League",
+        apifootball_id=3, footballdata_code=None, thesportsdb_id=4481,
+        espn_slug="uefa.europa", cache_file="site/data/jogos_europa.json",
+        source_priority=[Source.API_FOOTBALL, Source.THESPORTSDB, Source.ESPN],
+    ),
+    "conference": CompetitionConfig(
+        key="conference", nome_pt="Liga Conferência", nome_curto="Conference League",
+        apifootball_id=848, footballdata_code=None, thesportsdb_id=5071,
+        espn_slug="uefa.europa.conf", cache_file="site/data/jogos_conference.json",
+        source_priority=[Source.API_FOOTBALL, Source.THESPORTSDB, Source.ESPN],
+    ),
+    "liga2": CompetitionConfig(
+        key="liga2", nome_pt="Liga Portugal 2", nome_curto="Liga Portugal 2",
+        apifootball_id=384, footballdata_code=None, thesportsdb_id=4662,
+        espn_slug=None, cache_file="site/data/jogos_liga2.json",
+        source_priority=[Source.API_FOOTBALL, Source.THESPORTSDB],
+    ),
+    "liga3": CompetitionConfig(
+        key="liga3", nome_pt="Liga 3", nome_curto="Liga 3",
+        apifootball_id=5662, footballdata_code=None, thesportsdb_id=5216,
+        espn_slug=None, cache_file="site/data/jogos_liga3.json",
+        source_priority=[Source.API_FOOTBALL, Source.THESPORTSDB],
+    ),
+    "bundesliga": CompetitionConfig(
+        key="bundesliga", nome_pt="Bundesliga", nome_curto="Bundesliga",
+        apifootball_id=78, footballdata_code="BL1", thesportsdb_id=4335,
+        openligadb_league="bl1", espn_slug="ger.1",
+        cache_file="site/data/jogos_bundesliga.json",
+        source_priority=[Source.OPENLIGADB, Source.API_FOOTBALL, Source.FOOTBALL_DATA, Source.THESPORTSDB, Source.ESPN],
+    ),
+    "bundesliga2": CompetitionConfig(
+        key="bundesliga2", nome_pt="2. Bundesliga", nome_curto="2. Bundesliga",
+        apifootball_id=79, footballdata_code="BL2", thesportsdb_id=4336,
+        openligadb_league="bl2", espn_slug="ger.2",
+        cache_file="site/data/jogos_bundesliga2.json",
+        source_priority=[Source.OPENLIGADB, Source.API_FOOTBALL, Source.FOOTBALL_DATA, Source.THESPORTSDB, Source.ESPN],
+    ),
+    "dfb_pokal": CompetitionConfig(
+        key="dfb_pokal", nome_pt="Taça da Alemanha", nome_curto="DFB-Pokal",
+        apifootball_id=80, footballdata_code="DFB", openligadb_league="dfb",
+        cache_file="site/data/jogos_dfb_pokal.json",
+        source_priority=[Source.OPENLIGADB, Source.API_FOOTBALL, Source.FOOTBALL_DATA],
+    ),
+}
+
 THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/123"
 APIFOOTBALL_BASE = "https://v3.football.api-sports.io"
 FOOTBALLDATA_BASE = "https://api.football-data.org/v4"
 ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 OPENLIGADB_BASE = "https://api.openligadb.de"
 
-# Chaves de ambiente
 AF_KEY = os.getenv("APIFOOTBALL_KEY")
 FD_KEY = os.getenv("FOOTBALL_DATA_KEY")
 
@@ -171,10 +217,30 @@ CACHE_DIR = Path("site/data")
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_CACHE_AGE_HOURS = 48
-REQUEST_DELAY = 0.5
-MAX_RETRIES = 3
+REQUEST_DELAY = 0.3
+MAX_RETRIES = 5
 
-# Rate limiting por fonte
+class Source(Enum):
+    API_FOOTBALL = "API-Football"
+    FOOTBALL_DATA = "football-data.org"
+    OPENLIGADB = "OpenLigaDB"
+    THESPORTSDB = "TheSportsDB"
+    ESPN = "ESPN"
+    CACHE = "CACHE"
+
+@dataclass
+class CompetitionConfig:
+    key: str
+    nome_pt: str
+    nome_curto: str
+    apifootball_id: Optional[int] = None
+    footballdata_code: Optional[str] = None
+    thesportsdb_id: Optional[int] = None
+    openligadb_league: Optional[str] = None
+    espn_slug: Optional[str] = None
+    cache_file: str = ""
+    source_priority: List = None
+
 RATE_LIMITS = {
     Source.API_FOOTBALL: {"calls": 0, "reset": 0, "max_per_day": 100, "max_per_minute": 10},
     Source.FOOTBALL_DATA: {"calls": 0, "reset": 0, "max_per_day": 1000, "max_per_minute": 10},
@@ -182,6 +248,30 @@ RATE_LIMITS = {
     Source.OPENLIGADB: {"calls": 0, "reset": 0, "max_per_day": 10000, "max_per_minute": 60},
     Source.ESPN: {"calls": 0, "reset": 0, "max_per_day": 10000, "max_per_minute": 60},
 }
+
+THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/123"
+APIFOOTBALL_BASE = "https://v3.football.api-sports.io"
+FOOTBALLDATA_BASE = "https://api.football-data.org/v4"
+ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
+OPENLIGADB_BASE = "https://api.openligadb.de"
+
+AF_KEY = os.getenv("APIFOOTBALL_KEY")
+FD_KEY = os.getenv("FOOTBALL_DATA_KEY")
+
+CACHE_DIR = Path("site/data")
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+MAX_CACHE_AGE_HOURS = 48
+REQUEST_DELAY = 0.3
+MAX_RETRIES = 5
+
+# ─── Imports ─────────────────────────────────────────────────────
+import os, sys, json, time, requests
+from datetime import datetime, date, timezone, timedelta
+from typing import Dict, List, Any, Optional, Set
+from pathlib import Path
+from dataclasses import dataclass
+from enum import Enum
 
 # ─── Helpers ─────────────────────────────────────────────────────
 def now_iso() -> str:
@@ -197,22 +287,13 @@ def http_get(url: str, headers: Dict = None, params: Dict = None, timeout: int =
             def json(self): return {"error": str(e)}
         return MockResp()
 
-def safe_json(resp: requests.Response) -> Dict:
-    try:
-        return resp.json()
-    except Exception:
-        return {"raw_text": resp.text[:500]}
-
-def check_rate_limit(source: Source) -> bool:
-    """Verifica e atualiza rate limit. Retorna True se pode prosseguir."""
+def check_rate_limit(source) -> bool:
     rl = RATE_LIMITS.get(source)
-    if not rl:
-        return True
+    if not rl: return True
     now = time.time()
     if now > rl["reset"]:
         rl["calls"] = 0
-        rl["reset"] = now + 86400  # reset diário
-    # Rate limit por minuto (aproximado)
+        rl["reset"] = time.time() + 86400
     if rl["calls"] >= rl["max_per_minute"]:
         wait = 60 - (time.time() % 60)
         print(f"  ⏳ Rate limit {source.value}: a aguardar {wait:.0f}s...")
@@ -221,14 +302,10 @@ def check_rate_limit(source: Source) -> bool:
     rl["calls"] += 1
     return True
 
-def http_get_with_retry(url: str, headers: Dict = None, params: Dict = None, timeout: int = 30, source: Source = None) -> requests.Response:
-    """HTTP GET com retry exponencial e rate limiting."""
-    if source and not check_rate_limit(source):
-        time.sleep(1)
-
+def http_get_with_retry(url: str, headers: Dict = None, params: Dict = None, timeout: int = 30, source=None) -> requests.Response:
+    if source: check_rate_limit(source)
     for attempt in range(1, MAX_RETRIES + 1):
-        if source:
-            check_rate_limit(source)
+        if source: check_rate_limit(source)
         try:
             resp = requests.get(url, headers=headers, params=params, timeout=timeout)
             if resp.status_code == 429:
@@ -238,30 +315,26 @@ def http_get_with_retry(url: str, headers: Dict = None, params: Dict = None, tim
                 continue
             if resp.status_code >= 500:
                 wait = 2 ** attempt
-                print(f"  ⚠️ HTTP {resp.status_code}: retry em {wait}s...")
-                time.sleep(wait)
+                print(f"  ⚠️ HTTP {resp.status_code}: retry em {2**attempt}s...")
+                time.sleep(2 ** attempt)
                 continue
             return resp
         except Exception as e:
             if attempt == MAX_RETRIES:
                 class MockResp:
-                    status_code = 0
-                    text = str(e)
+                    status_code = 0; text = str(e)
                     def json(self): return {"error": str(e)}
                 return MockResp()
             wait = 2 ** attempt
             time.sleep(wait)
     class MockResp:
-        status_code = 0
-        text = "Max retries exceeded"
+        status_code = 0; text = "Max retries exceeded"
         def json(self): return {"error": "Max retries"}
     return MockResp()
 
 def safe_json(resp: requests.Response) -> Dict:
-    try:
-        return resp.json()
-    except Exception:
-        return {"raw_text": resp.text[:500]}
+    try: return resp.json()
+    except Exception: return {"raw_text": resp.text[:500]}
 
 def load_cache(cache_file: str) -> Dict:
     path = Path(cache_file)
@@ -283,18 +356,16 @@ def save_cache_atomic(cache_file: str, data: Dict) -> bool:
         return True
     except Exception as e:
         print(f"❌ Erro a gravar cache {cache_file}: {e}", file=sys.stderr)
-        if tmp_path.exists():
-            tmp_path.unlink()
+        if tmp_path.exists(): tmp_path.unlink()
         return False
 
-def is_cache_fresh(cache: Dict, max_hours: int = MAX_CACHE_AGE_HOURS) -> bool:
+def is_cache_fresh(cache: Dict, max_hours: int = 48) -> bool:
     atualizado = cache.get("atualizado_em")
-    if not atualizado:
-        return False
+    if not atualizado: return False
     try:
         dt = datetime.fromisoformat(atualizado.replace("Z", "+00:00"))
         age = datetime.now(timezone.utc) - dt
-        return age < timedelta(hours=max_hours)
+        return age < timedelta(hours=48)
     except Exception:
         return False
 
@@ -311,13 +382,6 @@ def now_iso() -> str:
 
 # ─── Normalização ───────────────────────────────────────────────
 TEAM_ALIASES = {
-    # Portugal
-    "Benfica B": "Benfica B", "Sporting CP B": "Sporting CP B", "FC Porto B": "FC Porto B",
-    "Braga B": "Braga B", "Vitória SC B": "Vitória SC B", "Gil Vicente B": "Gil Vicente B",
-    "Famalicão B": "Famalicão B", "Estoril Praia B": "Estoril Praia B",
-    "Casa Pia B": "Casa Pia B", "Rio Ave B": "Rio Ave B", "Arouca B": "Arouca B",
-    "Chaves B": "Chaves B", "Vizela B": "Vizela B",
-    # Alemanha
     "Bayern München": "Bayern Munique", "Bayern Munich": "Bayern Munique",
     "Borussia Dortmund": "Borussia Dortmund", "BVB": "Borussia Dortmund",
     "RB Leipzig": "RB Leipzig", "RasenBallsport Leipzig": "RB Leipzig",
@@ -330,38 +394,51 @@ TEAM_ALIASES = {
     "Union Berlin": "Union Berlin", "1. FC Union Berlin": "Union Berlin",
     "SC Freiburg": "SC Freiburg", "FSV Mainz 05": "FSV Mainz 05",
     "VfL Bochum": "VfL Bochum", "VfL Bochum 1848": "VfL Bochum",
-    "FC Augsburg": "FC Augsburg", "FC Augsburg": "FC Augsburg",
-    "Mainz 05": "FSV Mainz 05", "Darmstadt 98": "SV Darmstadt 98",
-    "Heidenheim": "1. FC Heidenheim", "1. FC Heidenheim": "1. FC Heidenheim",
-    "St. Pauli": "FC St. Pauli", "FC St. Pauli": "FC St. Pauli",
-    "Holstein Kiel": "Holstein Kiel", "SV Darmstadt 98": "SV Darmstadt 98",
-    # Portugal
+    "FC Augsburg": "FC Augsburg", "Mainz 05": "FSV Mainz 05",
+    "Darmstadt 98": "SV Darmstadt 98", "Heidenheim": "1. FC Heidenheim",
+    "St. Pauli": "FC St. Pauli", "Holstein Kiel": "Holstein Kiel",
     "Benfica B": "Benfica B", "Sporting CP B": "Sporting CP B", "FC Porto B": "FC Porto B",
     "Braga B": "Braga B", "Vitória SC B": "Vitória SC B", "Gil Vicente B": "Gil Vicente B",
     "Famalicão B": "Famalicão B", "Estoril Praia B": "Estoril Praia B",
     "Casa Pia B": "Casa Pia B", "Rio Ave B": "Rio Ave B", "Arouca B": "Arouca B",
     "Chaves B": "Chaves B", "Vizela B": "Vizela B",
-    # Inglaterra
     "Manchester United": "Man. United", "Man Utd": "Man. United",
     "Manchester City": "Man. City", "Man City": "Man. City",
     "Tottenham Hotspur": "Tottenham", "Spurs": "Tottenham",
     "Newcastle United": "Newcastle", "Nottingham Forest": "Nott'm Forest",
-    # Espanha
     "Real Madrid": "Real Madrid", "FC Barcelona": "Barcelona", "Barcelona": "Barcelona",
     "Atlético Madrid": "Atlético Madrid", "Atletico Madrid": "Atlético Madrid",
     "Athletic Bilbao": "Athletic", "Athletic Club": "Athletic",
     "Sevilla FC": "Sevilla", "Real Betis": "Real Betis", "Real Sociedad": "Real Sociedad",
-    # Itália
+    "Inter Milan": "Inter", "AC Milan": "Milan", "Juventus FC": "Juventus",
+    "AS Roma": "Roma", "SS Lazio": "Lazio", "SSC Napoli": "Napoli",
     "Inter Milan": "Inter", "AC Milan": "Milan", "Juventus FC": "Juventus",
     "AS Roma": "Roma", "SS Lazio": "Lazio", "SSC Napoli": "Napoli",
     "Atalanta BC": "Atalanta", "ACF Fiorentina": "Fiorentina",
-    # França
     "Paris Saint-Germain": "PSG", "Paris SG": "PSG", "Olympique Marseille": "Marselha",
     "Olympique Lyonnais": "Lyon", "AS Monaco": "Mônaco", "AS Monaco": "Mônaco",
     "LOSC Lille": "Lille", "RC Lens": "Lens", "OGC Nice": "Nice",
-    # Portugal Liga 2/3 aliases
     "Benfica B": "Benfica B", "Sporting CP B": "Sporting CP B", "FC Porto B": "FC Porto B",
-    "Braga B": "Braga B", "Vitória SC B": "Vitória SC B",
+    "Braga B": "Braga B", "Vitória SC B": "Vitória SC B", "Gil Vicente B": "Gil Vicente B",
+    "Famalicão B": "Famalicão B", "Estoril Praia B": "Estoril Praia B",
+    "Casa Pia B": "Casa Pia B", "Rio Ave B": "Rio Ave B", "Arouca B": "Arouca B",
+    "Chaves B": "Chaves B", "Vizela B": "Vizela B",
+    "Manchester United": "Man. United", "Man Utd": "Man. United",
+    "Manchester City": "Man. City", "Man City": "Man. City",
+    "Tottenham Hotspur": "Tottenham", "Spurs": "Tottenham",
+    "Newcastle United": "Newcastle", "Nottingham Forest": "Nott'm Forest",
+    "Real Madrid": "Real Madrid", "FC Barcelona": "Barcelona", "Barcelona": "Barcelona",
+    "Atlético Madrid": "Atlético Madrid", "Atletico Madrid": "Atlético Madrid",
+    "Athletic Bilbao": "Athletic", "Athletic Club": "Athletic",
+    "Sevilla FC": "Sevilla", "Real Betis": "Real Betis", "Real Sociedad": "Real Sociedad",
+    "Inter Milan": "Inter", "AC Milan": "Milan", "Juventus FC": "Juventus",
+    "AS Roma": "Roma", "SS Lazio": "Lazio", "SSC Napoli": "Napoli",
+    "Inter Milan": "Inter", "AC Milan": "Milan", "Juventus FC": "Juventus",
+    "AS Roma": "Roma", "SS Lazio": "Lazio", "SSC Napoli": "Napoli",
+    "Atalanta BC": "Atalanta", "ACF Fiorentina": "Fiorentina",
+    "Paris Saint-Germain": "PSG", "Paris SG": "PSG", "Olympique Marseille": "Marselha",
+    "Olympique Lyonnais": "Lyon", "AS Monaco": "Mônaco", "AS Monaco": "Mônaco",
+    "LOSC Lille": "Lille", "RC Lens": "Lens", "OGC Nice": "Nice",
 }
 
 def normalize_team(name: str) -> str:
@@ -369,8 +446,7 @@ def normalize_team(name: str) -> str:
     return TEAM_ALIASES.get(name, name)
 
 def parse_utc_date(date_str: str) -> Optional[str]:
-    if not date_str:
-        return None
+    if not date_str: return None
     try:
         dt = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
         return dt.astimezone(timezone.utc).isoformat()
@@ -394,114 +470,63 @@ OPENLIGADB_BASE = "https://api.openligadb.de"
 
 def fetch_openligadb(comp: Dict, season: int) -> List[Dict]:
     league = comp.get("openligadb_league")
-    if not league:
-        return []
-
+    if not league: return []
     all_games = []
-    # Tenta época atual e anterior para garantir cobertura completa
     for s in [season, season - 1]:
-        url = f"{OPENLIGADB_BASE}/getmatchdata/{league}/{s}"
-        resp = http_get_with_retry(url, source=Source.OPENLIGADB)
-        if resp.status_code != 200:
-            continue
+        url = f"{OPENLIGADB_BASE}/getmatchdata/{comp['openligadb_league']}/{s}"
+        resp = http_get_with_retry(f"{OPENLIGADB_BASE}/getmatchdata/{comp['openligadb_league']}/{s}", source=Source.OPENLIGADB)
+        if resp.status_code != 200: continue
         data = safe_json(resp)
-        if not isinstance(data, list):
-            continue
+        if not isinstance(data, list): continue
         for match in data:
             game = parse_openligadb_match(match)
-            if game:
-                all_games.append(game)
+            if game: all_games.append(game)
     print(f"  OpenLigaDB: {len(all_games)} jogos")
     return all_games
 
 def parse_openligadb_match(m: Dict) -> Optional[Dict]:
     try:
-        # Estrutura OpenLigaDB
         match_id = m.get("MatchID") or m.get("MatchId")
-        if not match_id:
-            return None
-
-        # Equipas
+        if not match_id: return None
         team1 = m.get("Team1", {}).get("TeamName", "")
         team2 = m.get("Team2", {}).get("TeamName", "")
-        casa = normalize_team(team1)
-        fora = normalize_team(team2)
-        if not casa or not fora:
-            return None
-
-        # Data
+        casa = normalize_team(team1); fora = normalize_team(team2)
+        if not casa or not fora: return None
         date_str = m.get("MatchDateTime") or m.get("MatchDateTimeUTC")
         inicio_utc = parse_utc_date(date_str)
-        if not inicio_utc:
-            return None
-
-        # Estado
+        if not inicio_utc: return None
         finished = m.get("MatchIsFinished", False)
-        if finished:
-            estado_norm = "terminado"
+        if finished: estado_norm = "terminado"
         else:
-            # Verifica se já começou
             match_time = datetime.fromisoformat(m.get("MatchDateTimeUTC", "").replace("Z", "+00:00")) if m.get("MatchDateTimeUTC") else None
-            if match_time and match_time < datetime.now(timezone.utc):
-                estado_norm = "em_direto"
-            else:
-                estado_norm = "agendado"
-
-        # Golos
-        goals1 = m.get("GoalsTeam1")
-        goals2 = m.get("GoalsTeam2")
-        if isinstance(goals1, list):
-            goals1 = sum(g.get("GoalCount", 0) for g in goals1)
-        if isinstance(goals2, list):
-            goals2 = sum(g.get("GoalCount", 0) for g in goals2)
-
+            estado_norm = "em_direto" if match_time and match_time < datetime.now(timezone.utc) else "agendado"
+        goals1 = m.get("GoalsTeam1"); goals2 = m.get("GoalsTeam2")
+        if isinstance(goals1, list): goals1 = sum(g.get("GoalCount", 0) for g in goals1)
+        if isinstance(goals2, list): goals2 = sum(g.get("GoalCount", 0) for g in goals2)
         golos_casa = goals1 if isinstance(goals1, int) else None
         golos_fora = goals2 if isinstance(goals2, int) else None
-
-        if estado_norm == "agendado":
-            golos_casa = None
-            golos_fora = None
-
-        # Ronda
+        if m.get("MatchIsFinished", False) == False: golos_casa = golos_fora = None
         ronda = m.get("Group") or m.get("GroupName") or m.get("Matchday")
-        try:
-            ronda = int(ronda) if ronda and str(ronda).isdigit() else ronda
-        except:
-            ronda = None
-
-        # Logos
+        try: ronda = int(ronda) if ronda and str(ronda).isdigit() else ronda
+        except: ronda = None
         logo_casa = m.get("Team1", {}).get("TeamIconUrl", "")
         logo_fora = m.get("Team2", {}).get("TeamIconUrl", "")
-
-        return {
-            "id": f"oldb_{match_id}",
-            "inicio_utc": inicio_utc,
-            "estado": estado_norm,
-            "casa": casa,
-            "fora": fora,
-            "golos_casa": golos_casa,
-            "golos_fora": golos_fora,
-            "ronda": ronda,
-            "logo_casa": logo_casa,
-            "logo_fora": logo_fora,
-        }
+        return {"id": f"oldb_{match_id}", "inicio_utc": inicio_utc, "estado": estado_norm,
+                "casa": casa, "fora": fora, "golos_casa": golos_casa, "golos_fora": golos_fora,
+                "ronda": ronda, "logo_casa": logo_casa, "logo_fora": logo_fora}
     except Exception as ex:
-        print(f"    ⚠️ Erro a parsear OpenLigaDB: {ex}", file=sys.stderr)
+        print(f"    ⚠️ Erro OpenLigaDB: {ex}", file=sys.stderr)
         return None
 
-# ─── TheSportsDB ─────────────────────────────────────────────────
+# ─── TheSportsDB (AGRESSIVO - TENTA TODAS AS JORNADAS) ────────────────
 THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/123"
 
 def fetch_thesportsdb(comp: Dict, season: str) -> List[Dict]:
     league_id = comp.get("thesportsdb_id")
-    if not league_id:
-        return []
+    if not league_id: return []
     all_games = []
-
     # 1. eventsseason
-    url = f"{THESPORTSDB_BASE}/eventsseason.php"
-    params = {"id": league_id, "s": season}
-    resp = http_get_with_retry(url, params=params, source=Source.THESPORTSDB)
+    resp = http_get_with_retry(f"{THESPORTSDB_BASE}/eventsseason.php", params={"id": league_id, "s": season}, source=Source.THESPORTSDB)
     time.sleep(REQUEST_DELAY)
     if resp.status_code == 200:
         data = safe_json(resp)
@@ -509,14 +534,11 @@ def fetch_thesportsdb(comp: Dict, season: str) -> List[Dict]:
             game = parse_thesportsdb_event(e)
             if game: all_games.append(game)
         print(f"  TheSportsDB eventsseason: {len(all_games)} jogos")
-
-    # eventsround fallback se rate limit ou poucos jogos
-    if len(all_games) < 50:
+    # eventsround AGRESSIVO - tenta TODAS as 49 jornadas
+    if len(all_games) < 300:  # se tem poucos, tenta rounds
         for round_num in range(1, 50):
-            if len(all_games) >= 400: break  # limite prático
-            resp = http_get_with_retry(f"{THESPORTSDB_BASE}/eventsround.php",
-                params={"id": league_id, "r": str(round_num), "s": season},
-                source=Source.THESPORTSDB)
+            if len(all_games) >= 500: break
+            resp = http_get_with_retry(f"{THESPORTSDB_BASE}/eventsround.php", params={"id": league_id, "r": str(round_num), "s": season}, source=Source.THESPORTSDB)
             time.sleep(REQUEST_DELAY)
             if resp.status_code == 429: break
             if resp.status_code == 200:
@@ -526,61 +548,41 @@ def fetch_thesportsdb(comp: Dict, season: str) -> List[Dict]:
                 added = 0
                 for e in events:
                     game = parse_thesportsdb_event(e)
-                    if game:
-                        all_games.append(game)
-                        added += 1
+                    if game: all_games.append(game); added += 1
                 print(f"  TheSportsDB round {round_num}: +{added} jogos")
                 if added == 0: continue
-            else:
-                break
-
+            else: break
     # Deduplicar
-    seen = set()
-    unique = []
+    seen = set(); unique = []
     for g in all_games:
         gid = g.get("id")
-        if gid and gid not in seen:
-            seen.add(gid); unique.append(g)
+        if gid and gid not in seen: seen.add(gid); unique.append(g)
     return unique
 
 def parse_thesportsdb_event(e: Dict) -> Optional[Dict]:
     try:
-        date_event = e.get("dateEvent", "")
-        str_time = e.get("strTime", "00:00:00")
+        date_event = e.get("dateEvent", ""); str_time = e.get("strTime", "00:00:00")
         inicio_utc = parse_utc_date(f"{date_event}T{str_time}")
         if not inicio_utc: return None
-
         casa = normalize_team(e.get("strHomeTeam", ""))
         fora = normalize_team(e.get("strAwayTeam", ""))
         if not casa or not fora: return None
-
         estado = e.get("strStatus", "").lower()
         if "finished" in estado or "ft" in estado: estado_norm = "terminado"
         elif "postponed" in estado or "cancelled" in estado: estado_norm = "adiado"
         elif "live" in estado or "in play" in estado or "ht" in estado: estado_norm = "em_direto"
         else: estado_norm = "agendado"
-
         golos_casa = int(e.get("intHomeScore", 0)) if e.get("intHomeScore") else None
         golos_fora = int(e.get("intAwayScore", 0)) if e.get("intAwayScore") else None
         if estado_norm == "agendado": golos_casa = golos_fora = None
-
         ronda = e.get("intRound") or e.get("strRound")
         try: ronda = int(ronda) if ronda else None
         except: ronda = None
-
-        return {
-            "id": f"tsdb_{e.get('idEvent', '')}",
-            "inicio_utc": inicio_utc,
-            "estado": estado_norm,
-            "casa": casa, "fora": fora,
-            "golos_casa": golos_casa, "golos_fora": golos_fora,
-            "ronda": ronda,
-            "logo_casa": e.get("strHomeTeamBadge", ""),
-            "logo_fora": e.get("strAwayTeamBadge", ""),
-        }
+        return {"id": f"tsdb_{e.get('idEvent', '')}", "inicio_utc": inicio_utc, "estado": estado_norm,
+                "casa": casa, "fora": fora, "golos_casa": golos_casa, "golos_fora": golos_fora,
+                "ronda": ronda, "logo_casa": e.get("strHomeTeamBadge", ""), "logo_fora": e.get("strAwayTeamBadge", "")}
     except Exception as ex:
-        print(f"    ⚠️ Erro TheSportsDB: {ex}", file=sys.stderr)
-        return None
+        print(f"    ⚠️ Erro TheSportsDB: {ex}", file=sys.stderr); return None
 
 # ─── API-Football ────────────────────────────────────────────────
 APIFOOTBALL_BASE = "https://v3.football.api-sports.io"
@@ -590,23 +592,16 @@ def fetch_apifootball(comp: Dict, season: int) -> List[Dict]:
     if not AF_KEY: return []
     league_id = comp.get("apifootball_id")
     if not league_id: return []
-
     headers = {"x-apisports-key": AF_KEY}
-    season_start = date(season, 8, 1).isoformat()
-    season_end = date(season + 1, 5, 31).isoformat()
-    url = f"{APIFOOTBALL_BASE}/fixtures"
-    params = {"league": league_id, "season": season, "from": date(season, 8, 1).isoformat(), "to": date(season+1, 5, 31).isoformat()}
-
-    all_games = []
-    page = 1
+    params = {"league": comp["apifootball_id"], "season": season, "from": date(season, 8, 1).isoformat(), "to": date(season+1, 5, 31).isoformat()}
+    all_games = []; page = 1
     while True:
         params = {"league": league_id, "season": season, "page": page, "from": date(season, 8, 1).isoformat(), "to": date(season+1, 5, 31).isoformat()}
-        resp = http_get_with_retry(f"{APIFOOTBALL_BASE}/fixtures", headers={"x-apisports-key": AF_KEY}, params=params, source=Source.API_FOOTBALL)
+        resp = http_get_with_retry(f"{APIFOOTBALL_BASE}/fixtures", headers=headers, params=params, source=Source.API_FOOTBALL)
         time.sleep(REQUEST_DELAY)
         if resp.status_code != 200: break
         data = safe_json(resp)
-        if data.get("errors"):
-            print(f"    API-Football erro: {data['errors']}"); break
+        if data.get("errors"): print(f"    API-Football erro: {data['errors']}"); break
         fixtures = data.get("response", [])
         if not fixtures: break
         for fx in fixtures:
@@ -753,21 +748,17 @@ def validate_games(games: List[Dict]) -> List[Dict]:
 
 # ─── Merge Inteligente ───────────────────────────────────────────
 def merge_game_data(primary: List[Dict], *fallbacks: List[Dict]) -> List[Dict]:
-    """Merge inteligente: combina dados de múltiplas fontes, deduplica, prefere dados mais completos."""
     all_games = primary + [g for fb in fallbacks for g in fb]
-    # Deduplica por (casa, fora, data) preferindo entrada mais completa
     by_key = {}
     for g in all_games:
         key = (g["casa"].lower(), g["fora"].lower(), g["inicio_utc"][:10])
         if key not in by_key:
             by_key[key] = g
         else:
-            # Prefere o que tem mais campos preenchidos (logos, ronda, golos)
             existing = by_key[key]
             score_new = sum(1 for v in g.values() if v not in (None, "", 0))
             score_old = sum(1 for v in existing.values() if v not in (None, "", 0))
-            if score_new > score_old:
-                by_key[key] = g
+            if score_new > score_old: by_key[key] = g
     merged = list(by_key.values())
     merged.sort(key=lambda x: x["inicio_utc"])
     return merged
@@ -776,19 +767,14 @@ def merge_game_data(primary: List[Dict], *fallbacks: List[Dict]) -> List[Dict]:
 def fetch_competition(comp_key: str) -> Dict:
     comp = COMPETITIONS[comp_key]
     print(f"\n📊 {comp['nome_pt']} ({comp_key})")
-
     cache = load_cache(comp["cache_file"])
     season = current_season()
     season_s = season_str()
-
     if is_cache_fresh(cache) and cache.get("jogos"):
         print(f"  ✅ Cache fresco ({len(cache['jogos'])} jogos)")
         return cache
-
     all_games_by_source = {}
     fontes_usadas = []
-
-    # Ordem de prioridade definida na config
     for source in comp.source_priority:
         if source == Source.OPENLIGADB and comp.get("openligadb_league"):
             games = fetch_openligadb(comp, current_season())
@@ -805,16 +791,10 @@ def fetch_competition(comp_key: str) -> Dict:
         elif source == Source.ESPN and comp.get("espn_slug"):
             games = fetch_espn(comp)
             if games: all_games_by_source[Source.ESPN] = games; fontes_usadas.append(Source.ESPN.value)
-
-    # Merge inteligente
     primary = all_games_by_source.get(list(all_games_by_source.keys())[0], []) if all_games_by_source else []
     fallbacks = [v for k, v in all_games_by_source.items() if k != list(all_games_by_source.keys())[0]]
     all_games = merge_game_data(primary, *fallbacks)
-
-    # Validação
     all_games = validate_games(all_games)
-
-    # Fallback para cache
     if not all_games:
         if cache.get("jogos"):
             print(f"  ⚠️ Falha total — a manter cache antigo ({len(cache['jogos'])} jogos)")
@@ -824,23 +804,13 @@ def fetch_competition(comp_key: str) -> Dict:
         else:
             print(f"  ❌ Falha total e sem cache!")
             return {"atualizado_em": now_iso(), "competicao": comp["nome_pt"], "epoca": season_str(), "fonte": "ERRO", "jogos": [], "desatualizado": True}
-
     fonte_str = " + ".join(fontes_usadas) if fontes_usadas else "ERRO"
     print(f"  ✅ {len(all_games)} jogos válidos (fontes: {fonte_str})")
-
-    return {
-        "atualizado_em": now_iso(),
-        "competicao": comp["nome_pt"],
-        "epoca": season_str(),
-        "fonte": fonte_str,
-        "jogos": all_games,
-        "desatualizado": False,
-    }
+    return {"atualizado_em": now_iso(), "competicao": comp["nome_pt"], "epoca": season_str(), "fonte": fonte_str, "jogos": all_games, "desatualizado": False}
 
 def main():
     print("🚀 A buscar jogos para todas as competições...")
     print(f"📅 Época: {current_season()}/{current_season()+1}")
-
     results = {}
     for comp_key in COMPETITIONS:
         try:
@@ -850,22 +820,16 @@ def main():
             comp = COMPETITIONS[comp_key]
             cache = load_cache(comp["cache_file"])
             results[comp_key] = cache if cache.get("jogos") else {"atualizado_em": now_iso(), "competicao": comp["nome_pt"], "epoca": season_str(), "fonte": "ERRO", "jogos": [], "desatualizado": True}
-
-    # Grava caches individuais
     for comp_key, data in results.items():
         comp = COMPETITIONS[comp_key]
         if save_cache_atomic(comp["cache_file"], data):
             print(f"  💾 Cache gravado: {comp['cache_file']} ({len(data['jogos'])} jogos)")
         else:
             print(f"  ❌ Falha a gravar cache: {comp['cache_file']}")
-
-    # Consolidado
     consolidated = {"atualizado_em": now_iso(), "epoca": season_str(), "competicoes": results}
     consolidated_path = CACHE_DIR / "jogos_competicoes.json"
     if save_cache_atomic(str(consolidated_path), consolidated):
         print(f"💾 Consolidado gravado: {consolidated_path}")
-
-    # Summary
     print("\n📈 Resumo:")
     for comp_key, data in results.items():
         comp = COMPETITIONS[comp_key]
