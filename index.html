@@ -633,7 +633,15 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <body>
 <div class="wrap">
 <header>
-  <div class="mast-top"><button id="teamBtn" class="auth">⭐ Equipa</button><span id="mastDate"></span></div>
+  <div class="mast-top">
+    <button id="teamBtn" class="auth">⭐ Equipa</button>
+    <span id="mastDate"></span>
+    <div id="userAvatar" style="position:absolute;right:0;display:none;align-items:center;gap:8px;">
+      <div id="userAvatarCircle" style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;"></div>
+      <span id="userName" style="font-size:12px;font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      <button id="logoutBtn" class="btn sec" style="padding:4px 8px;font-size:11px;font-weight:600;display:none;">Sair</button>
+    </div>
+  </div>
   <div class="brand">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="34" height="34"><rect width="32" height="32" rx="9" fill="var(--accent)"/><circle cx="16" cy="16" r="9" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="22.5" cy="9.5" r="2.6" fill="#ffd23f"/></svg></div>
     <div><h1>Radar do Golo</h1><div class="sub" id="upd">a carregar…</div></div>
@@ -837,6 +845,11 @@ function gameCard(r){
   // Ícones dos clubes (20px)
   const iconHome = clubIconImg(r.casa, 28);
   const iconAway = clubIconImg(r.fora, 28);
+
+  // Add player photos for key players
+  const homePhoto = await jogadorFoto(null, r.casa, r.casa);
+  const awayPhoto = await jogadorFoto(null, r.fora, r.fora);
+
   return `<div class="card game">
     <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
     <div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
@@ -2136,11 +2149,14 @@ function renderHoje(P){
   // Jogos analisados de hoje (apenas hoje)
   const up=P.filter(r=>r.estado==="pendente"&&dayKey(new Date(r.inicio_utc))===today).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
 
-  // Jogos europeus de hoje
-  const jogosEuropa = getJogosEuropaHoje(DATA.J, 1);
+  // Jogos europeus de hoje E PRÓXIMOS 7 DIAS (Champions, Europa, Conference)
+  const jogosEuropa = getJogosEuropaHoje(DATA.J, 7);
 
-  // Jogos de fixtures de hoje (todas as ligas) - para ligas que o bot não analisa
-  const jogosFixturesHoje = (DATA.G||[]).filter(r => dayKey(new Date(r.data_utc)) === today);
+  // Jogos de fixtures de hoje E PRÓXIMOS 7 DIAS (todas as ligas) - para ligas que o bot não analisa
+  const jogosFixturesHoje = (DATA.G||[]).filter(r => {
+    const d = dayKey(new Date(r.data_utc));
+    return d === today || (new Date(r.data_utc) > new Date() && new Date(r.data_utc) <= new Date(now.getTime() + 7*86400000));
+  });
 
   // Combinar tudo: analisados + europa + fixtures
   // Usar um Set para evitar duplicados (mesmo jogo pode estar em ambas fontes)
@@ -2162,7 +2178,7 @@ function renderHoje(P){
     h+=heroCard(cand.reduce((a,b)=>sc(b)>sc(a)?b:a),"O jogo do dia");
   }
 
-  // Jogos de hoje - APLICAR PREVISÕES ESTATÍSTICAS A TODOS SEM PREVISÃO
+  // Jogos de hoje E PRÓXIMOS 7 DIAS - APLICAR PREVISÕES ESTATÍSTICAS A TODOS SEM PREVISÃO
   const comPrevisao = upCombined.filter(r => fin(r));
   let semPrevisao = upCombined.filter(r => !fin(r));
 
@@ -2173,7 +2189,7 @@ function renderHoje(P){
   const todosComPrevisao = [...comPrevisao, ...semPrevisao].sort((a,b)=>new Date(a.inicio_utc||a.data_utc)-new Date(b.inicio_utc||b.data_utc));
 
   if(todosComPrevisao.length){
-    h+=`<h2>Hoje (${todosComPrevisao.length} jogos)</h2>`+todosComPrevisao.map(gameCard).join("");
+    h+=`<h2>Hoje e próximos dias (${todosComPrevisao.length} jogos)</h2>`+todosComPrevisao.map(gameCard).join("");
   } else {
     h=empty("Sem jogos para hoje.");
   }
@@ -2763,7 +2779,7 @@ function renderJogoLigas(r){
 }
 
 // Helper para renderizar jogo na aba "A minha equipa" (COM previsões)
-function renderJogoEquipa(r){
+async function renderJogoEquipa(r){
   const rawDate = r.inicio_utc || r.data || r.data_utc;
   const k = rawDate ? new Date(rawDate) : null;
   if(!k || isNaN(k.getTime())) return "";
@@ -2775,6 +2791,10 @@ function renderJogoEquipa(r){
   const liga = r.liga || '';
   const hasProbs = (isAnalyzed || isEuropa) && fin(r);
   const label = isAnalyzed ? ' (analisado)' : isFixture ? ' (calendário)' : isEuropa ? ' (europa)' : '';
+
+  // Add player photos
+  const homePhoto = await jogadorFoto(null, r.casa, r.casa);
+  const awayPhoto = await jogadorFoto(null, r.fora, r.fora);
 
   return `<div class="res">
     <div class="m">
@@ -2807,6 +2827,47 @@ function updateTeamBtn(){
   const b=document.getElementById("teamBtn"),t=getTeam();
   b.classList.toggle("on",!!t);
   b.textContent=t?("⭐ "+short(t)):"⭐ Equipa";
+  updateUserAvatar();
+}
+
+function updateUserAvatar() {
+  const avatarCircle = document.getElementById("userAvatarCircle");
+  const userName = document.getElementById("userName");
+  const userAvatar = document.getElementById("userAvatar");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const teamBtn = document.getElementById("teamBtn");
+
+  if (currentUser && currentUser.email) {
+    const initial = currentUser.email.charAt(0).toUpperCase();
+    const displayName = currentUser.user_metadata?.nickname || currentUser.email.split('@')[0];
+
+    if (avatarCircle) avatarCircle.textContent = initial;
+    if (userName) userName.textContent = displayName;
+    if (userAvatar) userAvatar.style.display = "flex";
+    if (logoutBtn) logoutBtn.style.display = "inline-flex";
+    if (teamBtn) teamBtn.style.display = "none";
+
+    // Add logout handler
+    if (logoutBtn && !logoutBtn.dataset.listenerAdded) {
+      logoutBtn.onclick = async () => {
+        await logout();
+      };
+      logoutBtn.dataset.listenerAdded = "true";
+    }
+    } else {
+    if (userAvatar) userAvatar.style.display = "none";
+    if (teamBtn) teamBtn.style.display = "inline-flex";
+  }
+
+  // Also update logout button visibility
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) {
+    if (currentUser && currentUser.email) {
+      logoutBtn.style.display = "inline-flex";
+    } else {
+      logoutBtn.style.display = "none";
+    }
+  }
 }
 function openTeamDialog(first=false){
   const d=document.getElementById("dlg"),cur=getTeam(),idx=teamIndex(),ligas=Object.keys(idx).sort();
@@ -3399,6 +3460,9 @@ async function logout() {
   if (!client) return;
   await client.auth.signOut();
   currentUser = null;
+  updateTeamBtn();
+  renderFantasyHub();
+  currentUser = null;
 }
 
 async function deleteAccount() {
@@ -3679,6 +3743,8 @@ async function handleAuthSubmit(e) {
     msgEl.className = "msg ok";
     setTimeout(() => {
       document.getElementById('dlg').close();
+      currentUser = result.user;
+      updateTeamBtn();
       renderFantasyHub();
     }, 1000);
   }
@@ -4711,8 +4777,13 @@ function draw(){
   document.getElementById("aovivo").innerHTML=renderAoVivo(DATA.L);
   document.getElementById("equipa").innerHTML=renderEquipa();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
-  if (DATA.G || DATA.X || DATA.J) {
-    document.getElementById("ligas").innerHTML=renderLigas();
+  try {
+    if (DATA.G || DATA.X || DATA.J) {
+      document.getElementById("ligas").innerHTML=renderLigas();
+    }
+  } catch (e) {
+    console.error("Error rendering ligas:", e);
+    document.getElementById("ligas").innerHTML = `<div class="card"><div class="muted">Erro ao carregar ligas: ${e.message}</div></div>`;
   }
   bindTeamButtons();updateTeamBtn();
   const a=document.getElementById("selL"),b=document.getElementById("selM");
@@ -4740,7 +4811,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
 });
 (async()=>{
   // Carrega dados principais + fixtures + news_final + jogos competições europeias
-  const [P,K,S,E,X,G,F,J]=await Promise.all([
+  const [P,K,S,E,X,G,F]=await Promise.all([
     load("previsoes.csv"),
     load("sugestoes.csv"),
     load("simulacao.csv"),
@@ -4752,7 +4823,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   // news_final.json está em site/data/ não em historico/
   let N={};
   try{const r=await fetchWithTimeout("site/data/news_final.json?t="+Math.floor(Date.now()/60000), {}, 10000); if(r.ok) N=await r.json();}catch(e){}
-  DATA={P,K,S,E,X,G,F,N,J,L:await loadLive(),PL:await loadPlacar()};
+  DATA={P,K,S,E,X,G,F,N,J:F,L:await loadLive(),PL:await loadPlacar()};
 
   // Pré-carrega ícones de todas as equipas conhecidas
   const allTeams = new Set();

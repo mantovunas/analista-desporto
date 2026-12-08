@@ -11,14 +11,49 @@ from datetime import datetime
 
 # Liga mappings: filename prefix -> (league_code, league_name)
 LEAGUES = {
+    # Top 5 European leagues + Portugal
     "E0": ("PL", "Premier League"),
-    "E1": ("CH", "Championship"),
     "SP1": ("PD", "La Liga"),
-    "D1": ("BL1", "Bundesliga"),
     "I1": ("SA", "Serie A"),
+    "D1": ("BL1", "Bundesliga"),
     "F1": ("FL1", "Ligue 1"),
-    "N1": ("ED", "Eredivisie"),
     "P1": ("PPL", "Liga Portugal"),
+
+    # 2nd divisions
+    "E1": ("CH", "Championship"),
+    "SP2": ("SD", "La Liga 2"),  # if exists
+    "D2": ("BL2", "2. Bundesliga"),  # if exists
+    "F2": ("FL2", "Ligue 2"),  # if exists
+    "I2": ("SB", "Serie B"),  # if exists
+
+    # Other major European leagues
+    "N1": ("ED", "Eredivisie"),
+    "S1": ("SPL", "Scottish Premiership"),  # if exists
+    "B1": ("BEL", "Pro League Belgium"),  # if exists
+    "T1": ("TUR", "Süper Lig"),  # if exists
+    "A1": ("AUT", "Bundesliga Austria"),  # if exists
+    "CH1": ("SUI", "Super League Switzerland"),  # if exists
+    "DK1": ("DEN", "Superliga Denmark"),  # if exists
+    "G1": ("GRE", "Super League Greece"),  # if exists
+
+    # Americas
+    "BR1": ("BSA", "Brasileirão"),
+    "AR1": ("ARG", "Liga Profesional Argentina"),
+    "MLS": ("MLS", "Major League Soccer"),
+    "MX1": ("MEX", "Liga MX"),
+
+    # Asia
+    "J1": ("J1", "J1 League Japan"),
+
+    # Other European leagues
+    "PO1": ("POL", "Ekstraklasa Poland"),
+    "CZ1": ("CZE", "First League Czech"),
+    "HR1": ("CRO", "HNL Croatia"),
+    "RO1": ("ROU", "Liga I Romania"),
+    "RS1": ("SRB", "SuperLiga Serbia"),
+    "SK1": ("SVK", "Super Liga Slovakia"),
+    "SI1": ("SVN", "PrvaLiga Slovenia"),
+    "UA1": ("UKR", "Premier League Ukraine"),
 }
 
 def normalize_team_name(name):
