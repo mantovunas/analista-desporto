@@ -2000,21 +2000,43 @@ function renderHoje(P){
 
   // Jogos europeus de hoje
   const jogosEuropa = getJogosEuropaHoje(DATA.J, 1);
-  const upCombined = [...up, ...jogosEuropa].sort((a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc));
+
+  // Jogos de fixtures de hoje (todas as ligas) - para ligas que o bot não analisa
+  const jogosFixturesHoje = (DATA.G||[]).filter(r => dayKey(new Date(r.data_utc)) === today);
+
+  // Combinar tudo: analisados + europa + fixtures
+  // Usar um Set para evitar duplicados (mesmo jogo pode estar em ambas fontes)
+  const seen = new Set();
+  const upCombined = [...up, ...jogosEuropa, ...jogosFixturesHoje]
+    .filter(r => {
+      const key = `${dayKey(new Date(r.inicio_utc||r.data_utc))}-${short(r.casa)}-${short(r.fora)}`;
+      if(seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a,b)=>new Date(a.inicio_utc||a.data_utc)-new Date(b.inicio_utc||b.data_utc));
 
   let h="";
   // "Jogo do dia" = só jogos de HOJE com probabilidades
-  let cand=upCombined.filter(r=>fin(r)&&new Date(r.inicio_utc)>new Date(now.getTime()+30*60e3));
+  let cand=upCombined.filter(r=>fin(r)&&new Date(r.inicio_utc||r.data_utc)>new Date(now.getTime()+30*60e3));
   if(cand.length){
     const sc=r=>10*((FAMOUS.some(f=>nrm(r.casa).includes(f))?1:0)+(FAMOUS.some(f=>nrm(r.fora).includes(f))?1:0))+(LFAME[r.liga]||0)+2*(1-Math.max(...fin(r)));
     h+=heroCard(cand.reduce((a,b)=>sc(b)>sc(a)?b:a),"O jogo do dia");
   }
 
-  // Jogos de hoje
-  if(upCombined.length){
-    h+=`<h2>Hoje</h2>`+upCombined.map(gameCard).join("");
+  // Jogos de hoje - separados por "com previsão" e "sem previsão"
+  const comPrevisao = upCombined.filter(r => fin(r));
+  const semPrevisao = upCombined.filter(r => !fin(r));
+
+  if(comPrevisao.length || semPrevisao.length){
+    if(comPrevisao.length){
+      h+=`<h2>Hoje (com previsão)</h2>`+comPrevisao.map(gameCard).join("");
+    }
+    if(semPrevisao.length){
+      h+=`<h2>Hoje (outras ligas - sem previsão)</h2>`+semPrevisao.map(r => renderJogoSemPrevisao(r)).join("");
+    }
   } else {
-    h=empty("Sem jogos para hoje. O bot publica a análise todas as manhãs.");
+    h=empty("Sem jogos para hoje.");
   }
 
   // Resultados recentes (últimas 36h)
@@ -2024,6 +2046,20 @@ function renderHoje(P){
       const f=fin(r),top=f?argmax(f):null,ok=top===resIdx(r);
       return `<div class="res"><div class="m"><b>${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}</b><div class="muted">${f?`previsto: ${["casa","empate","fora"][top]} ${pct(f[top])}`:""}</div></div><div class="s ${ok?"ok":"no"}">${ok?"✅":"❌"}</div></div>`}).join("")+`</div>`};
   return h;
+}
+
+// Helper para renderizar jogo SEM previsão (apenas calendário)
+function renderJogoSemPrevisao(r){
+  const k = new Date(r.inicio_utc||r.data_utc);
+  const iconHome = clubIconImg(r.casa, 28);
+  const iconAway = clubIconImg(r.fora, 28);
+
+  return `<div class="card game">
+    <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
+    <div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
+    <div class="muted" style="text-align:center;padding:8px;color:var(--muted)">Sem previsão disponível para esta liga</div>
+    <div class="muted" style="font-size:12px;margin-top:4px">${esc(r.liga)} (calendário)</div>
+  </div>`;
 }
 function groupDuel(G){
   const sc=(G||[]).filter(r=>r.grupo_ok!=="");
