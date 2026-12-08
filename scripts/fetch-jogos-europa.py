@@ -628,13 +628,13 @@ def now_iso() -> str:
 # ─── OpenLigaDB (Grátis, Ilimitado, Ligas Alemãs) ──────────────────
 OPENLIGADB_BASE = "https://api.openligadb.de"
 
-def fetch_openligadb(comp: Dict, season: int) -> List[Dict]:
-    league = comp.get("openligadb_league")
+def fetch_openligadb(comp: CompetitionConfig, season: int) -> List[Dict]:
+    league = comp.openligadb_league
     if not league: return []
     all_games = []
     for s in [season, season - 1]:
-        url = f"{OPENLIGADB_BASE}/getmatchdata/{comp['openligadb_league']}/{s}"
-        resp = http_get_with_retry(f"{OPENLIGADB_BASE}/getmatchdata/{comp['openligadb_league']}/{s}", source=Source.OPENLIGADB)
+        url = f"{OPENLIGADB_BASE}/getmatchdata/{comp.openligadb_league}/{s}"
+        resp = http_get_with_retry(f"{OPENLIGADB_BASE}/getmatchdata/{comp.openligadb_league}/{s}", source=Source.OPENLIGADB)
         if resp.status_code != 200: continue
         data = safe_json(resp)
         if not isinstance(data, list): continue
@@ -681,8 +681,8 @@ def parse_openligadb_match(m: Dict) -> Optional[Dict]:
 # ─── TheSportsDB (AGRESSIVO - TENTA TODAS AS JORNADAS) ────────────────
 THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/123"
 
-def fetch_thesportsdb(comp: Dict, season: str) -> List[Dict]:
-    league_id = comp.get("thesportsdb_id")
+def fetch_thesportsdb(comp: CompetitionConfig, season: str) -> List[Dict]:
+    league_id = comp.thesportsdb_id
     if not league_id: return []
     all_games = []
     # 1. eventsseason
@@ -748,12 +748,12 @@ def parse_thesportsdb_event(e: Dict) -> Optional[Dict]:
 APIFOOTBALL_BASE = "https://v3.football.api-sports.io"
 AF_KEY = os.getenv("APIFOOTBALL_KEY")
 
-def fetch_apifootball(comp: Dict, season: int) -> List[Dict]:
+def fetch_apifootball(comp: CompetitionConfig, season: int) -> List[Dict]:
     if not AF_KEY: return []
-    league_id = comp.get("apifootball_id")
+    league_id = comp.apifootball_id
     if not league_id: return []
     headers = {"x-apisports-key": AF_KEY}
-    params = {"league": comp["apifootball_id"], "season": season, "from": date(season, 8, 1).isoformat(), "to": date(season+1, 5, 31).isoformat()}
+    params = {"league": comp.apifootball_id, "season": season, "from": date(season, 8, 1).isoformat(), "to": date(season+1, 5, 31).isoformat()}
     all_games = []; page = 1
     while True:
         params = {"league": league_id, "season": season, "page": page, "from": date(season, 8, 1).isoformat(), "to": date(season+1, 5, 31).isoformat()}
@@ -802,13 +802,13 @@ def parse_apifootball_fixture(fx: Dict) -> Optional[Dict]:
 FOOTBALLDATA_BASE = "https://api.football-data.org/v4"
 FD_KEY = os.getenv("FOOTBALL_DATA_KEY")
 
-def fetch_footballdata(comp: Dict) -> List[Dict]:
+def fetch_footballdata(comp: CompetitionConfig) -> List[Dict]:
     if not FD_KEY: return []
-    code = comp.get("footballdata_code")
+    code = comp.footballdata_code
     if not code: return []
     headers = {"X-Auth-Token": FD_KEY}
     season = current_season()
-    url = f"{FOOTBALLDATA_BASE}/competitions/{comp['footballdata_code']}/matches"
+    url = f"{FOOTBALLDATA_BASE}/competitions/{comp.footballdata_code}/matches"
     params = {"dateFrom": date(season, 8, 1).isoformat(), "dateTo": date(season+1, 5, 31).isoformat()}
     resp = http_get_with_retry(url, headers=headers, params=params, source=Source.FOOTBALL_DATA)
     time.sleep(REQUEST_DELAY)
@@ -963,10 +963,10 @@ def fetch_competition(comp_key: str) -> Dict:
             return cache
         else:
             print(f"  ❌ Falha total e sem cache!")
-            return {"atualizado_em": now_iso(), "competicao": comp["nome_pt"], "epoca": season_str(), "fonte": "ERRO", "jogos": [], "desatualizado": True}
+            return {"atualizado_em": now_iso(), "competicao": comp.nome_pt, "epoca": season_str(), "fonte": "ERRO", "jogos": [], "desatualizado": True}
     fonte_str = " + ".join(fontes_usadas) if fontes_usadas else "ERRO"
     print(f"  ✅ {len(all_games)} jogos válidos (fontes: {fonte_str})")
-    return {"atualizado_em": now_iso(), "competicao": comp["nome_pt"], "epoca": season_str(), "fonte": fonte_str, "jogos": all_games, "desatualizado": False}
+    return {"atualizado_em": now_iso(), "competicao": comp.nome_pt, "epoca": season_str(), "fonte": fonte_str, "jogos": all_games, "desatualizado": False}
 
 def main():
     print("🚀 A buscar jogos para todas as competições...")
