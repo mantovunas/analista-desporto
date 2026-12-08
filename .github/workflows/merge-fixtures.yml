@@ -1,0 +1,43 @@
+name: Merge Fixtures
+
+on:
+  workflow_dispatch:  # triggered by fixtures-top.yml and fixtures-other.yml
+  schedule:
+    # Also run daily at 08:00 UTC as fallback (after both scripts would have run)
+    - cron: "0 8 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: merge-fixtures
+  cancel-in-progress: true
+
+jobs:
+  merge-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Merge fixtures CSV files
+        run: python scripts/merge_fixtures.py
+      - name: Commit merged fixtures
+        run: |
+          git config user.name "analista-bot"
+          git config user.email "analista-bot@users.noreply.github.com"
+          git add historico/fixtures.csv historico/fixtures.json
+          if git diff --cached --quiet; then
+            echo "Sem alterações nos fixtures merged"
+          else
+            git commit -m "📅 Merge fixtures da época ($(date -u +'%Y-%m-%d'))"
+            git pull --rebase --autostash
+            git push
+          fi
+      - name: Trigger site deploy
+        run: gh workflow run deploy-site.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

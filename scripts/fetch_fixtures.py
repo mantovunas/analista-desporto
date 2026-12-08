@@ -4,8 +4,8 @@ Fetch complete season fixtures from API-Football for all configured leagues.
 Saves to historico/fixtures.csv
 
 Rate limits: Free plan = 100 requests/day
-We need ~1 request per league per season = ~8 requests total.
-Run weekly to catch schedule changes (postponements, TV changes, etc.).
+We need ~1 request per league per season = ~27 requests total (well under 100).
+Run every 2 days to catch schedule changes (postponements, TV changes, etc.).
 """
 
 import os
@@ -24,15 +24,49 @@ BASE = "https://v3.football.api-sports.io"
 HEADERS = {"x-apisports-key": AF_KEY}
 
 # Liga ID na API-Football -> (código interno, nome para CSV)
+# Free plan = 100 requests/day. Each league uses ~1 request (with pagination).
+# We can safely fetch 20-30 leagues.
 LEAGUES = {
-    94: ("PPL", "Liga Portugal"),
+    # Top 5 European leagues + 2nd divisions
     39: ("PL", "Premier League"),
+    40: ("CH", "Championship"),           # England 2nd division
     140: ("PD", "La Liga"),
+    141: ("SD", "La Liga 2"),             # Spain 2nd division
     135: ("SA", "Serie A"),
+    136: ("SB", "Serie B"),               # Italy 2nd division
     78: ("BL1", "Bundesliga"),
+    79: ("BL2", "2. Bundesliga"),         # Germany 2nd division
     61: ("FL1", "Ligue 1"),
+    62: ("FL2", "Ligue 2"),               # France 2nd division
+
+    # Other major European leagues
+    88: ("ED", "Eredivisie"),             # Netherlands
+    89: ("ED2", "Eerste Divisie"),        # Netherlands 2nd division
+    94: ("PPL", "Liga Portugal"),
+    95: ("PPL2", "Liga Portugal 2"),      # Portugal 2nd division
+    106: ("SPL", "Scottish Premiership"), # Scotland
+    119: ("BSA", "Primeira Liga Brazil"), # Brazil Serie A
+    128: ("ARG", "Liga Profesional Argentina"), # Argentina
+    144: ("BEL", "Pro League Belgium"),   # Belgium
+    179: ("TUR", "Süper Lig"),            # Turkey
+    203: ("AUT", "Bundesliga Austria"),   # Austria
+    207: ("SUI", "Super League Switzerland"), # Switzerland
+    218: ("DEN", "Superliga Denmark"),    # Denmark
+    239: ("GRE", "Super League Greece"),  # Greece
+    # 253: ("POR", "Liga Portugal"),        # duplicate ID check (same as 94)
+
+    # European competitions
     2: ("CL", "Champions League"),
-    # Nota: Liga das Nações (UNL) não tem ID fixo por época na API-Football
+    3: ("EL", "Europa League"),
+    848: ("ECL", "Conference League"),
+
+    # Other notable leagues
+    301: ("MLS", "Major League Soccer"),  # USA
+    345: ("J1", "J1 League Japan"),       # Japan
+    169: ("MEX", "Liga MX"),              # Mexico
+    204: ("ROS", "Russian Premier League"), # Russia
+
+    # NOTE: Liga das Nações (UNL) não tem ID fixo por época na API-Football
 }
 
 # Época atual (começa em agosto)

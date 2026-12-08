@@ -1,0 +1,47 @@
+name: Fetch Fixtures - Top Leagues
+
+on:
+  schedule:
+    # Every 2 days at 06:00 UTC (Mon, Wed, Fri, Sun)
+    # Top leagues: frequent TV changes, postponements
+    # ~12 requests per run = ~6/day average
+    - cron: "0 6 * * 0,2,4,6"
+  workflow_dispatch:  # manual trigger
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-fixtures-top
+  cancel-in-progress: true
+
+jobs:
+  fetch-fixtures-top:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Fetch fixtures for top leagues
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+        run: python scripts/fetch_fixtures_top.py
+      - name: Commit fixtures CSV
+        run: |
+          git config user.name "analista-bot"
+          git config user.email "analista-bot@users.noreply.github.com"
+          git add historico/fixtures_top.csv historico/fixtures_top.json
+          if git diff --cached --quiet; then
+            echo "Sem alterações nos fixtures top"
+          else
+            git commit -m "📅 Atualizar fixtures TOP da época ($(date -u +'%Y-%m-%d'))"
+            git pull --rebase --autostash
+            git push
+          fi
+      - name: Trigger merge
+        run: gh workflow run merge-fixtures.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

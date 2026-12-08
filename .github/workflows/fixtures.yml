@@ -4,7 +4,7 @@ on:
   schedule:
     # Every 2 days at 06:00 UTC (Mon, Wed, Fri, Sun)
     # Catches: weekend TV changes (Mon), mid-week changes (Wed/Fri), weekend prep (Sun)
-    # Uses ~24-32 requests per run = ~12-16/day average (well under 100/day free tier)
+    # Uses ~27 requests per run (1 per league) = ~13.5/day average (well under 100/day free tier)
     - cron: "0 6 * * 0,2,4,6"
   workflow_dispatch:  # manual trigger
 

@@ -1,0 +1,47 @@
+name: Fetch Fixtures - Other Leagues
+
+on:
+  schedule:
+    # Every 2 days at 06:00 UTC (Tue, Sat) - offset from top leagues
+    # Other leagues: more stable schedules
+    # ~15 requests per run = ~7.5/day average
+    - cron: "0 6 * * 1,5"
+  workflow_dispatch:  # manual trigger
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-fixtures-other
+  cancel-in-progress: true
+
+jobs:
+  fetch-fixtures-other:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Fetch fixtures for other leagues
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+        run: python scripts/fetch_fixtures_other.py
+      - name: Commit fixtures CSV
+        run: |
+          git config user.name "analista-bot"
+          git config user.email "analista-bot@users.noreply.github.com"
+          git add historico/fixtures_other.csv historico/fixtures_other.json
+          if git diff --cached --quiet; then
+            echo "Sem alterações nos fixtures other"
+          else
+            git commit -m "📅 Atualizar fixtures OTHER da época ($(date -u +'%Y-%m-%d'))"
+            git pull --rebase --autostash
+            git push
+          fi
+      - name: Trigger merge
+        run: gh workflow run merge-fixtures.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
