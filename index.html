@@ -2470,7 +2470,7 @@ function teamPanel(team){
   const now = Date.now();
   const futureAnalyzed = (DATA.P||[]).filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
   const futureExtra = (DATA.X||[]).filter(r=>r.estado==="agendado"&&new Date(r.data)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data.localeCompare(b.data));
-  const futureFixtures = (DATA.F||[]).filter(r=>new Date(r.data_utc)>=now&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data_utc.localeCompare(b.data_utc));
+  const futureFixtures = Array.isArray(DATA.F) ? (DATA.F||[]).filter(r=>new Date(r.data_utc)>=now&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data_utc.localeCompare(b.data_utc)) : [];
 
   // Jogos europeus (próximos 30 dias) para esta equipa
   const jogosEuropaEquipa = getJogosEuropaHoje(DATA.J, 30).filter(j => sameTeam(j.casa, team) || sameTeam(j.fora, team));
@@ -4310,7 +4310,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
     load("equipas.csv"),
     load("outras_ligas.csv"),
     load("fixtures.csv"),
-    load("jogos_competicoes.json")
+    fetchWithTimeout("site/data/jogos_competicoes.json?t="+Math.floor(Date.now()/60000), {}, 10000).then(r=>r.ok?r.json():[])
   ]);
   // news_final.json está em site/data/ não em historico/
   let N={};
