@@ -53,14 +53,22 @@ COMPETITIONS = {
         "thesportsdb_id": 4662,  # "Portuguese LigaPro"
         "apifootball_id": 384,  # verificar
         "footballdata_code": None,
-        "espn_slug": "por.2",  # por confirmar
+        "espn_slugs": ["por.2", "portugal.2", "liga-2", "portugal-liga-2", "segunda-liga"],  # testar vários
     },
     "liga3": {
         "nome_pt": "Liga 3",
         "thesportsdb_id": 5216,
-        "apifootball_id": None,  # verificar se existe
+        "apifootball_id": 5662,  # verificar se existe (comum para Liga 3)
         "footballdata_code": None,
-        "espn_slug": "por.3",  # por confirmar
+        "espn_slugs": ["por.3", "portugal.3", "liga-3", "portugal-liga-3", "terceira-liga"],  # testar vários
+    },
+    "conference": {
+        "nome_pt": "Liga Conferência",
+        "thesportsdb_id": 5071,
+        "apifootball_id": 848,  # verificar
+        "footballdata_code": None,
+        "espn_slug": "uefa.europa.conf",
+        "espn_slugs": ["uefa.europa.conf", "uefa.conference", "europa-conference-league"],  # testar vários
     },
 }
 
@@ -165,8 +173,69 @@ def probe_thesportsdb(comp_key: str, comp: Dict) -> List[Dict]:
         results.append(result)
         time.sleep(0.1)  # be nice
 
-    # eventsround - testar jornada 1 se eventsseason tiver dados
-    # (só se eventsseason devolveu jogos)
+    # eventsround - testar jornadas 1-3 para competições que deram rate limit
+    # (contorna limite do eventsseason)
+    eventsseason_worked = any(r["endpoint"] == "eventsseason" and r["http_status"] == 200 and r["n_jogos"] > 0 for r in results)
+
+    # Se eventsseason falhou (rate limit ou 0 jogos), testar eventsround
+    if not eventsseason_worked:
+        print(f"    → {comp['nome_pt']}: eventsseason falhou, a testar eventsround...")
+        for round_num in [1, 2, 3, 4, 5]:  # testar primeiras 5 jornadas
+            count_requests()
+            resp = http_get(f"{THESPORTSDB_BASE}/eventsround.php", params={"id": league_id, "r": str(round_num), "s": season})
+            data = safe_json(resp)
+
+            events = data.get("events") or []
+            n = len(events) if isinstance(events, list) else 0
+
+            sample = events[0] if events and isinstance(events, list) else {}
+
+            result = {
+                "fonte": "TheSportsDB",
+                "competicao": comp["nome_pt"],
+                "endpoint": f"eventsround (r={round_num})",
+                "http_status": resp.status_code,
+                "n_jogos": n,
+                "tem_resultado": any("intHomeScore" in str(e) for e in events[:3]) if events else False,
+                "tem_hora_utc": "dateEvent" in str(sample) and "strTime" in str(sample),
+                "tem_casa_fora": "strHomeTeam" in str(sample) and "strAwayTeam" in str(sample),
+                "tem_ronda": "intRound" in str(sample) or "strRound" in str(sample),
+                "tem_estado": "strStatus" in str(sample),
+                "tem_logos": "strHomeTeamBadge" in str(sample) or "strAwayTeamBadge" in str(sample),
+                "data_mais_recente": None,
+                "proximo_jogo": None,
+                "epoca_devolvida": season,
+                "rate_limit_headers": dict(resp.headers) if hasattr(resp, 'headers') else {},
+                "erro": None if resp.status_code == 200 else data.get("error", str(resp.text)[:200]),
+            }
+
+            if events and isinstance(events, list):
+                dates = []
+                for e in events:
+                    if isinstance(e, dict) and e.get("dateEvent"):
+                        dates.append(e["dateEvent"])
+                if dates:
+                    dates.sort()
+                    result["data_mais_recente"] = dates[-1]
+                    today = date.today().isoformat()
+                    future = [d for d in dates if d >= today]
+                    if future:
+                        result["proximo_jogo"] = future[0]
+
+            results.append(result)
+
+            # Se deu rate limit, para
+            if resp.status_code == 429:
+                print(f"      eventsround r={round_num}: 429 rate limit")
+                break
+
+            # Se não há jogos nesta jornada, pode ser fim da época ou jornada vazia
+            if n == 0:
+                print(f"      eventsround r={round_num}: 0 jogos")
+                # Continua para próxima jornada (pode haver jornadas vazias)
+
+            time.sleep(0.1)
+
     return results
 
 # ─── API-Football ────────────────────────────────────────────────
@@ -334,8 +403,8 @@ def probe_footballdata(comp_key: str, comp: Dict) -> List[Dict]:
 
 # ─── ESPN ────────────────────────────────────────────────────────
 def probe_espn(comp_key: str, comp: Dict) -> List[Dict]:
-    slug = comp.get("espn_slug")
-    if not slug:
+    slugs = comp.get("espn_slugs", [comp.get("espn_slug")])
+    if not slugs or not slugs[0]:
         return [{
             "fonte": "ESPN (não oficial)",
             "competicao": comp["nome_pt"],
@@ -343,70 +412,91 @@ def probe_espn(comp_key: str, comp: Dict) -> List[Dict]:
             "http_status": 0,
             "n_jogos": 0,
             "ignorado": True,
-            "motivo": "Slug ESPN não conhecido",
+            "motivo": "Slugs ESPN não conhecidos",
         }]
 
-    count_requests()
-    resp = http_get(f"{ESPN_BASE}/{slug}/scoreboard")
-    data = safe_json(resp)
-    events = data.get("events", [])
+    results = []
+    for slug in slugs:
+        count_requests()
+        resp = http_get(f"{ESPN_BASE}/{slug}/scoreboard")
+        data = safe_json(resp)
 
-    sample = events[0] if events else {}
-    competitions = sample.get("competitions", [{}])[0]
-    competitors = competitions.get("competitors", [])
-    home = next((c for c in competitors if c.get("homeAway") == "home"), {})
-    away = next((c for c in competitors if c.get("homeAway") == "away"), {})
-    status = competitions.get("status", {})
-    state = status.get("type", {})
+        if resp.status_code == 400 or resp.status_code == 404:
+            results.append({
+                "fonte": "ESPN (não oficial)",
+                "competicao": comp["nome_pt"],
+                "endpoint": f"scoreboard ({slug})",
+                "http_status": resp.status_code,
+                "n_jogos": 0,
+                "slug_testado": slug,
+                "erro": str(resp.text)[:200],
+            })
+            continue
 
-    return [{
-        "fonte": "ESPN (não oficial)",
-        "competicao": comp["nome_pt"],
-        "endpoint": f"scoreboard ({slug})",
-        "http_status": resp.status_code,
-        "n_jogos": len(events),
-        "tem_resultado": "score" in home and home["score"] is not None,
-        "tem_hora_utc": "date" in sample,
-        "tem_casa_fora": "displayName" in home and "displayName" in away,
-        "tem_ronda": False,  # ESPN não dá jornada direta
-        "tem_estado": "state" in state,
-        "tem_logos": "logo" in home.get("team", {}) and "logo" in away.get("team", {}),
-        "data_mais_recente": None,
-        "proximo_jogo": None,
-        "epoca_devolvida": "",
-        "rate_limit_headers": {},
-        "erro": None if resp.status_code == 200 else str(resp.text)[:200],
-    }]
+        events = data.get("events", [])
+        sample = events[0] if events else {}
+        competitions = sample.get("competitions", [{}])[0]
+        competitors = competitions.get("competitors", [])
+        home = next((c for c in competitors if c.get("homeAway") == "home"), {})
+        away = next((c for c in competitors if c.get("homeAway") == "away"), {})
+        status = competitions.get("status", {})
+        state = status.get("type", {})
+
+        results.append({
+            "fonte": "ESPN (não oficial)",
+            "competicao": comp["nome_pt"],
+            "endpoint": f"scoreboard ({slug})",
+            "http_status": resp.status_code,
+            "n_jogos": len(events),
+            "slug_testado": slug,
+            "tem_resultado": "score" in home and home["score"] is not None,
+            "tem_hora_utc": "date" in sample,
+            "tem_casa_fora": "displayName" in home and "displayName" in away,
+            "tem_ronda": False,
+            "tem_estado": "state" in state,
+            "tem_logos": "logo" in home.get("team", {}) and "logo" in away.get("team", {}),
+            "data_mais_recente": None,
+            "proximo_jogo": None,
+            "epoca_devolvida": "",
+            "rate_limit_headers": {},
+            "erro": None if resp.status_code == 200 else str(resp.text)[:200],
+        })
+
+        # Se funcionou, para aqui (encontrou slug válido)
+        if resp.status_code == 200 and events:
+            break
+        time.sleep(0.1)
+
+    return results
 
 # ─── Minuto em direto ────────────────────────────────────────────
 def probe_live_minute() -> Dict:
     """Testa se há fonte gratuita fiável para minuto de jogo"""
     results = {"fontes_testadas": [], "conclusao": ""}
 
-    # ESPN - testa se dá minuto (displayClock)
-    if "uefa.champions" in COMPETITIONS["champions"]["espn_slug"]:
-        resp = http_get(f"{ESPN_BASE}/uefa.champions/scoreboard")
-        data = safe_json(resp)
-        events = data.get("events", [])
-        live_events = [e for e in events if e.get("status", {}).get("type", {}).get("state") == "in"]
-        if live_events:
-            comp = live_events[0].get("competitions", [{}])[0]
-            clock = comp.get("status", {}).get("displayClock")
-            detail = comp.get("status", {}).get("type", {}).get("shortDetail")
-            results["fontes_testadas"].append({
-                "fonte": "ESPN",
-                "tem_jogos_ao_vivo": True,
-                "n_ao_vivo": len(live_events),
-                "tem_relogio": bool(clock),
-                "relogio_exemplo": clock,
-                "detail_exemplo": detail,
-            })
-        else:
-            results["fontes_testadas"].append({
-                "fonte": "ESPN",
-                "tem_jogos_ao_vivo": False,
-                "nota": "Nenhum jogo ao vivo no momento do teste",
-            })
+    # ESPN - testa se dá minuto (displayClock) - usa Champions que sabemos que funciona
+    resp = http_get(f"{ESPN_BASE}/uefa.champions/scoreboard")
+    data = safe_json(resp)
+    events = data.get("events", [])
+    live_events = [e for e in events if e.get("status", {}).get("type", {}).get("state") == "in"]
+    if live_events:
+        comp = live_events[0].get("competitions", [{}])[0]
+        clock = comp.get("status", {}).get("displayClock")
+        detail = comp.get("status", {}).get("type", {}).get("shortDetail")
+        results["fontes_testadas"].append({
+            "fonte": "ESPN",
+            "tem_jogos_ao_vivo": True,
+            "n_ao_vivo": len(live_events),
+            "tem_relogio": bool(clock),
+            "relogio_exemplo": clock,
+            "detail_exemplo": detail,
+        })
+    else:
+        results["fontes_testadas"].append({
+            "fonte": "ESPN",
+            "tem_jogos_ao_vivo": False,
+            "nota": "Nenhum jogo ao vivo no momento do teste",
+        })
 
     # API-Football - fixtures com status "live" (premium no plano grátis?)
     if AF_KEY:
