@@ -978,14 +978,14 @@ def main():
         except Exception as e:
             print(f"  ❌ Erro em {comp_key}: {e}", file=sys.stderr)
             comp = COMPETITIONS[comp_key]
-            cache = load_cache(comp["cache_file"])
-            results[comp_key] = cache if cache.get("jogos") else {"atualizado_em": now_iso(), "competicao": comp["nome_pt"], "epoca": season_str(), "fonte": "ERRO", "jogos": [], "desatualizado": True}
+            cache = load_cache(comp.cache_file)
+            results[comp_key] = cache if cache.get("jogos") else {"atualizado_em": now_iso(), "competicao": comp.nome_pt, "epoca": season_str(), "fonte": "ERRO", "jogos": [], "desatualizado": True}
     for comp_key, data in results.items():
         comp = COMPETITIONS[comp_key]
-        if save_cache_atomic(comp["cache_file"], data):
-            print(f"  💾 Cache gravado: {comp['cache_file']} ({len(data['jogos'])} jogos)")
+        if save_cache_atomic(comp.cache_file, data):
+            print(f"  💾 Cache gravado: {comp.cache_file} ({len(data['jogos'])} jogos)")
         else:
-            print(f"  ❌ Falha a gravar cache: {comp['cache_file']}")
+            print(f"  ❌ Falha a gravar cache: {comp.cache_file}")
     consolidated = {"atualizado_em": now_iso(), "epoca": season_str(), "competicoes": results}
     consolidated_path = CACHE_DIR / "jogos_competicoes.json"
     if save_cache_atomic(str(consolidated_path), consolidated):
@@ -994,7 +994,7 @@ def main():
     for comp_key, data in results.items():
         comp = COMPETITIONS[comp_key]
         status = "⚠️ desatualizado" if data.get("desatualizado") else "✅"
-        print(f"  {comp['nome_pt']}: {len(data['jogos'])} jogos ({data['fonte']}) {status}")
+        print(f"  {comp.nome_pt}: {len(data['jogos'])} jogos ({data['fonte']}) {status}")
 
 if __name__ == "__main__":
     main()
