@@ -3040,42 +3040,26 @@ async function loadTeamFromSupabase() {
 function renderFantasyAuth() {
   if (!currentUser) {
     return `
-      <div class="card" style="margin-bottom:16px">
-        <div style="text-align:center;margin-bottom:20px">
-          <div style="font-size:32px;margin-bottom:8px">🔐</div>
-          <div style="font-weight:700;font-size:18px;margin-bottom:4px">Entrar no Fantasy</div>
-          <div class="muted" style="font-size:13px">Guarda a tua equipa na nuvem, acede em qualquer dispositivo e participa em ligas privadas.</div>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:10px">
-          <button class="btn" onclick="openAuthModal('login')" style="display:inline-flex;align-items:center;justify-content:center;gap:10px">
-            <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            <span>Continuar com Google</span>
-          </button>
-
-          <button class="btn" onclick="loginWithApple()" style="display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border-color:#000">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.56c-.96.64-1.75 1.5-2.74 2.17C12.04 22.69 7.92 22.5 6 21.35c-.2-.13-.39-.29-.58-.47C4.22 18.8 2.13 13.52 2.23 10.67c.02-.63.07-1.27.17-1.9.06-.35.16-.72.26-1.1.14-.55.3-1.03.48-1.42.03-.06.07-.12.1-.18.03-.07.07-.13.1-.2l.06-.12c.05-.1.13-.21.23-.32.15-.17.3-.32.47-.46.26-.23.53-.44.81-.63.5-.33.9-.68 1.23-1.1.2-.23.38-.46.53-.7.16-.25.29-.5.39-.75.13-.32.23-.66.29-1 .07-.43.09-.86.06-1.29-.03-.44-.1-.87-.2-1.29-.1-.42-.25-.83-.43-1.23-.22-.49-.47-.95-.76-1.37-.28-.4-.58-.78-.91-1.13-.33-.34-.69-.63-1.08-.87-.6-.35-1.23-.57-1.88-.61-.64-.05-1.25.19-1.77.53C7.58 3.48 8.81 3.26 9.88 3.17c.73-.06 1.48.03 2.22.25.76.22 1.5.56 2.19 1.02.69.45 1.32 1.02 1.84 1.68.58.73 1.01 1.56 1.25 2.47.16.62.23 1.26.22 1.92 0 .69-.08 1.36-.22 1.98-.17.77-.46 1.47-.88 2.05-.44.61-.97 1.09-1.58 1.45-.61.36-1.23.6-1.87.7-.81.11-1.6.05-2.28-.14-.66-.19-1.26-.5-1.77-.89-.44-.34-.79-.76-1.04-1.24-.26-.49-.37-1.02-.32-1.56.05-.5.2-1 .43-1.46.3-.59.74-1.08 1.29-1.44.61-.39 1.27-.64 1.97-.75.82-.12 1.65.02 2.46.39 1 .48 1.86 1.27 2.49 2.27.68 1.06 1.1 2.34 1.1 3.69 0 1.18-.24 2.29-.66 3.31-.53 1.29-1.27 2.42-2.16 3.3-.82.82-1.8 1.42-2.95 1.76z"/></svg>
-            <span>Continuar com Apple</span>
-          </button>
-
-          <div style="display:flex;align-items:center;gap:10px;margin:10px 0">
-            <div style="flex:1;border-top:1px solid var(--line)"></div>
-            <span class="muted" style="font-size:12px;white-space:nowrap">ou</span>
-            <div style="flex:1;border-top:1px solid var(--line)"></div>
+      <div class="card" style="margin-bottom:16px;padding:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px">⚽</div>
+            <div>
+              <div style="font-weight:700;font-size:15px">Fantasy Multi-Liga</div>
+              <div class="muted" style="font-size:12px">Guarda a equipa na nuvem e joga ligas privadas</div>
+            </div>
           </div>
-
-          <button class="btn sec" onclick="openAuthModal('login')" style="display:inline-flex;align-items:center;justify-content:center;gap:8px">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,14 22,22"/></svg>
-            <span>Entrar com Email</span>
-          </button>
-
-          <button class="btn sec" onclick="openAuthModal('signup')" style="display:inline-flex;align-items:center;justify-content:center;gap:8px">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="15" y2="11"/></svg>
-            <span>Criar conta</span>
-          </button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sec" onclick="openAuthModal('login')" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:600">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/></svg>
+              <span>Entrar</span>
+            </button>
+            <button class="btn" onclick="openAuthModal('signup')" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:600">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="15" y2="11"/></svg>
+              <span>Criar conta</span>
+            </button>
+          </div>
         </div>
-
-        <div class="muted" style="margin-top:12px;font-size:12px;text-align:center">Sem spam. A tua alcunha é o único dado público.</div>
       </div>
     `;
   }
@@ -3116,92 +3100,61 @@ let authModalMode = 'login'; // 'login' | 'signup'
 function openAuthModal(mode) {
   authModalMode = mode;
   const dlg = document.getElementById("dlg");
+  const isLogin = mode === 'login';
 
-  if (mode === 'login') {
-    dlg.innerHTML = `
-      <form class="news-modal-form" style="padding:24px" onsubmit="handleAuthSubmit(event)">
-        <button class="btn sec" style="position:absolute;top:12px;right:12px" type="button" onclick="document.getElementById('dlg').close()">✕</button>
-        <h2 style="margin:0 0 8px;text-align:center">Entrar na conta</h2>
-        <p class="muted" style="text-align:center;margin-bottom:20px">Acede à tua equipa Fantasy e ligas privadas</p>
+  dlg.innerHTML = `
+    <form class="news-modal-form" style="padding:24px;max-width:360px" onsubmit="handleAuthSubmit(event)">
+      <button class="btn sec" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0" type="button" onclick="document.getElementById('dlg').close()" aria-label="Fechar">✕</button>
 
-        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
-          <button class="btn" type="button" onclick="loginWithGoogle()" style="display:inline-flex;align-items:center;justify-content:center;gap:10px">
-            <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            <span>Continuar com Google</span>
-          </button>
-          <button class="btn" type="button" onclick="loginWithApple()" style="display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border-color:#000">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.56c-.96.64-1.75 1.5-2.74 2.17C12.04 22.69 7.92 22.5 6 21.35c-.2-.13-.39-.29-.58-.47C4.22 18.8 2.13 13.52 2.23 10.67c.02-.63.07-1.27.17-1.9.06-.35.16-.72.26-1.1.14-.55.3-1.03.48-1.42.03-.06.07-.12.1-.18.03-.07.07-.13.1-.2l.06-.12c.05-.1.13-.21.23-.32.15-.17.3-.32.47-.46.26-.23.53-.44.81-.63.5-.33.9-.68 1.23-1.1.2-.23.38-.46.53-.7.16-.25.29-.5.39-.75.13-.32.23-.66.29-1 .07-.43.09-.86.06-1.29-.03-.44-.1-.87-.2-1.29-.1-.42-.25-.83-.43-1.23-.22-.49-.47-.95-.76-1.37-.28-.4-.58-.78-.91-1.13-.33-.34-.69-.63-1.08-.87-.6-.35-1.23-.57-1.88-.61-.64-.05-1.25.19-1.77.53C7.58 3.48 8.81 3.26 9.88 3.17c.73-.06 1.48.03 2.22.25.76.22 1.5.56 2.19 1.02.69.45 1.32 1.02 1.84 1.68.58.73 1.01 1.56 1.25 2.47.16.62.23 1.26.22 1.92 0 .69-.08 1.36-.22 1.98-.17.77-.46 1.47-.88 2.05-.44.61-.97 1.09-1.58 1.45-.61.36-1.23.6-1.87.7-.81.11-1.6.05-2.28-.14-.66-.19-1.26-.5-1.77-.89-.44-.34-.79-.76-1.04-1.24-.26-.49-.76-1.02-.76-1.56.05-.5.2-1 .43-1.46.3-.59.74-1.08 1.29-1.44.61-.39 1.27-.64 1.97-.75.82-.12 1.65.02 2.46.39 1 .48 1.86 1.27 2.49 2.27.68 1.06 1.1 2.34 1.1 3.69 0 1.18-.24 2.29-.66 3.31-.53 1.29-1.27 2.42-2.16 3.3-.82.82-1.8 1.42-2.95 1.76z"/></svg>
-            <span>Continuar com Apple</span>
-          </button>
-        </div>
+      <div style="text-align:center;margin-bottom:24px">
+        <h2 style="margin:0 0 6px;font-size:22px;font-weight:700">${isLogin ? 'Entrar na conta' : 'Criar conta'}</h2>
+        <p class="muted" style="margin:0;font-size:14px">${isLogin ? 'Acede à tua equipa Fantasy e ligas privadas' : 'Junta-te ao Fantasy e cria as tuas ligas privadas'}</p>
+      </div>
 
-        <div style="display:flex;align-items:center;gap:10px;margin:16px 0">
-          <div style="flex:1;border-top:1px solid var(--line)"></div>
-          <span class="muted" style="font-size:12px;white-space:nowrap">ou entra com email</span>
-          <div style="flex:1;border-top:1px solid var(--line)"></div>
-        </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+        <button type="button" class="btn sec" onclick="loginWithGoogle()" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:14px;font-weight:600;height:48px">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          <span>Google</span>
+        </button>
+        <button type="button" class="btn sec" onclick="loginWithApple()" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:14px;font-weight:600;height:48px;background:#000;border-color:#000;color:#fff">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.56c-.96.64-1.75 1.5-2.74 2.17C12.04 22.69 7.92 22.5 6 21.35c-.2-.13-.39-.29-.58-.47C4.22 18.8 2.13 13.52 2.23 10.67c.02-.63.07-1.27.17-1.9.06-.35.16-.72.26-1.1.14-.55.3-1.03.48-1.42.03-.06.07-.12.1-.18.03-.07.07-.13.1-.2l.06-.12c.05-.1.13-.21.23-.32.15-.17.3-.32.47-.46.26-.23.53-.44.81-.63.5-.33.9-.68 1.23-1.1.2-.23.38-.46.53-.7.16-.25.29-.5.39-.75.13-.32.23-.66.29-1 .07-.43.09-.86.06-1.29-.03-.44-.1-.87-.2-1.29-.1-.42-.25-.83-.43-1.23-.22-.49-.47-.95-.76-1.37-.28-.4-.58-.78-.91-1.13-.33-.34-.69-.63-1.08-.87-.6-.35-1.23-.57-1.88-.61-.64-.05-1.25.19-1.77.53C7.58 3.48 8.81 3.26 9.88 3.17c.73-.06 1.48.03 2.22.25.76.22 1.5.56 2.19 1.02.69.45 1.32 1.02 1.84 1.68.58.73 1.01 1.56 1.25 2.47.16.62.23 1.26.22 1.92 0 .69-.08 1.36-.22 1.98-.17.77-.46 1.47-.88 2.05-.44.61-.97 1.09-1.58 1.45-.61.36-1.23.6-1.87.7-.81.11-1.6.05-2.28-.14-.66-.19-1.26-.5-1.77-.89-.44-.34-.79-.76-1.04-1.24-.26-.49-.37-1.02-.32-1.56.05-.5.2-1 .43-1.46.3-.59.74-1.08 1.29-1.44.61-.39 1.27-.64 1.97-.75.82-.12 1.65.02 2.46.39 1 .48 1.86 1.27 2.49 2.27.68 1.06 1.1 2.34 1.1 3.69 0 1.18-.24 2.29-.66 3.31-.53 1.29-1.27 2.42-2.16 3.3-.82.82-1.8 1.42-2.95 1.76z"/></svg>
+          <span>Apple</span>
+        </button>
+      </div>
 
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <label style="font-size:13px;color:var(--muted)">Email</label>
-          <input type="email" id="authEmail" placeholder="tu@email.com" required autocomplete="email" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+      <div style="display:flex;align-items:center;gap:10px;margin:16px 0">
+        <div style="flex:1;border-top:1px solid var(--line)"></div>
+        <span class="muted" style="font-size:12px;white-space:nowrap">ou com email</span>
+        <div style="flex:1;border-top:1px solid var(--line)"></div>
+      </div>
 
-          <label style="font-size:13px;color:var(--muted)">Palavra-passe</label>
-          <input type="password" id="authPassword" placeholder="••••••••" required autocomplete="current-password" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-
-          <button class="btn" type="submit" style="margin-top:8px">Entrar</button>
-        </div>
-
-        <p class="muted" style="text-align:center;margin-top:16px;font-size:13px">Ainda não tens conta? <button type="button" class="btn sec" onclick="openAuthModal('signup')" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700">Criar conta</button></p>
-
-        <div id="authMsg" class="msg" style="min-height:20px;text-align:center"></div>
-      </form>
-    `;
-  } else {
-    dlg.innerHTML = `
-      <form class="news-modal-form" style="padding:24px" onsubmit="handleAuthSubmit(event)">
-        <button class="btn sec" style="position:absolute;top:12px;right:12px" type="button" onclick="document.getElementById('dlg').close()">✕</button>
-        <h2 style="margin:0 0 8px;text-align:center">Criar conta</h2>
-        <p class="muted" style="text-align:center;margin-bottom:20px">Junta-te ao Fantasy e cria as tuas ligas privadas</p>
-
-        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">
-          <button class="btn" type="button" onclick="loginWithGoogle()" style="display:inline-flex;align-items:center;justify-content:center;gap:10px">
-            <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            <span>Continuar com Google</span>
-          </button>
-          <button class="btn" type="button" onclick="loginWithApple()" style="display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border-color:#000">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.56c-.96.64-1.75 1.5-2.74 2.17C12.04 22.69 7.92 22.5 6 21.35c-.2-.13-.39-.29-.58-.47C4.22 18.8 2.13 13.52 2.23 10.67c.02-.63.07-1.27.17-1.9.06-.35.16-.72.26-1.1.14-.55.3-1.03.48-1.42.03-.06.07-.12.1-.18.03-.07.07-.13.1-.2l.06-.12c.05-.1.13-.21.23-.32.15-.17.3-.32.47-.46.26-.23.53-.44.81-.63.5-.33.9-.68 1.23-1.1.2-.23.38-.46.53-.7.16-.25.29-.5.39-.75.13-.32.23-.66.29-1 .07-.43.09-.86.06-1.29-.03-.44-.1-.87-.2-1.29-.1-.42-.25-.83-.43-1.23-.22-.49-.47-.95-.76-1.37-.28-.4-.58-.78-.91-1.13-.33-.34-.69-.63-1.08-.87-.6-.35-1.23-.57-1.88-.61-.64-.05-1.25.19-1.77.53C7.58 3.48 8.81 3.26 9.88 3.17c.73-.06 1.48.03 2.22.25.76.22 1.5.56 2.19 1.02.69.45 1.32 1.02 1.84 1.68.58.73 1.01 1.56 1.25 2.47.16.62.23 1.26.22 1.92 0 .69-.08 1.36-.22 1.98-.17.77-.46 1.47-.88 2.05-.44.61-.97 1.09-1.58 1.45-.61.36-1.23.6-1.87.7-.81.11-1.6.05-2.28-.14-.66-.19-1.26-.5-1.77-.89-.44-.34-.79-.76-1.04-1.24-.26-.49-.76-1.02-.76-1.56.05-.5.2-1 .43-1.46.3-.59.74-1.08 1.29-1.44.61-.39 1.27-.64 1.97-.75.82-.12 1.65.02 2.46.39 1 .48 1.86 1.27 2.49 2.27.68 1.06 1.1 2.34 1.1 3.69 0 1.18-.24 2.29-.66 3.31-.53 1.29-1.27 2.42-2.16 3.3-.82.82-1.8 1.42-2.95 1.76z"/></svg>
-            <span>Continuar com Apple</span>
-          </button>
-        </div>
-
-        <div style="display:flex;align-items:center;gap:10px;margin:16px 0">
-          <div style="flex:1;border-top:1px solid var(--line)"></div>
-          <span class="muted" style="font-size:12px;white-space:nowrap">ou cria conta com email</span>
-          <div style="flex:1;border-top:1px solid var(--line)"></div>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:12px">
+      ${!isLogin ? `
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
           <label style="font-size:13px;color:var(--muted)">Alcunha (3-20 chars, letras/números/espaço/_)</label>
-          <input type="text" id="authNickname" placeholder="A tua alcunha" required minlength="3" maxlength="20" pattern="[\w\s]+" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-
-          <label style="font-size:13px;color:var(--muted)">Email</label>
-          <input type="email" id="authEmail" placeholder="tu@email.com" required autocomplete="email" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-
-          <label style="font-size:13px;color:var(--muted)">Palavra-passe (mín. 6 chars)</label>
-          <input type="password" id="authPassword" placeholder="••••••••" required minlength="6" autocomplete="new-password" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-
-          <label style="font-size:13px;color:var(--muted)">Confirmar palavra-passe</label>
-          <input type="password" id="authPasswordConfirm" placeholder="••••••••" required minlength="6" autocomplete="new-password" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-
-          <button class="btn" type="submit" style="margin-top:8px">Criar conta</button>
+          <input type="text" id="authNickname" placeholder="A tua alcunha" required minlength="3" maxlength="20" pattern="[\w\s]+" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box">
         </div>
+      ` : ''}
 
-        <p class="muted" style="text-align:center;margin-top:16px;font-size:13px">Já tens conta? <button type="button" class="btn sec" onclick="openAuthModal('login')" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700">Entrar</button></p>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+        <label style="font-size:13px;color:var(--muted)">Email</label>
+        <input type="email" id="authEmail" placeholder="tu@email.com" required autocomplete="email" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box">
 
-        <div id="authMsg" class="msg" style="min-height:20px;text-align:center"></div>
-      </form>
-    `;
-  }
+        <label style="font-size:13px;color:var(--muted)">Palavra-passe ${isLogin ? '' : '(mín. 6 chars)'}</label>
+        <input type="password" id="authPassword" placeholder="••••••••" required ${isLogin ? 'autocomplete="current-password"' : 'autocomplete="new-password" minlength="6"'} style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box">
+
+        ${!isLogin ? `
+          <label style="font-size:13px;color:var(--muted)">Confirmar palavra-passe</label>
+          <input type="password" id="authPasswordConfirm" placeholder="••••••••" required minlength="6" autocomplete="new-password" style="width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box">
+        ` : ''}
+      </div>
+
+      <button class="btn" type="submit" style="width:100%;padding:14px;font-size:15px;font-weight:700;margin-top:4px">${isLogin ? 'Entrar' : 'Criar conta'}</button>
+
+      <p class="muted" style="text-align:center;margin-top:16px;font-size:13px">${isLogin ? 'Ainda não tens conta?' : 'Já tens conta?'} <button type="button" class="btn sec" onclick="openAuthModal('${isLogin ? 'signup' : 'login'}')" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700">${isLogin ? 'Criar conta' : 'Entrar'}</button></p>
+
+      <div id="authMsg" class="msg" style="min-height:20px;text-align:center;margin-top:8px"></div>
+    </form>
+  `;
 
   dlg.showModal();
 }
