@@ -2380,8 +2380,9 @@ function renderEpoca(S){
   if(!S.length) return empty("A corrida da época é publicada às segundas-feiras.");
 
   // Obter TODAS as ligas do site (simulação + fixtures + outras ligas + competições europeias)
+  // DATA.G = fixtures.csv (array), DATA.F = jogos_competicoes.json (object)
   const leaguesFromSim = [...new Set(S.map(r=>r.liga))];
-  const leaguesFromFixtures = [...new Set((DATA.F||[]).map(r=>r.liga))];
+  const leaguesFromFixtures = [...new Set((DATA.G||[]).map(r=>r.liga))];
   const leaguesFromExtra = [...new Set((DATA.X||[]).map(r=>r.liga))];
   const euroLeagues = ["Liga dos Campeões", "Liga Europa", "Liga Conferência"];
 
@@ -2392,7 +2393,7 @@ function renderEpoca(S){
 
   // Para a liga selecionada, obter equipas de TODAS as fontes
   const teamsFromSim = S.filter(r=>r.liga===st.liga).map(r=>r.equipa);
-  const teamsFromFixtures = (DATA.F||[]).filter(r=>r.liga===st.liga).flatMap(r=>[r.casa, r.fora]);
+  const teamsFromFixtures = (DATA.G||[]).filter(r=>r.liga===st.liga).flatMap(r=>[r.casa, r.fora]);
   const teamsFromExtra = (DATA.X||[]).filter(r=>r.liga===st.liga).flatMap(r=>[r.casa, r.fora]);
   const teamsFromEuro = (DATA.J && DATA.J.competicoes && DATA.J.competicoes[st.liga]?.jogos)
     ? DATA.J.competicoes[st.liga].jogos.flatMap(j=>[j.casa, j.fora])
