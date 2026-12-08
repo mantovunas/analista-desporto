@@ -642,6 +642,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="aovivo">Ao vivo</button>
   <button role="tab" aria-selected="false" data-t="equipa">A minha equipa</button>
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
+  <button role="tab" aria-selected="false" data-t="ligas">Ligas</button>
   <button role="tab" aria-selected="false" data-t="fantasy">Fantasy</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
 </nav>
@@ -650,6 +651,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="aovivo"></section>
 <section id="equipa"></section>
 <section id="epoca"></section>
+<section id="ligas"></section>
 <section id="fantasy"></section>
 <section id="noticias"></section>
 <dialog id="dlg"></dialog>
@@ -2096,7 +2098,10 @@ function renderPlacar(PL){
       const t=new Date(j.inicio_utc);
       const st=esp?(j.ht?"Intervalo":`<b style="color:var(--bad)">${esc(j.relogio)}</b>`):(j.estado==="HT"?"Intervalo":"Em jogo");
       const att=esp&&j.id?` data-ev="${esc(j.id)}" data-slug="${esc(j.slug)}" style="cursor:pointer"`:"";
-      return `<div class="res"${att}><div class="m"><b>${esc(short(j.casa))}</b> <span class="sc">${j.golos_casa}–${j.golos_fora}</span> <b>${esc(short(j.fora))}</b><div class="muted">${st} · começou às ${fmtHour(t)}${att?` · <span style="color:var(--accent);font-weight:700">estatísticas ›</span>`:""}</div></div>${esp&&j.id?starBtn(j.id,j.slug,j.casa,j.fora):""}</div>`}).join("")+`</div>`;
+      // Adiciona logos das equipas como na aba Hoje
+      const iconHome = clubIconImg(j.casa, 28);
+      const iconAway = clubIconImg(j.fora, 28);
+      return `<div class="res"${att}><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(j.casa))}</b></span></span> <span class="sc">${j.golos_casa}–${j.golos_fora}</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(j.fora))}</b></span></span><div class="muted">${st} · começou às ${fmtHour(t)}${att?` · <span style="color:var(--accent);font-weight:700">estatísticas ›</span>`:""}</div></div>${esp&&j.id?starBtn(j.id,j.slug,j.casa,j.fora):""}</div>`}).join("")+`</div>`;
   }
   x+=esp?renderTerminados(done,true):"";
   x+=`<div class="muted" style="margin:6px 0 14px">${esp?`Fonte: ESPN (não oficial). Atualiza sozinho de 8 em 8 segundos enquanto esta página estiver aberta.`:`Atualizado há ${age<1?"menos de 1":age} min. A lista atualiza de 10 em 10 minutos, por isso pode ter atraso.`}</div>`;
@@ -2388,6 +2393,145 @@ function renderEpoca(S){
     const pts=num(rows.find(r=>r.equipa===t&&r.data===last)?.pts_esperados);
     return `<tr><td>${esc(short(t))}</td><td>${v!=null?(v*100).toFixed(v<.1?1:0)+"%":"–"}</td><td class="${d>0.4?"ok":(d<-0.4?"no":"")}">${d==null?"–":(d>0.4?"▲ ":(d<-0.4?"▼ ":""))+Math.abs(d).toFixed(1)}</td><td>${pts??"–"}</td></tr>`}).join("")+`</table></div>`;
   return h;
+}
+
+// ===== Nova aba "Ligas" =====
+function renderLigas(){
+  let h = `<div class="lead" style="text-align:left"><div class="k">Jogos &amp; Jornadas</div><div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Todas as Ligas</div><div class="cap">Filtra por liga e vê jogos futuros e jornadas</div></div>`;
+
+  // Reúne todas as ligas disponíveis de todas as fontes
+  const ligasSet = new Set();
+  const hoje = dayKey(new Date());
+
+  // De DATA.P (jogos analisados)
+  (DATA.P||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
+  // De DATA.X (outras ligas/fixtures)
+  (DATA.X||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
+  // De DATA.F (fixtures API-Football)
+  (DATA.F||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
+  // De DATA.J (competições europeias)
+  if (DATA.J && DATA.J.competicoes) {
+    Object.values(DATA.J.competicoes).forEach(c => { if(c.competicao) ligasSet.add(c.competicao); });
+  }
+
+  const ligas = [...ligasSet].sort();
+
+  if(ligas.length === 0) return h + empty("Sem dados de ligas disponíveis.");
+
+  // Selector de liga
+  h += `<div class="card" style="margin-bottom:16px">
+    <label style="font-size:13px;color:var(--muted);margin-bottom:8px;display:block">Filtrar por liga</label>
+    <select id="ligasFilter" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px">
+      <option value="">Todas as ligas</option>
+      ${ligas.map(l => `<option value="${escHtml(l)}">${escHtml(l)}</option>`).join("")}
+    </select>
+  </div>`;
+
+  // Container para os jogos
+  h += `<div id="ligasContainer"></div>`;
+
+  // Script para filtrar (será executado depois do render)
+  setTimeout(() => {
+    const sel = document.getElementById("ligasFilter");
+    const container = document.getElementById("ligasContainer");
+    if(!sel || !container) return;
+
+    function renderLigasFiltrada() {
+      const ligaSel = sel.value;
+      const hoje = dayKey(new Date());
+      const agora = new Date();
+
+      // Reúne todos os jogos futuros de todas as fontes
+      let todosJogos = [];
+
+      // DATA.P - jogos analisados
+      (DATA.P||[]).forEach(r => {
+        if(r.estado === "pendente" && (!ligaSel || r.liga === ligaSel)) {
+          todosJogos.push({...r, source: 'analyzed', liga: r.liga});
+        }
+      });
+
+      // DATA.X - outras ligas
+      (DATA.X||[]).forEach(r => {
+        if(r.estado === "agendado" && (!ligaSel || r.liga === ligaSel)) {
+          todosJogos.push({...r, source: 'extra', liga: r.liga, inicio_utc: r.data});
+        }
+      });
+
+      // DATA.F - fixtures API-Football
+      (DATA.F||[]).forEach(r => {
+        if((!ligaSel || r.liga === ligaSel) && new Date(r.data_utc) >= new Date()) {
+          todosJogos.push({...r, source: 'fixture', liga: r.liga, inicio_utc: r.data_utc});
+        }
+      });
+
+      // DATA.J - competições europeias
+      if (DATA.J && DATA.J.competicoes) {
+        Object.values(DATA.J.competicoes).forEach(comp => {
+          if(!comp.jogos) return;
+          comp.jogos.forEach(j => {
+            if((!ligaSel || j.liga === ligaSel) && new Date(j.inicio_utc) >= new Date()) {
+              todosJogos.push({...j, source: 'europa', liga: comp.competicao, inicio_utc: j.inicio_utc});
+            }
+          });
+        });
+      }
+
+      // Filtrar por liga selecionada
+      const ligaSel = document.getElementById("ligasFilter")?.value || "";
+      let jogosFiltrados = todosJogos.filter(j => !ligaSel || j.liga === ligaSel);
+
+      // Ordenar por data
+      jogosFiltrados.sort((a,b) => new Date(a.inicio_utc) - new Date(b.inicio_utc));
+
+      if(jogosFiltrados.length === 0) {
+        container.innerHTML = empty("Sem jogos agendados para esta liga.");
+        return;
+      }
+
+      // Agrupar por data
+      const dias = {};
+      jogosFiltrados.forEach(j => {
+        const dia = dayKey(new Date(j.inicio_utc));
+        (dias[dia] ??= []).push(j);
+      });
+
+      let h = "";
+      Object.keys(dias).sort().forEach(dia => {
+        const d = new Date(dias[dia][0].inicio_utc);
+        const label = dia === dayKey(new Date()) ? "Hoje" : fmtDay(d);
+        h += `<h2 style="margin:20px 0 10px">${esc(label)}</h2>`;
+        h += dias[dia].map(renderJogoLigas).join("");
+      });
+
+      container.innerHTML = h || empty("Sem jogos agendados.");
+    }
+
+    // Render inicial
+    renderLigasFiltrada();
+
+    // Event listener
+    sel.addEventListener("change", renderLigasFiltrada);
+  }, 0);
+
+  return h;
+}
+
+// Helper para renderizar jogo na aba Ligas (com logos)
+function renderJogoLigas(r){
+  const k = new Date(r.inicio_utc);
+  const iconHome = clubIconImg(r.casa, 28);
+  const iconAway = clubIconImg(r.fora, 28);
+  const hasProbs = (r.source === 'analyzed' || r.source === 'europa') && fin(r);
+  const label = r.source === 'analyzed' ? ' (analisado)' : r.source === 'fixture' ? ' (calendário)' : r.source === 'europa' ? ' (europa)' : '';
+
+  return `<div class="card game">
+    <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
+    <div class="teams"><span class="team-block"><span class="team-icon">${clubIconImg(r.casa, 28)}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon">${clubIconImg(r.fora, 28)}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
+    ${hasProbs ? `<div class="bar" role="img" aria-label="probabilidades casa, empate, fora"><i class="h" style="width:${fin(r)[0]*100}%"></i><i class="d" style="width:${fin(r)[1]*100}%"></i><i class="a" style="width:${fin(r)[2]*100}%"></i></div>
+    <div class="probs"><span>🏠 ${pct(fin(r)[0])}</span><span>🤝 ${pct(fin(r)[1])}</span><span>✈️ ${pct(fin(r)[2])}</span></div>` : `<div class="muted" style="text-align:center;padding:8px">Sem probabilidades disponíveis</div>`}
+    <div class="muted" style="font-size:12px;margin-top:4px">${esc(r.liga)}${r.source === 'analyzed' ? ' (analisado)' : r.source === 'fixture' ? ' (calendário)' : r.source === 'europa' ? ' (europa)' : ''}</div>
+  </div>`;
 }
 
 /* ---------- equipa favorita (guardada neste telemóvel, sem contas) ---------- */
@@ -4275,6 +4419,9 @@ function draw(){
   document.getElementById("aovivo").innerHTML=renderAoVivo(DATA.L);
   document.getElementById("equipa").innerHTML=renderEquipa();
   document.getElementById("noticias").innerHTML=renderNoticias(DATA.N || {});
+  if (DATA.F || DATA.X || DATA.J) {
+    document.getElementById("ligas").innerHTML=renderLigas();
+  }
   bindTeamButtons();updateTeamBtn();
   const a=document.getElementById("selL"),b=document.getElementById("selM");
   if(a) a.onchange=()=>{renderEpoca.st.liga=a.value;draw()};
