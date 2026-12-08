@@ -1991,6 +1991,135 @@ function getJogosEuropaHoje(J, maxDias=3){
   return jogos;
 }
 
+/* ===== Statistical Prediction Engine (client-side) =====
+   Generates probabilities for fixtures that don't have previsoes.csv analysis.
+   Uses: team strength (simulacao), recent form (previsoes), league averages, Poisson.
+*/
+const PREDICTION_CACHE = new Map();
+
+function generatePredictionsForGame(casa, fora, liga) {
+  const cacheKey = `${casa}|${fora}|${liga}`;
+  if(PREDICTION_CACHE.has(cacheKey)) return PREDICTION_CACHE.get(cacheKey);
+
+  // Get team strength from simulacao.csv (season probabilities as quality proxy)
+  const getTeamStrength = (teamName, league) => {
+    if(!DATA.S || !DATA.S.length) return {attack: 1.0, defense: 1.0, homeAdv: 1.0};
+    const rows = DATA.S.filter(r => sameTeam(r.equipa, teamName) && r.liga === league);
+    if(!rows.length) return {attack: 1.0, defense: 1.0, homeAdv: 1.0};
+    const dates = [...new Set(rows.map(r => r.data))].sort();
+    const lastDate = dates[dates.length - 1];
+    const teamRow = rows.find(r => r.data === lastDate);
+    if(!teamRow) return {attack: 1.0, defense: 1.0, homeAdv: 1.0};
+
+    const topStrength = (num(teamRow.p_titulo) || 0) + (num(teamRow.p_champions) || 0);
+    const bottomWeak = (num(teamRow.p_descida) || 0);
+    const pts = num(teamRow.pts_esperados) || 50;
+    const strength = 0.7 + (topStrength * 0.8) - (bottomWeak * 0.3) + ((pts - 50) / 50) * 0.2;
+    return {attack: strength, defense: 2.0 - strength, homeAdv: 1.15};
+  };
+
+  // Get recent form from previsoes.csv (last 5 games)
+  const getForm = (teamName, league) => {
+    if(!DATA.P || !DATA.P.length) return {gf: 1.2, ga: 1.2, pts: 1.5};
+    const teamGames = DATA.P.filter(r =>
+      (sameTeam(r.casa, teamName) || sameTeam(r.fora, teamName)) &&
+      r.liga === league &&
+      r.estado === "resolvida"
+    ).sort((a,b) => new Date(b.inicio_utc) - new Date(a.inicio_utc)).slice(0, 5);
+
+    if(!teamGames.length) return {gf: 1.2, ga: 1.2, pts: 1.5};
+
+    let gf = 0, ga = 0, pts = 0;
+    for(const g of teamGames) {
+      const isHome = sameTeam(g.casa, teamName);
+      gf += isHome ? (num(g.golos_casa) || 0) : (num(g.golos_fora) || 0);
+      ga += isHome ? (num(g.golos_fora) || 0) : (num(g.golos_casa) || 0);
+      const res = isHome ? (num(g.golos_casa) > num(g.golos_fora) ? 3 : (num(g.golos_casa) === num(g.golos_fora) ? 1 : 0))
+                         : (num(g.golos_fora) > num(g.golos_casa) ? 3 : (num(g.golos_casa) === num(g.golos_fora) ? 1 : 0));
+      pts += res;
+    }
+    const n = teamGames.length;
+    return {gf: gf/n, ga: ga/n, pts: pts/n};
+  };
+
+  // League average goals (home/away)
+  const getLeagueAvgs = (league) => {
+    if(!DATA.P || !DATA.P.length) return {home: 1.4, away: 1.1};
+    const leagueGames = DATA.P.filter(r => r.liga === league && r.estado === "resolvida");
+    if(!leagueGames.length) return {home: 1.4, away: 1.1};
+    let hg = 0, ag = 0;
+    for(const g of leagueGames) {
+      hg += num(g.golos_casa) || 0;
+      ag += num(g.golos_fora) || 0;
+    }
+    return {home: hg/leagueGames.length, away: ag/leagueGames.length};
+  };
+
+  const homeStrength = getTeamStrength(casa, liga);
+  const awayStrength = getTeamStrength(fora, liga);
+  const homeForm = getForm(casa, liga);
+  const awayForm = getForm(fora, liga);
+  const leagueAvgs = getLeagueAvgs(liga);
+
+  // Expected goals using Poisson (Dixon-Coles simplified)
+  const formWeight = 0.3; // 30% weight to recent form
+  const strengthWeight = 0.7;
+
+  const homeAttack = homeStrength.attack * strengthWeight + (homeForm.gf / leagueAvgs.home) * formWeight;
+  const homeDefense = homeStrength.defense * strengthWeight + (homeForm.ga / leagueAvgs.away) * formWeight;
+  const awayAttack = awayStrength.attack * strengthWeight + (awayForm.gf / leagueAvgs.away) * formWeight;
+  const awayDefense = awayStrength.defense * strengthWeight + (awayForm.ga / leagueAvgs.home) * formWeight;
+
+  const xG_home = leagueAvgs.home * homeAttack * awayDefense * homeStrength.homeAdv;
+  const xG_away = leagueAvgs.away * awayAttack * homeDefense;
+
+  // Clamp to reasonable range
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const xGH = clamp(xG_home, 0.3, 3.5);
+  const xGA = clamp(xG_away, 0.2, 3.0);
+
+  // Poisson probabilities for 0-6 goals
+  const pois = (k, lambda) => Math.exp(-lambda) * Math.pow(lambda, k) / [1,1,2,6,24,120,720][k];
+
+  let pHome = 0, pDraw = 0, pAway = 0;
+  for(let i = 0; i <= 6; i++) {
+    for(let j = 0; j <= 6; j++) {
+      const p = pois(i, xGH) * pois(j, xGA);
+      if(i > j) pHome += p;
+      else if(i === j) pDraw += p;
+      else pAway += p;
+    }
+  }
+
+  // Normalize
+  const total = pHome + pDraw + pAway;
+  pHome /= total; pDraw /= total; pAway /= total;
+
+  const result = {
+    fH: pHome, fD: pDraw, fA: pAway,
+    xg_casa: xGH.toFixed(2), xg_fora: xGA.toFixed(2),
+    confianca: "baixa", // mark as statistical estimate
+    source: "statistical"
+  };
+
+  PREDICTION_CACHE.set(cacheKey, result);
+  return result;
+}
+
+// Apply statistical predictions to games without previsoes
+function applyStatisticalPredictions(games) {
+  return games.map(g => {
+    if(!fin(g) && g.casa && g.fora && g.liga) {
+      const pred = generatePredictionsForGame(g.casa, g.fora, g.liga);
+      // Add prediction fields to the game object
+      return {...g, fH: pred.fH, fD: pred.fD, fA: pred.fA,
+              xg_casa: pred.xg_casa, xg_fora: pred.xg_fora,
+              confianca: "baixa", _statPred: true};
+    }
+    return g;
+  });
+}
+
 function renderHoje(P){
   const now=new Date();
   const today=dayKey(now);
