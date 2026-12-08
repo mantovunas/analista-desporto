@@ -780,8 +780,8 @@ def merge_game_data(primary: List[Dict], *fallbacks: List[Dict]) -> List[Dict]:
 # ─── Main por competição ─────────────────────────────────────────
 def fetch_competition(comp_key: str) -> Dict:
     comp = COMPETITIONS[comp_key]
-    print(f"\n📊 {comp['nome_pt']} ({comp_key})")
-    cache = load_cache(comp["cache_file"])
+    print(f"\n📊 {comp.nome_pt} ({comp_key})")
+    cache = load_cache(comp.cache_file)
     season = current_season()
     season_s = season_str()
     if is_cache_fresh(cache) and cache.get("jogos"):
@@ -790,19 +790,19 @@ def fetch_competition(comp_key: str) -> Dict:
     all_games_by_source = {}
     fontes_usadas = []
     for source in comp.source_priority:
-        if source == Source.OPENLIGADB and comp.get("openligadb_league"):
+        if source == Source.OPENLIGADB and comp.openligadb_league:
             games = fetch_openligadb(comp, current_season())
             if games: all_games_by_source[Source.OPENLIGADB] = games; fontes_usadas.append(Source.OPENLIGADB.value)
-        elif source == Source.API_FOOTBALL and comp.get("apifootball_id"):
+        elif source == Source.API_FOOTBALL and comp.apifootball_id:
             games = fetch_apifootball(comp, current_season())
             if games: all_games_by_source[Source.API_FOOTBALL] = games; fontes_usadas.append(Source.API_FOOTBALL.value)
-        elif source == Source.FOOTBALL_DATA and comp.get("footballdata_code"):
+        elif source == Source.FOOTBALL_DATA and comp.footballdata_code:
             games = fetch_footballdata(comp)
             if games: all_games_by_source[Source.FOOTBALL_DATA] = games; fontes_usadas.append(Source.FOOTBALL_DATA.value)
-        elif source == Source.THESPORTSDB and comp.get("thesportsdb_id"):
+        elif source == Source.THESPORTSDB and comp.thesportsdb_id:
             games = fetch_thesportsdb(comp, season_str())
             if games: all_games_by_source[Source.THESPORTSDB] = games; fontes_usadas.append(Source.THESPORTSDB.value)
-        elif source == Source.ESPN and comp.get("espn_slug"):
+        elif source == Source.ESPN and comp.espn_slug:
             games = fetch_espn(comp)
             if games: all_games_by_source[Source.ESPN] = games; fontes_usadas.append(Source.ESPN.value)
     primary = all_games_by_source.get(list(all_games_by_source.keys())[0], []) if all_games_by_source else []
