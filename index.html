@@ -1967,11 +1967,12 @@ function renderNoticias(newsData){
   return h;
 }
 
-// Helper: obtém jogos europeus (próximos 3 dias, com probabilidades se tiver fin)
+// Helper: obtém jogos europeus (próximos N dias, a partir de agora)
 function getJogosEuropaHoje(J, maxDias=3){
   if(!J || !J.competicoes) return [];
   const now = new Date();
-  const maxDate = new Date(now.getTime() + maxDias * 86400000);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const maxDate = new Date(startOfToday.getTime() + maxDias * 86400000);
   const jogos = [];
 
   for(const key of ["champions", "europa", "conference", "liga2", "liga3"]){
@@ -1979,7 +1980,8 @@ function getJogosEuropaHoje(J, maxDias=3){
     if(!comp || !comp.jogos) continue;
     for(const j of comp.jogos){
       const dt = new Date(j.inicio_utc);
-      if(dt >= now && dt <= maxDate){
+      // Inclui jogos que ainda não acabaram (dt >= início de hoje) e estão dentro do range
+      if(dt >= startOfToday && dt <= maxDate){
         jogos.push({...j, competencia: comp.competicao || key, fonte: comp.fonte});
       }
     }
@@ -2443,24 +2445,25 @@ function renderLigas(){
 
       // Reúne todos os jogos futuros de todas as fontes
       let todosJogos = [];
+      const agora = new Date();
 
-      // DATA.P - jogos analisados
+      // DATA.P - jogos analisados (apenas pendentes e futuros)
       (DATA.P||[]).forEach(r => {
-        if(r.estado === "pendente" && (!ligaSel || r.liga === ligaSel)) {
+        if(r.estado === "pendente" && new Date(r.inicio_utc) >= agora && (!ligaSel || r.liga === ligaSel)) {
           todosJogos.push({...r, source: 'analyzed', liga: r.liga});
         }
       });
 
       // DATA.X - outras ligas
       (DATA.X||[]).forEach(r => {
-        if(r.estado === "agendado" && (!ligaSel || r.liga === ligaSel)) {
+        if(r.estado === "agendado" && new Date(r.data) >= agora && (!ligaSel || r.liga === ligaSel)) {
           todosJogos.push({...r, source: 'extra', liga: r.liga, inicio_utc: r.data});
         }
       });
 
       // DATA.F - fixtures API-Football
       (Array.isArray(DATA.F) ? DATA.F : []).forEach(r => {
-        if((!ligaSel || r.liga === ligaSel) && new Date(r.data_utc) >= new Date()) {
+        if((!ligaSel || r.liga === ligaSel) && new Date(r.data_utc) >= agora) {
           todosJogos.push({...r, source: 'fixture', liga: r.liga, inicio_utc: r.data_utc});
         }
       });
@@ -2470,7 +2473,7 @@ function renderLigas(){
         Object.values(DATA.J.competicoes).forEach(comp => {
           if(!comp.jogos) return;
           comp.jogos.forEach(j => {
-            if((!ligaSel || j.liga === ligaSel) && new Date(j.inicio_utc) >= new Date()) {
+            if((!ligaSel || j.liga === ligaSel) && new Date(j.inicio_utc) >= agora) {
               todosJogos.push({...j, source: 'europa', liga: comp.competicao, inicio_utc: j.inicio_utc});
             }
           });
