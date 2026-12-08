@@ -846,13 +846,23 @@ function gameCard(r){
   const iconHome = clubIconImg(r.casa, 28);
   const iconAway = clubIconImg(r.fora, 28);
 
-  // Add player photos for key players
-  const homePhoto = await jogadorFoto(null, r.casa, r.casa);
-  const awayPhoto = await jogadorFoto(null, r.fora, r.fora);
+  // Add player photos for key players (non-blocking)
+  jogadorFoto(null, r.casa, r.casa).then(url => {
+    if (url) {
+      const img = document.querySelector(`[data-team="${esc(r.casa)}"] .team-icon img`);
+      if (img) img.src = url;
+    }
+  });
+  jogadorFoto(null, r.fora, r.fora).then(url => {
+    if (url) {
+      const img = document.querySelector(`[data-team="${esc(r.fora)}"] .team-icon img`);
+      if (img) img.src = url;
+    }
+  });
 
   return `<div class="card game">
     <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
-    <div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
+    <div class="teams"><span class="team-block"><span class="team-icon" data-team="${esc(r.casa)}">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon" data-team="${esc(r.fora)}">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
     <div class="bar" role="img" aria-label="probabilidades casa, empate, fora"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>
     <div class="probs"><span>🏠 ${pct(f[0])}</span><span>🤝 ${pct(f[1])}</span><span>✈️ ${pct(f[2])}</span></div>
     <div class="chips">
