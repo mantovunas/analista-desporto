@@ -2794,7 +2794,11 @@ function rerenderNotif(){
   const fs=document.getElementById("fstar");if(fs&&fs.dataset.id){const d=fs.dataset;fs.innerHTML=starBtn(d.id,d.slug,d.casa,d.fora,true)}
 }
 function renderNotif(){
-  const games=Object.values(ESPN_CACHE).flat().filter(g=>g.estado!=="post").sort((a,b)=>String(a.inicio_utc).localeCompare(String(b.inicio_utc)));
+  const todayKey = dayKey(new Date());
+  const games=Object.values(ESPN_CACHE).flat().filter(g => {
+    const gameDay = dayKey(new Date(g.inicio_utc));
+    return gameDay === todayKey && g.estado !== "post";
+  }).sort((a,b)=>String(a.inicio_utc).localeCompare(String(b.inicio_utc)));
   const n=Object.keys(STARS).length;
   let x=`<h2>🔔 Avisos de golos</h2><div class="card"><div>${n?`A seguir <b>${n}</b> ${n===1?"jogo":"jogos"} com ★. ${PUSH_SUB?"Os avisos chegam a este telemóvel: golos, intervalo e fim de jogo.":"Falta ativar os avisos neste telemóvel."}`:"Toca na ☆ ao lado de um jogo para receberes avisos de golos, intervalo e fim de jogo."}</div>`;
   if(PUSH_MSG) x+=`<div class="muted" style="margin-top:8px;color:var(--bad)">${esc(PUSH_MSG)}</div>`;
@@ -3400,7 +3404,7 @@ function teamPanel(team){
   const now = Date.now();
   const futureAnalyzed = (DATA.P||[]).filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
   const futureExtra = (DATA.X||[]).filter(r=>r.estado==="agendado"&&new Date(r.data)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data.localeCompare(b.data));
-  const futureFixtures = Array.isArray(DATA.F) ? (DATA.F||[]).filter(r=>new Date(r.data_utc)>=now&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data_utc.localeCompare(b.data_utc)) : [];
+  const futureFixtures = (Array.isArray(DATA.G) ? DATA.G : []).filter(r=>new Date(r.data_utc)>=now&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.data_utc.localeCompare(b.data_utc));
 
   // Jogos europeus (próximos 30 dias) para esta equipa
   const jogosEuropaEquipa = getJogosEuropaHoje(DATA.J, 30).filter(j => sameTeam(j.casa, team) || sameTeam(j.fora, team));
