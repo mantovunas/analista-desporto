@@ -1,22 +1,45 @@
-name: fetch-fixtures
+name: analista-fixtures
 
 on:
   schedule:
-    # Every 2 days at 06:00 UTC (Mon, Wed, Fri, Sun)
-    # Catches: weekend TV changes (Mon), mid-week changes (Wed/Fri), weekend prep (Sun)
-    # Uses ~27 requests per run (1 per league) = ~13.5/day average (well under 100/day free tier)
-    - cron: "0 6 * * 0,2,4,6"
-  workflow_dispatch:  # manual trigger
+    # Segunda-feira 02:00 UTC (Grupos 1 e 2)
+    - cron: "0 2 * * 1"
+    # Terça-feira 02:00 UTC (Grupos 3 e 4)
+    - cron: "0 2 * * 2"
+    # Quarta-feira 02:00 UTC (Grupos 1 e 2)
+    - cron: "0 2 * * 3"
+    # Quinta-feira 02:00 UTC (Grupos 3 e 4)
+    - cron: "0 2 * * 4"
+    # Sexta-feira 02:00 UTC (Grupos 1 e 2)
+    - cron: "0 2 * * 5"
+    # Sábado 02:00 UTC (Grupos 3 e 4)
+    - cron: "0 2 * * 6"
+    # Domingo 02:00 UTC (Grupos 1 e 2)
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      group:
+        description: "Grupo de ligas a buscar (1-4). 1=Top 5, 2=2nd divisions, 3=Outras europeias, 4=Internacionais/Competições"
+        required: false
+        default: "1"
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "all"
 
 permissions:
   contents: write
 
 concurrency:
-  group: fetch-fixtures
+  group: analista-fixtures-${{ github.event.inputs.group || 'scheduled' }}
   cancel-in-progress: true
 
 jobs:
-  fetch-fixtures:
+  fixtures:
+    if: github.event_name != 'schedule' || github.repository == 'mantovunas/analista-desporto'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,11 +48,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Fetch season fixtures
+      - name: Fetch fixtures (Grupo ${{ github.event.inputs.group || 'auto' }})
         env:
           APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
-        run: python scripts/fetch_fixtures.py
-      - name: Commit fixtures CSV
+          FIXTURES_GROUP: ${{ github.event.inputs.group || 'auto' }}
+        run: |
+          python scripts/fetch_fixtures_scheduled.py
+      - name: Commit fixtures
         run: |
           git config user.name "analista-bot"
           git config user.email "analista-bot@users.noreply.github.com"
@@ -37,7 +62,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Sem alterações nos fixtures"
           else
-            git commit -m "📅 Atualizar fixtures da época ($(date -u +'%Y-%m-%d'))"
+            git commit -m "Atualizar fixtures (grupo ${{ github.event.inputs.group || 'auto' }})"
             git pull --rebase --autostash
             git push
           fi
