@@ -1,0 +1,42 @@
+function renderLigas(){
+  let h = `<div class="lead" style="text-align:left"><div class="k">Jogos &amp; Jornadas</div><div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Todas as Ligas</div><div class="cap">Todas as ligas e competições com calendário completo até fim da época (maio). Atualizado a cada 2 dias. Filtra por liga nos botões abaixo.</div></div>`;
+
+  // Reúne todas as ligas disponíveis de todas as fontes
+  const ligasSet = new Set();
+
+  // De DATA.P (jogos analisados)
+  (DATA.P||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
+  // De DATA.X (outras ligas/fixtures)
+  (DATA.X||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
+  // De DATA.G (fixtures.csv - array com todos os jogos da época)
+  (Array.isArray(DATA.G) ? DATA.G : []).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
+  // De DATA.J (competições europeias)
+  if (DATA.J && DATA.J.competicoes) {
+    Object.values(DATA.J.competicoes).forEach(c => { if(c.competicao) ligasSet.add(c.competicao); });
+  }
+
+  const ligas = [...ligasSet].sort();
+
+  if(ligas.length === 0) return h + empty("Sem dados de ligas disponíveis.");
+
+  // Botões de filtro por liga (chips horizontais com scroll)
+  h += `<div class="card" style="margin-bottom:16px">
+    <div id="ligasFilterChips" style="display:flex;gap:8px;flex-wrap:wrap;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none">
+      <button class="liga-chip active" data-liga="" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">Todas</button>
+      ${ligas.map(l => `<button class="liga-chip" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">${escHtml(l)}</button>`).join("")}
+    </div>
+  </div>`;
+
+  // Container para os jogos
+  h += `<div id="ligasContainer"></div>`;
+
+  // Script para filtrar (será executado depois do render)
+  setTimeout(() => {
+    const chipsContainer = document.getElementById("ligasFilterChips");
+    const container = document.getElementById("ligasContainer");
+    if(!chipsContainer || !container) return;
+
+    const chips = chipsContainer.querySelectorAll(".liga-chip");
+    let ligaSel = "";
+
+    
