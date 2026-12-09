@@ -73,7 +73,8 @@ LEAGUES = {
 H2H_ONLY = {"CL", "UNL", "ELC", "DED", "SCO", "EL1", "PL1", "CL1", "ARG", "MLS"}
 MARKET_ONLY = {"UNL", "CL"}  # CL: equipas de ligas diferentes e poucos jogos, o modelo não é fiável
 # código na football-data.co.uk (épocas anteriores). A Champions não tem.
-CO_UK = {"PPL": "P1", "PL": "E0", "PD": "SP1", "SA": "I1", "BL1": "D1", "FL1": "F1", "ELC": "E1", "DED": "N1"}
+CO_UK = {"PPL": "P1", "PL": "E0", "PD": "SP1", "SA": "I1", "BL1": "D1", "FL1": "F1", "ELC": "E1", "DED": "N1",
+         "SCO": "SC0", "EL1": "R1", "PL1": "P1", "CL1": "C1", "ARG": "A1"}
 
 HOURS_AHEAD = 48       # jogos nas próximas X horas
 FALLBACK_HOURS = 240   # se não houver jogos perto, mostra os próximos (10 dias)
