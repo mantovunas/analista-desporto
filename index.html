@@ -3227,7 +3227,8 @@ function renderLigas(){
           // Pagination for jornada if many games
           if (jogosJornada.length > 10) {
             const jornadaKey = jornada.replace(/\s+/g, '-');
-            const jogosJSON = JSON.stringify(jogosJornada).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+            // Use base64 to safely encode JSON for HTML attribute
+            const jogosJSON = btoa(JSON.stringify(jogosJornada));
             h += `<div id="jornada-${jornadaKey}" class="jornada-container">${jogosJornada.slice(0, 10).map(renderJogoLigas).join("")}</div>`;
             h += `<button class="btn-carregar-mais" data-jornada="${jornadaKey}" data-pagina="1" data-total="${Math.ceil(jogosJornada.length/10)}" data-jogos="${jogosJSON}" style="margin:12px auto;display:block;padding:10px 20px;font-size:13px">Carregar mais (${jogosJornada.length - 10} restantes)</button>`;
           } else {
@@ -3273,7 +3274,7 @@ function renderLigas(){
       const jornadaKey = btn.dataset.jornada;
       const pagina = parseInt(btn.dataset.pagina);
       const totalPaginas = parseInt(btn.dataset.total);
-      const jogosJornada = JSON.parse(btn.dataset.jogos.replace(/&apos;/g, "'"));
+      const jogosJornada = JSON.parse(atob(btn.dataset.jogos));
 
       const container = document.getElementById(`jornada-${jornadaKey}`);
       if (!container) return;
