@@ -3099,8 +3099,11 @@ function renderLigas(){
 
     const chips = chipsContainer.querySelectorAll(".liga-chip");
     let ligaSel = "";
+    const POR_PAGINA = 10;
+    const porMostrar = new Map();
 
     function prepararTodosJogos() {
+      porMostrar.clear();
       let todosJogos = [];
 
       // DATA.P - jogos analisados
@@ -3205,34 +3208,12 @@ function renderLigas(){
             <span style="color:${isJornadaHoje ? 'var(--accent)' : 'var(--muted)'}">${esc(jornadaLabel)}${isJornadaHoje ? ' (Hoje)' : ''}</span>
             <span style="font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap">${esc(dateRange)}</span>
           </h3>`;
-          // Pagination for jornada if many games
-          const JOGOS_POR_PAGINA = 10;
-          jornadasOrdenadas.forEach(jornada => {
-            const jogosJornada = jornadas[jornada];
-            const primeiroJogo = new Date(jogosJornada[0].inicio_utc);
-            const ultimoJogo = new Date(jogosJornada[jogosJornada.length - 1].inicio_utc);
-            const isJornadaHoje = jornada === dayKey(new Date());
-
-            const jornadaLabel = `Jornada ${jornada}`;
-            const dateRange = primeiroJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'}) +
-              (primeiroJogo.getTime() !== ultimoJogo.getTime()
-                ? ' – ' + ultimoJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'})
-                : '');
-
-          h += `<h3 style="margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700">
-            <span style="color:${isJornadaHoje ? 'var(--accent)' : 'var(--muted)'}">${esc(jornadaLabel)}${isJornadaHoje ? ' (Hoje)' : ''}</span>
-            <span style="font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap">${esc(dateRange)}</span>
-          </h3>`;
-
-          // Pagination for jornada if many games
-          if (jogosJornada.length > 10) {
-            const jornadaKey = jornada.replace(/\s+/g, '-');
-            // Use base64 to safely encode JSON for HTML attribute
-            const jogosJSON = btoa(JSON.stringify(jogosJornada));
-            h += `<div id="jornada-${jornadaKey}" class="jornada-container">${jogosJornada.slice(0, 10).map(renderJogoLigas).join("")}</div>`;
-            h += `<button class="btn-carregar-mais" data-jornada="${jornadaKey}" data-pagina="1" data-total="${Math.ceil(jogosJornada.length/10)}" data-jogos="${jogosJSON}" style="margin:12px auto;display:block;padding:10px 20px;font-size:13px">Carregar mais (${jogosJornada.length - 10} restantes)</button>`;
-          } else {
-            h += jogosJornada.map(renderJogoLigas).join("");
+          // Mostra 10 jogos de cada vez; os restantes ficam guardados em memória
+          h += `<div>${jogosJornada.slice(0, POR_PAGINA).map(renderJogoLigas).join("")}</div>`;
+          if (jogosJornada.length > POR_PAGINA) {
+            const id = String(porMostrar.size);
+            porMostrar.set(id, jogosJornada.slice(POR_PAGINA));
+            h += `<button class="liga-chip btn-carregar-mais" data-id="${id}" style="display:block;margin:12px auto">Carregar mais (${jogosJornada.length - POR_PAGINA} restantes)</button>`;
           }
         });
       });
@@ -3266,36 +3247,15 @@ function renderLigas(){
       });
     });
 
-    // Event delegation for "Carregar mais" buttons
+    // Botões "Carregar mais"
     container.addEventListener("click", (e) => {
       const btn = e.target.closest(".btn-carregar-mais");
       if (!btn) return;
-
-      const jornadaKey = btn.dataset.jornada;
-      const pagina = parseInt(btn.dataset.pagina);
-      const totalPaginas = parseInt(btn.dataset.total);
-      const jogosJornada = JSON.parse(atob(btn.dataset.jogos));
-
-      const container = document.getElementById(`jornada-${jornadaKey}`);
-      if (!container) return;
-
-      const inicio = pagina * 10;
-      const fim = Math.min(inicio + 10, jogosJornada.length);
-      let html = "";
-      for (let i = inicio; i < fim; i++) {
-        html += renderJogoLigas(jogosJornada[i]);
-      }
-
-      container.innerHTML += html;
-
-      // Update button
-      const proximaPagina = pagina + 1;
-      if (proximaPagina < totalPaginas) {
-        btn.dataset.pagina = proximaPagina;
-        btn.textContent = `Carregar mais (${jogosJornada.length - (proximaPagina + 1) * 10} restantes)`;
-      } else {
-        btn.remove();
-      }
+      const resto = porMostrar.get(btn.dataset.id);
+      if (!resto) return;
+      btn.previousElementSibling.insertAdjacentHTML("beforeend", resto.splice(0, POR_PAGINA).map(renderJogoLigas).join(""));
+      if (resto.length) btn.textContent = `Carregar mais (${resto.length} restantes)`;
+      else btn.remove();
     });
   }, 0);
 
