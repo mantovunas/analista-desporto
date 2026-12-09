@@ -2159,36 +2159,42 @@ function renderHoje(P){
   // Jogos analisados de hoje (apenas hoje)
   const up=P.filter(r=>r.estado==="pendente"&&dayKey(new Date(r.inicio_utc))===today).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
 
-  // Jogos europeus de hoje E PRÓXIMOS 7 DIAS (Champions, Europa, Conference)
-  const jogosEuropa = getJogosEuropaHoje(DATA.J, 7);
+  // Jogos europeus de HOJE (Champions, Europa, Conference)
+  const jogosEuropa = getJogosEuropaHoje(DATA.J, 1).filter(j => dayKey(new Date(j.inicio_utc)) === today);
 
-  // Jogos de fixtures de hoje E PRÓXIMOS 7 DIAS (todas as ligas) - para ligas que o bot não analisa
+  // Jogos de fixtures de HOJE (todas as ligas) - para ligas que o bot não analisa
   const jogosFixturesHoje = (DATA.G||[]).filter(r => {
     const d = dayKey(new Date(r.data_utc));
-    return d === today || (new Date(r.data_utc) > new Date() && new Date(r.data_utc) <= new Date(now.getTime() + 7*86400000));
+    return d === today;
   });
 
-  // Combinar tudo: analisados + europa + fixtures
+  // Jogos de outras ligas de HOJE (Brasileirão, etc.) - DATA.X
+  const jogosOutrasLigasHoje = (DATA.X||[]).filter(r => {
+    const d = dayKey(new Date(r.data));
+    return d === today && r.estado === "agendado";
+  });
+
+  // Combinar tudo: analisados + europa + fixtures + outras ligas
   // Usar um Set para evitar duplicados (mesmo jogo pode estar em ambas fontes)
   const seen = new Set();
-  const upCombined = [...up, ...jogosEuropa, ...jogosFixturesHoje]
+  const upCombined = [...up, ...jogosEuropa, ...jogosFixturesHoje, ...jogosOutrasLigasHoje]
     .filter(r => {
-      const key = `${dayKey(new Date(r.inicio_utc||r.data_utc))}-${short(r.casa)}-${short(r.fora)}`;
+      const key = `${dayKey(new Date(r.inicio_utc||r.data_utc||r.data))}-${short(r.casa)}-${short(r.fora)}`;
       if(seen.has(key)) return false;
       seen.add(key);
       return true;
     })
-    .sort((a,b)=>new Date(a.inicio_utc||a.data_utc)-new Date(b.inicio_utc||b.data_utc));
+    .sort((a,b)=>new Date(a.inicio_utc||a.data_utc||a.data)-new Date(b.inicio_utc||b.data_utc||b.data));
 
   let h="";
   // "Jogo do dia" = só jogos de HOJE com probabilidades
-  let cand=upCombined.filter(r=>fin(r)&&new Date(r.inicio_utc||r.data_utc)>new Date(now.getTime()+30*60e3));
+  let cand=upCombined.filter(r=>fin(r)&&new Date(r.inicio_utc||r.data_utc||r.data)>new Date(now.getTime()+30*60e3));
   if(cand.length){
     const sc=r=>10*((FAMOUS.some(f=>nrm(r.casa).includes(f))?1:0)+(FAMOUS.some(f=>nrm(r.fora).includes(f))?1:0))+(LFAME[r.liga]||0)+2*(1-Math.max(...fin(r)));
     h+=heroCard(cand.reduce((a,b)=>sc(b)>sc(a)?b:a),"O jogo do dia");
   }
 
-  // Jogos de hoje E PRÓXIMOS 7 DIAS - APLICAR PREVISÕES ESTATÍSTICAS A TODOS SEM PREVISÃO
+  // Jogos de HOJE - APLICAR PREVISÕES ESTATÍSTICAS A TODOS SEM PREVISÃO
   const comPrevisao = upCombined.filter(r => fin(r));
   let semPrevisao = upCombined.filter(r => !fin(r));
 
@@ -2196,10 +2202,10 @@ function renderHoje(P){
   semPrevisao = applyStatisticalPredictions(semPrevisao);
 
   // Agora TODOS têm previsão - combinar
-  const todosComPrevisao = [...comPrevisao, ...semPrevisao].sort((a,b)=>new Date(a.inicio_utc||a.data_utc)-new Date(b.inicio_utc||b.data_utc));
+  const todosComPrevisao = [...comPrevisao, ...semPrevisao].sort((a,b)=>new Date(a.inicio_utc||a.data_utc||a.data)-new Date(b.inicio_utc||b.data_utc||b.data));
 
   if(todosComPrevisao.length){
-    h+=`<h2>Hoje e próximos dias (${todosComPrevisao.length} jogos)</h2>`+todosComPrevisao.map(gameCard).join("");
+    h+=`<h2>Jogos de hoje (${todosComPrevisao.length} jogos)</h2>`+todosComPrevisao.map(gameCard).join("");
   } else {
     h=empty("Sem jogos para hoje.");
   }
@@ -2622,11 +2628,10 @@ function renderEpoca(S){
 
 // ===== Nova aba "Ligas" =====
 function renderLigas(){
-  let h = `<div class="lead" style="text-align:left"><div class="k">Jogos &amp; Jornadas</div><div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Todas as Ligas</div><div class="cap">Toca numa liga para ver todas as jornadas com jogos e calendário</div></div>`;
+  let h = `<div class="lead" style="text-align:left"><div class="k">Jogos &amp; Jornadas</div><div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Todas as Ligas</div><div class="cap">Todas as ligas e competições com calendário completo. Filtra por liga nos botões abaixo.</div></div>`;
 
   // Reúne todas as ligas disponíveis de todas as fontes
   const ligasSet = new Set();
-  const hoje = dayKey(new Date());
 
   // De DATA.P (jogos analisados)
   (DATA.P||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
@@ -2673,27 +2678,28 @@ function renderLigas(){
         }
       });
 
-      // DATA.X - outras ligas
+      // DATA.X - outras ligas (usa campo 'data' em vez de 'data_utc')
       (DATA.X||[]).forEach(r => {
         if(!ligaSel || r.liga === ligaSel) {
           todosJogos.push({...r, source: 'extra', liga: r.liga, inicio_utc: r.data, jornada: r.jornada || ""});
         }
       });
 
-      // DATA.G - fixtures.csv (array com todos os jogos da época)
+      // DATA.G - fixtures.csv (array com todos os jogos da época, usa 'data_utc')
       (Array.isArray(DATA.G) ? DATA.G : []).forEach(r => {
         if(!ligaSel || r.liga === ligaSel) {
           todosJogos.push({...r, source: 'fixture', liga: r.liga, inicio_utc: r.data_utc, jornada: r.jornada || ""});
         }
       });
 
-      // DATA.J - competições europeias
+      // DATA.J - competições europeias (o jogo não tem campo 'liga', usa comp.competicao)
       if (DATA.J && DATA.J.competicoes) {
         Object.values(DATA.J.competicoes).forEach(comp => {
           if(!comp.jogos) return;
+          const competicaoNome = comp.competicao;
           comp.jogos.forEach(j => {
-            if(!ligaSel || j.liga === ligaSel) {
-              todosJogos.push({...j, source: 'europa', liga: comp.competicao, inicio_utc: j.inicio_utc, jornada: j.ronda || ""});
+            if(!ligaSel || competicaoNome === ligaSel) {
+              todosJogos.push({...j, source: 'europa', liga: competicaoNome, inicio_utc: j.inicio_utc, jornada: j.ronda || ""});
             }
           });
         });
@@ -2711,42 +2717,72 @@ function renderLigas(){
       // Ordenar por data
       jogosFiltrados.sort((a,b) => new Date(a.inicio_utc) - new Date(b.inicio_utc));
 
-      // Agrupar por jornada
-      const jornadas = {};
+      // AGRUPAR POR LIGA (em vez de jornada)
+      const porLiga = {};
       jogosFiltrados.forEach(j => {
-        const jornada = j.jornada || dayKey(new Date(j.inicio_utc));
-        (jornadas[jornada] ??= []).push(j);
+        const l = j.liga;
+        (porLiga[l] ??= []).push(j);
       });
 
-      // Ordenar jornadas
-      const jornadasOrdenadas = Object.keys(jornadas).sort((a,b) => {
-        // Tentar ordenar numericamente se forem números
-        const na = parseInt(a), nb = parseInt(b);
-        if(!isNaN(na) && !isNaN(nb)) return na - nb;
-        // Senão pela data do primeiro jogo
-        return new Date(jornadas[a][0].inicio_utc) - new Date(jornadas[b][0].inicio_utc);
+      // Ordenar ligas alfabeticamente (mas "Todas" mostra primeiro as que têm mais jogos)
+      const ligasOrdenadas = Object.keys(porLiga).sort((a,b) => {
+        if (!ligaSel) {
+          // Se "Todas" selecionado, ordenar por número de jogos (mais jogos primeiro)
+          return porLiga[b].length - porLiga[a].length;
+        }
+        return a.localeCompare(b, 'pt');
       });
 
       let h = "";
-      jornadasOrdenadas.forEach(jornada => {
-        const jogosJornada = jornadas[jornada];
-        const primeiroJogo = new Date(jogosJornada[0].inicio_utc);
-        const ultimoJogo = new Date(jogosJornada[jogosJornada.length - 1].inicio_utc);
-        const isHoje = jornada === dayKey(new Date());
-
-        // Jornada number on left, date range on right
-        const jornadaLabel = `Jornada ${jornada}`;
-        const dateRange = primeiroJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'}) +
-          (primeiroJogo.getTime() !== ultimoJogo.getTime()
-            ? ' – ' + ultimoJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'})
-            : '');
+      ligasOrdenadas.forEach(liga => {
+        const jogosLiga = porLiga[liga];
+        const isHoje = jogosLiga.some(j => dayKey(new Date(j.inicio_utc)) === dayKey(new Date()));
 
         h += `<h2 style="margin:20px 0 10px;display:flex;justify-content:space-between;align-items:center">
-          <span style="font-weight:800;color:${isHoje ? 'var(--accent)' : 'var(--ink)'}">${esc(jornadaLabel)}${isHoje ? ' (Hoje)' : ''}</span>
-          <span style="font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap">${esc(dateRange)}</span>
+          <span style="font-weight:800;color:${isHoje ? 'var(--accent)' : 'var(--ink)'}">${esc(liga)}${isHoje ? ' (Hoje)' : ''}</span>
+          <span style="font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap">${jogosLiga.length} jogo${jogosLiga.length!==1?'s':''}</span>
         </h2>`;
-        h += jogosJornada.map(renderJogoLigas).join("");
+
+        // Agrupar por jornada dentro da liga
+        const jornadas = {};
+        jogosLiga.forEach(j => {
+          const jornada = j.jornada || dayKey(new Date(j.inicio_utc));
+          (jornadas[jornada] ??= []).push(j);
+        });
+
+        // Ordenar jornadas
+        const jornadasOrdenadas = Object.keys(jornadas).sort((a,b) => {
+          const na = parseInt(a), nb = parseInt(b);
+          if(!isNaN(na) && !isNaN(nb)) return na - nb;
+          return new Date(jornadas[a][0].inicio_utc) - new Date(jornadas[b][0].inicio_utc);
+        });
+
+        jornadasOrdenadas.forEach(jornada => {
+          const jogosJornada = jornadas[jornada];
+          const primeiroJogo = new Date(jogosJornada[0].inicio_utc);
+          const ultimoJogo = new Date(jogosJornada[jogosJornada.length - 1].inicio_utc);
+          const isJornadaHoje = jornada === dayKey(new Date());
+
+          const jornadaLabel = `Jornada ${jornada}`;
+          const dateRange = primeiroJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'}) +
+            (primeiroJogo.getTime() !== ultimoJogo.getTime()
+              ? ' – ' + ultimoJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'})
+              : '');
+
+          h += `<h3 style="margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700">
+            <span style="color:${isJornadaHoje ? 'var(--accent)' : 'var(--muted)'}">${esc(jornadaLabel)}${isJornadaHoje ? ' (Hoje)' : ''}</span>
+            <span style="font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap">${esc(dateRange)}</span>
+          </h3>`;
+          h += jogosJornada.map(renderJogoLigas).join("");
+        });
       });
+
+      if (h === "") {
+        h = `<div class="empty" style="padding:30px;text-align:center">
+          <div style="font-size:32px">📅</div>
+          <div class="muted" style="margin-top:8px">${ligaSel ? `Sem jogos futuros para ${esc(ligaSel)}` : "Sem jogos futuros"}</div>
+        </div>`;
+      }
 
       container.innerHTML = h;
     }
@@ -2774,12 +2810,21 @@ function renderLigas(){
   return h;
 }
 
-// Helper para renderizar jogo na aba Ligas (apenas calendário, SEM previsões)
+// Helper para renderizar jogo na aba Ligas (calendário + resultados)
 function renderJogoLigas(r){
   const k = new Date(r.inicio_utc);
   const iconHome = clubIconImg(r.casa, 28);
   const iconAway = clubIconImg(r.fora, 28);
   const label = r.source === 'analyzed' ? ' (analisado)' : r.source === 'fixture' ? ' (calendário)' : r.source === 'europa' ? ' (europa)' : '';
+  const isFinished = r.golos_casa !== undefined && r.golos_casa !== "" && r.golos_fora !== undefined && r.golos_fora !== "";
+
+  if (isFinished) {
+    return `<div class="card game">
+      <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
+      <div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="vs-sep" style="color:var(--muted)">${r.golos_casa}–${r.golos_fora}</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
+      <div class="muted" style="font-size:12px;margin-top:4px">${esc(r.liga)}${label} · terminado</div>
+    </div>`;
+  }
 
   return `<div class="card game">
     <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>

@@ -60,10 +60,17 @@ LEAGUES = {
     "FL1": ("Ligue 1", "soccer_france_ligue_one"),
     "CL": ("Champions League", "soccer_uefa_champs_league"),
     "UNL": ("Liga das Nações", "soccer_uefa_nations_league"),
+    # Ligas adicionais gratuitas no football-data.org (free tier)
+    "SCO": ("Scottish Premiership", "soccer_scotland_prem"),
+    "EL1": ("Liga 1 Roménia", "soccer_romania_liga_1"),
+    "PL1": ("Polish Ekstraklasa", "soccer_poland_ekstraklasa"),
+    "CL1": ("Liga 1 Colômbia", "soccer_colombia_primera_a"),
+    "ARG": ("Liga Profissional Argentina", "soccer_argentina_primera_division"),
+    "MLS": ("Major League Soccer", "soccer_usa_mls"),
 }
 # Competições sem histórico gratuito (seleções): só mostra o consenso do mercado, sem modelo.
 # Pedir só o resultado (1 crédito em vez de 2) nas competições menores; pedidos sem jogos não gastam créditos.
-H2H_ONLY = {"CL", "UNL", "ELC", "DED"}
+H2H_ONLY = {"CL", "UNL", "ELC", "DED", "SCO", "EL1", "PL1", "CL1", "ARG", "MLS"}
 MARKET_ONLY = {"UNL", "CL"}  # CL: equipas de ligas diferentes e poucos jogos, o modelo não é fiável
 # código na football-data.co.uk (épocas anteriores). A Champions não tem.
 CO_UK = {"PPL": "P1", "PL": "E0", "PD": "SP1", "SA": "I1", "BL1": "D1", "FL1": "F1", "ELC": "E1", "DED": "N1"}
@@ -331,7 +338,15 @@ def fd_matches(code, status="FINISHED"):
 
 
 # ---------- ligas só com resultados (sem odds nem previsões): aparecem no site ----------
-EXTRA_LEAGUES = {"BSA": "Brasileirão"}
+EXTRA_LEAGUES = {
+    "BSA": "Brasileirão",
+    "SCO": "Scottish Premiership",
+    "EL1": "Liga 1 Roménia",
+    "PL1": "Polish Ekstraklasa",
+    "CL1": "Liga 1 Colômbia",
+    "ARG": "Liga Profissional Argentina",
+    "MLS": "Major League Soccer",
+}
 EXTRA_FILE = f"{HIST_DIR}/outras_ligas.csv"
 
 
@@ -815,7 +830,10 @@ def why_line(g):
 INJ_WARN = 3           # 3+ baixas numa equipa: a confiança desce um nível
 SPREAD_WARN = 0.07     # casas discordam >= 7 pontos num resultado: confiança desce
 DUEL_GAP = 0.08        # 'grande desacordo' modelo vs mercado (diferença máx. numa probabilidade)
-AF_LEAGUES = {"PL": 39, "ELC": 40, "PD": 140, "SA": 135, "BL1": 78, "FL1": 61, "PPL": 94, "DED": 88, "CL": 2}
+AF_LEAGUES = {
+    "PL": 39, "ELC": 40, "PD": 140, "SA": 135, "BL1": 78, "FL1": 61, "PPL": 94, "DED": 88, "CL": 2,
+    "SCO": 179, "EL1": 107, "PL1": 186, "CL1": 144, "ARG": 128, "MLS": 253
+}
 
 
 _AF_BLOCK = [False]
@@ -944,7 +962,9 @@ def inj_line(g):
 
 LEAGUE_ICON = {"Championship": "🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f", "Eredivisie": "🇳🇱", "Liga Portugal": "🇵🇹", "Premier League": "🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",
                "La Liga": "🇪🇸", "Serie A": "🇮🇹", "Bundesliga": "🇩🇪", "Ligue 1": "🇫🇷",
-               "Champions League": "⭐", "Liga das Nações": "🌍"}
+               "Champions League": "⭐", "Liga das Nações": "🌍",
+               "Scottish Premiership": "🏴", "Liga 1 Roménia": "🇷🇴", "Polish Ekstraklasa": "🇵🇱",
+               "Liga 1 Colômbia": "🇨🇴", "Liga Profissional Argentina": "🇦🇷", "Major League Soccer": "🇺🇸"}
 
 
 def probs_line(f):
