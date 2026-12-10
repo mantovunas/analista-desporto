@@ -3056,21 +3056,36 @@ function renderEpoca(S){
 function renderLigas(){
   let h = `<div class="lead" style="text-align:left"><div class="k">Jogos &amp; Jornadas</div><div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Todas as Ligas</div><div class="cap">Todas as ligas e competições com calendário completo até fim da época (maio). Atualizado a cada 2 dias. Filtra por liga nos botões abaixo.</div></div>`;
 
-  // Reúne todas as ligas disponíveis de todas as fontes
-  const ligasSet = new Set();
-
-  // De DATA.P (jogos analisados)
-  (DATA.P||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
-  // De DATA.X (outras ligas/fixtures)
-  (DATA.X||[]).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
-  // De DATA.G (fixtures.csv - array com todos os jogos da época)
-  (Array.isArray(DATA.G) ? DATA.G : []).forEach(r => { if(r.liga) ligasSet.add(r.liga); });
-  // De DATA.J (competições europeias)
-  if (DATA.J && DATA.J.competicoes) {
-    Object.values(DATA.J.competicoes).forEach(c => { if(c.competicao) ligasSet.add(c.competicao); });
-  }
-
-  const ligas = [...ligasSet].sort();
+  // Junta TODAS as fontes numa só lista, sem jogos repetidos e com um único nome por competição
+  const ALIAS={champions:"Liga dos Campeões","Champions League":"Liga dos Campeões",europa:"Liga Europa",conference:"Liga Conferência"};
+  const canon=n=>ALIAS[n]||n;
+  const nrC=new Map(),nr=t=>{let v=nrC.get(t);if(v===undefined){v=nrm(t);nrC.set(t,v)}return v};
+  const GENERICAS=new Set(["manchester","atletico","athletic","borussia","sporting","olympique","dynamo","rangers","racing","deportivo","internazionale","wanderers","hotspur"]);
+  const mesmo=(a,b)=>{const x=nr(a),y=nr(b);
+    if(!x||!y) return false;
+    if(x.length<=2||y.length<=2) return x.split(" ")[0]===y.split(" ")[0];   // "AZ" / "AZ Alkmaar"
+    if(x===y||x.includes(y)||y.includes(x)) return true;
+    // "Bayern Munich" / "FC Bayern München": partilham uma palavra distintiva
+    const ty=new Set(y.split(" "));return x.split(" ").some(t=>t.length>=6&&!GENERICAS.has(t)&&ty.has(t))};
+  const jogosBase=[],porDia=new Map();
+  const addJogo=j=>{
+    const liga=canon(j.liga); const d=new Date(j.inicio_utc);
+    if(!liga||!j.casa||!j.fora||isNaN(d.getTime())) return;
+    const dk=dayKey(d),lista=porDia.get(dk)||[];
+    const dup=lista.find(x=>x.liga===liga&&mesmo(x.casa,j.casa)&&mesmo(x.fora,j.fora));
+    if(dup){ if(!dup.jornada&&j.jornada) dup.jornada=j.jornada; return }   // o mesmo jogo vindo de outra fonte
+    const o={...j,liga}; lista.push(o); porDia.set(dk,lista); jogosBase.push(o);
+  };
+  (DATA.P||[]).forEach(r=>addJogo({...r,source:'analyzed',jornada:r.jornada||""}));
+  if(DATA.J&&DATA.J.competicoes) Object.values(DATA.J.competicoes).forEach(c=>(c.jogos||[]).forEach(j=>addJogo({...j,source:'europa',liga:c.competicao,jornada:j.ronda||""})));
+  (Array.isArray(DATA.G)?DATA.G:[]).forEach(r=>addJogo({...r,source:'fixture',inicio_utc:r.data_utc,jornada:r.jornada||""}));
+  (DATA.X||[]).forEach(r=>addJogo({...r,source:'extra',inicio_utc:r.data,jornada:r.jornada||""}));
+  const hoje0=new Date();hoje0.setHours(0,0,0,0);
+  const futuros=jogosBase.filter(j=>new Date(j.inicio_utc)>=hoje0);
+  // só aparecem como botões as competições que têm jogos por vir
+  const ligas=[...new Set(futuros.map(j=>j.liga))].sort((a,b)=>a.localeCompare(b,'pt'));
+  const semCalendario=[];
+  if(DATA.J&&DATA.J.competicoes) Object.values(DATA.J.competicoes).forEach(c=>{const n=canon(c.competicao);if(n&&!ligas.includes(n)&&!semCalendario.includes(n)) semCalendario.push(n)});
 
   if(ligas.length === 0) return h + empty("Sem dados de ligas disponíveis.");
 
@@ -3082,6 +3097,7 @@ function renderLigas(){
     </div>
   </div>`;
 
+  if (semCalendario.length) h += `<div class="muted" style="margin:-6px 0 14px;font-size:12.5px">Ainda sem calendário (a fonte de dados não devolveu jogos): ${semCalendario.map(escHtml).join(", ")}.</div>`;
   // Container para os jogos
   h += `<div id="ligasContainer"></div>`;
 
@@ -3098,50 +3114,7 @@ function renderLigas(){
 
     function prepararTodosJogos() {
       porMostrar.clear();
-      let todosJogos = [];
-
-      // DATA.P - jogos analisados
-      (DATA.P||[]).forEach(r => {
-        if(!ligaSel || r.liga === ligaSel) {
-          todosJogos.push({...r, source: 'analyzed', liga: r.liga, jornada: r.jornada || ""});
-        }
-      });
-
-      // DATA.X - outras ligas (usa campo 'data' em vez de 'data_utc')
-      (DATA.X||[]).forEach(r => {
-        if(!ligaSel || r.liga === ligaSel) {
-          todosJogos.push({...r, source: 'extra', liga: r.liga, inicio_utc: r.data, jornada: r.jornada || ""});
-        }
-      });
-
-      // DATA.G - fixtures.csv (array com todos os jogos da época, usa 'data_utc')
-      (Array.isArray(DATA.G) ? DATA.G : []).forEach(r => {
-        if(!ligaSel || r.liga === ligaSel) {
-          todosJogos.push({...r, source: 'fixture', liga: r.liga, inicio_utc: r.data_utc, jornada: r.jornada || ""});
-        }
-      });
-
-      // DATA.J - competições europeias (o jogo não tem campo 'liga', usa comp.competicao)
-      if (DATA.J && DATA.J.competicoes) {
-        Object.values(DATA.J.competicoes).forEach(comp => {
-          if(!comp.jogos) return;
-          const competicaoNome = comp.competicao;
-          comp.jogos.forEach(j => {
-            if(!ligaSel || competicaoNome === ligaSel) {
-              todosJogos.push({...j, source: 'europa', liga: competicaoNome, inicio_utc: j.inicio_utc, jornada: j.ronda || ""});
-            }
-          });
-        });
-      }
-
-      // Filtrar apenas jogos a partir de hoje
-      const hoje = new Date();
-      hoje.setHours(0,0,0,0);
-
-      let jogosFiltrados = todosJogos.filter(j => {
-        const dataJogo = new Date(j.inicio_utc);
-        return dataJogo >= hoje && (!ligaSel || j.liga === ligaSel);
-      });
+      let jogosFiltrados = futuros.filter(j => !ligaSel || j.liga === ligaSel);
 
       // Ordenar por data
       jogosFiltrados.sort((a,b) => new Date(a.inicio_utc) - new Date(b.inicio_utc));
@@ -3169,20 +3142,20 @@ function renderLigas(){
 
         h += `<h2 style="margin:20px 0 10px;display:flex;justify-content:space-between;align-items:center">
           <span style="font-weight:800;color:${isHoje ? 'var(--accent)' : 'var(--ink)'}">${esc(liga)}${isHoje ? ' (Hoje)' : ''}</span>
-          <span style="font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap">${jogosLiga.length} jogo${jogosLiga.length!==1?'s':''}</span>
-        </h2>`;
+          <span style="font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap">${jogosLiga.length} jogo${jogosLiga.length!==1?'s':''} · até ${new Date(jogosLiga[jogosLiga.length-1].inicio_utc).toLocaleDateString('pt-PT',{day:'numeric',month:'short',year:'numeric',timeZone:TZ})}</span>
+        </h2>${["Liga dos Campeões","Liga Europa","Liga Conferência"].includes(liga)?`<div class="muted" style="margin:-4px 0 8px;font-size:12.5px">As eliminatórias só entram no calendário depois de o sorteio as definir.</div>`:""}`;
 
         // Agrupar por jornada dentro da liga
         const jornadas = {};
         jogosLiga.forEach(j => {
-          const jornada = j.jornada || dayKey(new Date(j.inicio_utc));
+          // sem jornada na fonte → agrupa por semana (segunda-feira)
+          const dj = new Date(j.inicio_utc), seg = new Date(dj); seg.setDate(dj.getDate() - ((dj.getDay()+6)%7));
+          const jornada = j.jornada || ("s:" + dayKey(seg));
           (jornadas[jornada] ??= []).push(j);
         });
 
         // Ordenar jornadas
         const jornadasOrdenadas = Object.keys(jornadas).sort((a,b) => {
-          const na = parseInt(a), nb = parseInt(b);
-          if(!isNaN(na) && !isNaN(nb)) return na - nb;
           return new Date(jornadas[a][0].inicio_utc) - new Date(jornadas[b][0].inicio_utc);
         });
 
@@ -3190,9 +3163,9 @@ function renderLigas(){
           const jogosJornada = jornadas[jornada];
           const primeiroJogo = new Date(jogosJornada[0].inicio_utc);
           const ultimoJogo = new Date(jogosJornada[jogosJornada.length - 1].inicio_utc);
-          const isJornadaHoje = jornada === dayKey(new Date());
+          const isJornadaHoje = jogosJornada.some(x => dayKey(new Date(x.inicio_utc)) === dayKey(new Date()));
 
-          const jornadaLabel = `Jornada ${jornada}`;
+          const jornadaLabel = /^s:/.test(jornada) ? "Semana de " + new Date(jornada.slice(2) + "T12:00:00").toLocaleDateString('pt-PT',{day:'numeric',month:'long'}) : (/^\d+$/.test(jornada) ? `Jornada ${jornada}` : jornada);
           const dateRange = primeiroJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'}) +
             (primeiroJogo.getTime() !== ultimoJogo.getTime()
               ? ' – ' + ultimoJogo.toLocaleDateString('pt-PT', {day: 'numeric', month: 'short'})
@@ -5287,15 +5260,17 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
 });
 (async()=>{
   // Carrega dados principais + fixtures + news_final + jogos competições europeias
-  const [P,K,S,E,X,G,F]=await Promise.all([
+  const [P,K,S,E,X,G0,F,GX]=await Promise.all([
     load("previsoes.csv"),
     load("sugestoes.csv"),
     load("simulacao.csv"),
     load("equipas.csv"),
     load("outras_ligas.csv"),
     load("fixtures.csv"),
-    fetchWithTimeout("site/data/jogos_competicoes.json?t="+Math.floor(Date.now()/60000), {}, 10000).then(r=>r.ok?r.json():[])
+    fetchWithTimeout("site/data/jogos_competicoes.json?t="+Math.floor(Date.now()/60000), {}, 10000).then(r=>r.ok?r.json():[]),
+    load("fixtures_extra.csv")   // ligas extra (Liga 2, Liga 3, 2. Bundesliga, Escócia, Bélgica, Turquia, Brasil, MLS, Argentina…)
   ]);
+  const G=[...(Array.isArray(G0)?G0:[]),...(Array.isArray(GX)?GX:[])];
   // news_final.json está em site/data/ não em historico/
   let N={};
   try{const r=await fetchWithTimeout("site/data/news_final.json?t="+Math.floor(Date.now()/60000), {}, 10000); if(r.ok) N=await r.json();}catch(e){}
