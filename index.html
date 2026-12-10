@@ -2588,7 +2588,8 @@ function renderHoje(P){
   const up=P.filter(r=>r.estado==="pendente"&&dayKey(new Date(r.inicio_utc))===today).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
 
   // Jogos europeus de HOJE (Champions, Europa, Conference)
-  const jogosEuropa = getJogosEuropaHoje(DATA.J, 1).filter(j => dayKey(new Date(j.inicio_utc)) === today);
+  const jogosEuropa = getJogosEuropaHoje(DATA.J, 1).filter(j => dayKey(new Date(j.inicio_utc)) === today)
+    .map(j => ({...j, liga: j.competencia || j.liga || "", data_utc: j.inicio_utc}));   // sem "liga" o cartão ficava em branco
 
   // Jogos de fixtures de HOJE (todas as ligas) - para ligas que o bot não analisa
   const jogosFixturesHoje = (DATA.G||[]).filter(r => {
@@ -2602,17 +2603,17 @@ function renderHoje(P){
     return d === today && r.estado === "agendado";
   });
 
-  // Combinar tudo: analisados + europa + fixtures + outras ligas
-  // Usar um Set para evitar duplicados (mesmo jogo pode estar em ambas fontes)
-  const seen = new Set();
-  const upCombined = [...up, ...jogosEuropa, ...jogosFixturesHoje, ...jogosOutrasLigasHoje]
-    .filter(r => {
-      const key = `${dayKey(new Date(r.inicio_utc||r.data_utc||r.data))}-${short(r.casa)}-${short(r.fora)}`;
-      if(seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .sort((a,b)=>new Date(a.inicio_utc||a.data_utc||a.data)-new Date(b.inicio_utc||b.data_utc||b.data));
+  // Combinar tudo: analisados (com previsões do bot) primeiro, depois europa, fixtures e outras ligas.
+  // O mesmo jogo vem de várias fontes com nomes diferentes ("Udinese" / "Udinese Calcio"): fica só o primeiro.
+  const todos = [...up, ...jogosEuropa, ...jogosFixturesHoje, ...jogosOutrasLigasHoje];
+  const dataDe = r => new Date(r.inicio_utc||r.data_utc||r.data);
+  const upCombined = [];
+  for (const r of todos) {
+    const dk = dayKey(dataDe(r));
+    const dup = upCombined.some(x => dayKey(dataDe(x)) === dk && sameTeam(x.casa, r.casa) && sameTeam(x.fora, r.fora));
+    if (!dup) upCombined.push(r);
+  }
+  upCombined.sort((a,b)=>dataDe(a)-dataDe(b));
 
   let h="";
   // "Jogo do dia" = só jogos de HOJE com probabilidades
@@ -2831,15 +2832,8 @@ document.addEventListener("click",async e=>{
 });
 function renderAoVivo(L){
   const pl=renderPlacar(DATA.PL),nt=renderNotif();
-  // Apenas jogos de hoje (fuso Lisboa)
-  const todayKey = dayKey(new Date());
-  const jogosEuropaHoje = getJogosEuropaHoje(DATA.J, 1).filter(j => dayKey(new Date(j.inicio_utc)) === todayKey);
-  let h = nt + pl;
-  if(jogosEuropaHoje.length > 0){
-    h += `<h2 style="margin-top:24px">⚽ Competições Europeias (Hoje)</h2>`;
-    h += jogosEuropaHoje.map(gameCard).join("");
-  }
-  return h;
+  // (Os jogos europeus de hoje aparecem na aba "Hoje"; aqui só o que está a decorrer.)
+  return nt + pl;
 }
 function renderAoVivoMain(L){
   if(!L) return `<div class="lead"><div class="k">Edição especial</div><div class="big"><span class="n" style="font-size:clamp(64px,19vw,120px)">Ao vivo</span></div><div class="cap">Todos os dias o grupo vota no jogo a seguir ao vivo. Quando começar, aparece aqui o resultado e as probabilidades a mudar.</div><div class="cap">Ainda não houve nenhum jogo ao vivo.</div></div>`;
@@ -3286,7 +3280,7 @@ function renderJogoLigas(r){
 }
 
 // Helper para renderizar jogo na aba "A minha equipa" (COM previsões)
-async function renderJogoEquipa(r){
+function renderJogoEquipa(r){
   const rawDate = r.inicio_utc || r.data || r.data_utc;
   const k = rawDate ? new Date(rawDate) : null;
   if(!k || isNaN(k.getTime())) return "";
@@ -3298,10 +3292,6 @@ async function renderJogoEquipa(r){
   const liga = r.liga || '';
   const hasProbs = (isAnalyzed || isEuropa) && fin(r);
   const label = isAnalyzed ? ' (analisado)' : isFixture ? ' (calendário)' : isEuropa ? ' (europa)' : '';
-
-  // Add player photos
-  const homePhoto = await jogadorFoto(null, r.casa, r.casa);
-  const awayPhoto = await jogadorFoto(null, r.fora, r.fora);
 
   return `<div class="res">
     <div class="m">
@@ -3440,70 +3430,59 @@ function teamPanel(team){
   // Mostra jogos com paginação
   if(allFuture.length){
     h+=`<h2>Próximos jogos (${allFuture.length} até final da época)</h2>`;
-    h+=`<div id="teamGamesContainer"></div>`;
+    h+=`<div id="teamGamesContainer"><div id="teamGamesList"></div><div id="teamGamesMore"></div></div>`;
 
     // Script para paginação (será executado depois do render)
     setTimeout(() => {
       const container = document.getElementById("teamGamesContainer");
       if(!container) return;
 
+      const lista = document.getElementById("teamGamesList");
+      const maisBox = document.getElementById("teamGamesMore");
       function renderProximaPaginaEquipa() {
         const { todosJogos, indiceAtual, TAMANHO_PAGINA } = state;
         const proximoIndice = indiceAtual + TAMANHO_PAGINA;
         const jogosPagina = todosJogos.slice(indiceAtual, proximoIndice);
-
-        if (jogosPagina.length === 0) {
-          const btn = container.querySelector('.btn-carregar-mais-equipa');
-          if (btn) btn.style.display = 'none';
-          return;
+        if (jogosPagina.length) {
+          // Agrupar por data
+          const dias = {};
+          jogosPagina.forEach(j => {
+            const dia = dayKey(new Date(j.inicio_utc||j.data||j.data_utc));
+            (dias[dia] ??= []).push(j);
+          });
+          let h2 = "";
+          Object.keys(dias).sort().forEach(dia => {
+            if (dia !== state.ultimoDia) {   // não repete o título do dia entre páginas
+              const d = new Date(dias[dia][0].inicio_utc||dias[dia][0].data||dias[dia][0].data_utc);
+              const label = dia === dayKey(new Date()) ? "Hoje" : fmtDay(d);
+              h2 += `<h2 style="margin:20px 0 10px">${esc(label)}</h2>`;
+              state.ultimoDia = dia;
+            }
+            h2 += dias[dia].map(j => renderJogoEquipa(j)).join("");
+          });
+          // acrescenta no fim da lista (sem mexer no que já está no ecrã); o botão fica sempre por baixo
+          lista.insertAdjacentHTML("beforeend", h2);
         }
-
-        // Agrupar por data
-        const dias = {};
-        jogosPagina.forEach(j => {
-          const dia = dayKey(new Date(j.inicio_utc||j.data||j.data_utc));
-          (dias[dia] ??= []).push(j);
-        });
-
-        let h2 = "";
-        Object.keys(dias).sort().forEach(dia => {
-          const d = new Date(dias[dia][0].inicio_utc||dias[dia][0].data||dias[dia][0].data_utc);
-          const label = dia === dayKey(new Date()) ? "Hoje" : fmtDay(d);
-          h2 += `<h2 style="margin:20px 0 10px">${esc(label)}</h2>`;
-          h2 += dias[dia].map(renderJogoEquipa).join("");
-        });
-
-        // Se é a primeira página, substitui o conteúdo; senão adiciona
-        if (indiceAtual === 0) {
-          container.innerHTML = h2;
-        } else {
-          container.innerHTML += h2;
-        }
-
-        // Atualiza índice
         state.indiceAtual = proximoIndice;
-
-        // Adiciona/atualiza botão "Carregar mais" se houver mais jogos
-        if (proximoIndice < todosJogos.length) {
-          let btn = container.querySelector('.btn-carregar-mais-equipa');
+        const restantes = todosJogos.length - proximoIndice;
+        if (restantes > 0) {
+          let btn = maisBox.querySelector('.btn-carregar-mais-equipa');
           if (!btn) {
             btn = document.createElement('button');
             btn.className = 'btn btn-carregar-mais-equipa';
             btn.style.cssText = 'margin:16px auto;display:block;padding:12px 24px;font-size:14px;font-weight:600';
-            btn.textContent = `Carregar mais (${todosJogos.length - proximoIndice} restantes)`;
             btn.onclick = renderProximaPaginaEquipa;
-            container.appendChild(btn);
-          } else {
-            btn.textContent = `Carregar mais (${todosJogos.length - proximoIndice} restantes)`;
+            maisBox.appendChild(btn);
           }
+          btn.textContent = `Carregar mais (${restantes} restantes)`;
         } else {
-          const btn = container.querySelector('.btn-carregar-mais-equipa');
-          if (btn) btn.remove();
+          maisBox.innerHTML = "";
         }
       }
 
       state.todosJogos = allFuture;
       state.indiceAtual = 0;
+      state.ultimoDia = null;
       renderProximaPaginaEquipa();
     }, 0);
   } else {
@@ -5336,6 +5315,9 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
 
   draw();
   setInterval(()=>{if(!document.hidden) refreshLive()},60000);
+  // à meia-noite (Lisboa) a aba "Hoje" passa a mostrar os jogos do novo dia, mesmo com a página aberta
+  let diaAtual=dayKey(new Date());
+  setInterval(()=>{const k=dayKey(new Date());if(k!==diaAtual){diaAtual=k;draw()}},20000);
   setInterval(()=>{const el=document.getElementById("aovivo");if(!document.hidden&&el&&el.offsetParent!==null) refreshPlacar()},8000);
   updateTeamBtn();initPush();
   let visto="";try{visto=localStorage.getItem("radar_visto")||""}catch(e){}
