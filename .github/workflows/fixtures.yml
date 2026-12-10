@@ -1,21 +1,8 @@
 name: analista-fixtures
 
+# Agendamento automático DESLIGADO de propósito: estes scripts (API-Football grátis)
+# devolviam ficheiros vazios e apagavam o calendário. Só corre manualmente.
 on:
-  schedule:
-    # Segunda-feira 02:00 UTC (Grupos 1 e 2)
-    - cron: "0 2 * * 1"
-    # Terça-feira 02:00 UTC (Grupos 3 e 4)
-    - cron: "0 2 * * 2"
-    # Quarta-feira 02:00 UTC (Grupos 1 e 2)
-    - cron: "0 2 * * 3"
-    # Quinta-feira 02:00 UTC (Grupos 3 e 4)
-    - cron: "0 2 * * 4"
-    # Sexta-feira 02:00 UTC (Grupos 1 e 2)
-    - cron: "0 2 * * 5"
-    # Sábado 02:00 UTC (Grupos 3 e 4)
-    - cron: "0 2 * * 6"
-    # Domingo 02:00 UTC (Grupos 1 e 2)
-    - cron: "0 2 * * 0"
   workflow_dispatch:
     inputs:
       group:

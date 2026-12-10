@@ -1,0 +1,44 @@
+name: Calendarios extra (ligas e taças)
+
+on:
+  schedule:
+    - cron: "30 5 * * *"   # todos os dias, 05:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: calendarios
+  cancel-in-progress: false
+
+jobs:
+  calendarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Buscar calendarios
+        run: python scripts/fetch_fixtures_extra.py
+      - name: Guardar alteracoes
+        run: |
+          git config user.name "analista-bot"
+          git config user.email "analista-bot@users.noreply.github.com"
+          git add historico/fixtures_extra.csv site/data/calendarios_estado.json
+          if git diff --cached --quiet; then
+            echo "Sem alteracoes"
+          else
+            git commit -m "Calendarios extra ($(date -u +'%Y-%m-%d'))"
+            git pull --rebase --autostash
+            git push
+            gh workflow run deploy-site.yml --ref main
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,11 +1,9 @@
 name: Merge Fixtures
 
+# Agendamento automático DESLIGADO de propósito: estes scripts (API-Football grátis)
+# devolviam ficheiros vazios e apagavam o calendário. Só corre manualmente.
 on:
   workflow_dispatch:  # triggered by fixtures-top.yml and fixtures-other.yml
-  schedule:
-    # Also run daily at 08:00 UTC as fallback (after both scripts would have run)
-    - cron: "0 8 * * *"
-
 permissions:
   contents: write
   actions: write

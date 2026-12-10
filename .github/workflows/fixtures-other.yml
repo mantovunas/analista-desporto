@@ -1,11 +1,8 @@
 name: Fetch Fixtures - Other Leagues
 
+# Agendamento automático DESLIGADO de propósito: estes scripts (API-Football grátis)
+# devolviam ficheiros vazios e apagavam o calendário. Só corre manualmente.
 on:
-  schedule:
-    # Every 2 days at 06:00 UTC (Tue, Sat) - offset from top leagues
-    # Other leagues: more stable schedules (2nd divisions + other European + Americas + Asia)
-    # ~30 requests per run = ~15/day average (well under 100/day free tier)
-    - cron: "0 6 * * 1,5"
   workflow_dispatch:  # manual trigger
 
 permissions:
