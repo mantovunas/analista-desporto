@@ -1812,6 +1812,8 @@ def send_album(pngs, caption=""):
 
 
 ROWS_PER_CARD = 7
+CARDS_MAX = int(os.getenv("CARDS_MAX", "20"))   # o Telegram aceita 10 por álbum; o bot envia vários álbuns
+CARD_PRIORITY = ["Champions League", "Europa League", "Conference League", "Liga das Nações"]
 
 
 def league_card_html(league, games, now, part=1, parts=1):
@@ -1840,7 +1842,10 @@ def league_card_html(league, games, now, part=1, parts=1):
 def league_cards(shown, now):
     """Um (ou mais) cartão(ões) por liga, com todos os jogos dessa liga, enviados como álbum."""
     htmls = []
-    for league, games in shown.items():
+    # competições europeias primeiro: nunca ficam de fora por causa do limite de cartões
+    ordered_leagues = sorted(shown, key=lambda l: (0 if l in CARD_PRIORITY else 1, CARD_PRIORITY.index(l) if l in CARD_PRIORITY else 0))
+    for league in ordered_leagues:
+        games = shown[league]
         gs = sorted((g for g in games if g.get("final")), key=lambda g: g["time"])
         if not gs:
             continue
@@ -1849,9 +1854,12 @@ def league_cards(shown, now):
         parts = [gs[i:i + size] for i in range(0, len(gs), size)]
         for n, part in enumerate(parts, 1):
             htmls.append(league_card_html(league, part, now, n, len(parts)))
-    htmls = htmls[:10]
+    if len(htmls) > CARDS_MAX:
+        print(f"⚠️ {len(htmls)} cartões; só os primeiros {CARDS_MAX} são enviados (limite CARDS_MAX).", file=sys.stderr)
+    htmls = htmls[:CARDS_MAX]
     if not htmls:
         return False
+    print(f"Cartões das ligas: {len(htmls)} ({', '.join(l for l in ordered_leagues)})", file=sys.stderr)
     pngs = render_cards(htmls)
     if pngs:
         return send_album(pngs, f"🃏 <b>Os jogos de hoje</b> ({len(pngs)} cartões, um por liga)")
@@ -2102,6 +2110,7 @@ def build_model(code, name, today, matches):
 
 
 SENT_FILE = f"{HIST_DIR}/ultimo_envio.txt"
+EARLIEST_SEND_HOUR = int(os.getenv("EARLIEST_SEND_HOUR", "6"))   # hora de Lisboa
 
 
 def already_sent_today(now):
@@ -3084,9 +3093,18 @@ def main(now=None):
             print("Modo resultados falhou:", e, file=sys.stderr)
         return
     # Execuções automáticas repetidas (rede de segurança contra atrasos do GitHub): só envia 1x por dia.
-    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and already_sent_today(now):
-        print("Já enviado hoje; nada a fazer.", file=sys.stderr)
-        return
+    event = os.getenv("GITHUB_EVENT_NAME")
+    forcar = os.getenv("FORCAR_ENVIO", "").strip().lower() in ("1", "true", "sim")
+    if event in ("schedule", "workflow_dispatch") and not forcar:
+        # 1) nunca enviar a análise de madrugada (um disparo extra à 00:05 gastava o envio do dia e a das 9h ficava por enviar)
+        if now.astimezone(LISBON).hour < EARLIEST_SEND_HOUR:
+            print(f"Demasiado cedo para a análise do dia (antes das {EARLIEST_SEND_HOUR}h de Lisboa); nada a fazer. "
+                  "Para forçar, usa a opção 'forcar' ao correr à mão.", file=sys.stderr)
+            return
+        # 2) só 1 análise por dia, venha o disparo do GitHub (schedule) ou do cron-job.org (workflow_dispatch)
+        if already_sent_today(now):
+            print("Já enviado hoje; nada a fazer. Para reenviar, corre à mão com 'forcar' ligado.", file=sys.stderr)
+            return
     today = now.date()
     near = now + dt.timedelta(hours=HOURS_AHEAD)
     far = now + dt.timedelta(hours=FALLBACK_HOURS)
@@ -3130,6 +3148,10 @@ def main(now=None):
             results[name] = games
         except Exception as e:  # noqa: BLE001
             print("Erro em", name, e, file=sys.stderr)
+
+    print("Jogos encontrados por liga (próximas %dh): %s" % (FALLBACK_HOURS, {n: len(gs) for n, gs in results.items()}), file=sys.stderr)
+    if "Champions League" in results and not results["Champions League"]:
+        print("ℹ️ Champions League: 0 jogos com odds na janela (sem jogos ou a Odds API não devolveu eventos).", file=sys.stderr)
 
     def is_near(g):
         return parse_iso(g["time"]) <= near

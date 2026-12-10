@@ -1,0 +1,65 @@
+name: analista-futebol
+
+on:
+  schedule:
+    # Horas em UTC (Lisboa no inverno). Várias tentativas porque o GitHub atrasa; o bot só envia 1x por dia.
+    # No verão (hora de Lisboa = UTC+1) subtrai 1 hora a cada uma.
+    - cron: "17 9 * * *"
+    - cron: "47 10 * * *"
+    - cron: "17 12 * * *"
+    - cron: "17 15 * * *"
+  workflow_dispatch:       # botão para correr manualmente
+    inputs:
+      modo:
+        description: "analise (mensagem do dia), resultados (resumo da noite), simulacao (corrida da época) onze (onzes iniciais) ou testeapi (diz o que a chave da API-Football consegue)"
+        default: "analise"
+        required: false
+      forcar:
+        description: "Ligar só para reenviar a análise do dia (ou enviar de madrugada). Normalmente deixa desligado."
+        type: boolean
+        default: false
+
+permissions:
+  contents: write          # permite ao bot guardar o histórico no repositório
+
+concurrency:
+  group: analista-futebol
+  cancel-in-progress: false
+
+jobs:
+  run:
+    # O agendamento só corre no repositório principal; na cópia de teste só corre à mão.
+    if: github.event_name != 'schedule' || github.repository == 'mantovunas/analista-desporto'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pip install playwright || true   # cartões em imagem; se falhar, o bot envia só texto
+      - run: python -m playwright install chromium || true   # reserva: browser próprio para os cartões
+      - run: python bot.py
+        env:
+          MODO: ${{ github.event.inputs.modo }}
+          FORCAR_ENVIO: ${{ github.event.inputs.forcar }}
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+          GRUPO_ANONIMO: ${{ vars.GRUPO_ANONIMO }}
+      - name: Guardar histórico
+        run: |
+          mkdir -p historico dados
+          git config user.name "analista-bot"
+          git config user.email "analista-bot@users.noreply.github.com"
+          git add historico dados
+          if git diff --cached --quiet; then
+            echo "Sem alterações no histórico"
+          else
+            git commit -m "Atualizar histórico"
+            git pull --rebase --autostash
+            git push
+          fi
