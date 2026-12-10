@@ -1,0 +1,116 @@
+{
+  "atualizado": "2026-12-10T20:21:16+00:00",
+  "pedidos": 194,
+  "ligas": {
+    "Liga Portugal 2": {
+      "jogos": 279,
+      "futuros": 172,
+      "ultimo_jogo": "2027-05-09",
+      "fonte": "TheSportsDB",
+      "acao": "atualizado",
+      "tentativas": [
+        "ESPN: por.2: HTTP 400",
+        "TheSportsDB: 279 jogos (172 futuros)"
+      ]
+    },
+    "Liga 3": {
+      "jogos": 170,
+      "futuros": 69,
+      "ultimo_jogo": "2027-01-30",
+      "fonte": "TheSportsDB",
+      "acao": "atualizado",
+      "tentativas": [
+        "ESPN: por.3: HTTP 400",
+        "TheSportsDB: 170 jogos (69 futuros)"
+      ]
+    },
+    "2. Bundesliga": {
+      "jogos": 306,
+      "futuros": 180,
+      "ultimo_jogo": "2027-05-23",
+      "fonte": "OpenLigaDB",
+      "acao": "atualizado",
+      "tentativas": [
+        "OpenLigaDB: 306 jogos (180 futuros)"
+      ]
+    },
+    "Taça da Alemanha": {
+      "jogos": 56,
+      "futuros": 0,
+      "ultimo_jogo": "2026-12-02",
+      "fonte": "OpenLigaDB",
+      "acao": "atualizado",
+      "tentativas": [
+        "OpenLigaDB: 56 jogos (0 futuros)",
+        "ESPN: ger.dfb_pokal: HTTP 400"
+      ]
+    },
+    "Liga Escocesa": {
+      "jogos": 0,
+      "futuros": 0,
+      "ultimo_jogo": "",
+      "fonte": "",
+      "acao": "mantido (fonte sem jogos)",
+      "tentativas": [
+        "ESPN: sco.1: HTTP 400",
+        "TheSportsDB: HTTP 429 (limite de pedidos)"
+      ]
+    },
+    "Liga Belga": {
+      "jogos": 279,
+      "futuros": 171,
+      "ultimo_jogo": "2027-05-15",
+      "fonte": "TheSportsDB",
+      "acao": "atualizado",
+      "tentativas": [
+        "ESPN: bel.1: HTTP 400",
+        "TheSportsDB: 279 jogos (171 futuros)"
+      ]
+    },
+    "Liga Turca": {
+      "jogos": 279,
+      "futuros": 162,
+      "ultimo_jogo": "2027-05-23",
+      "fonte": "TheSportsDB",
+      "acao": "atualizado",
+      "tentativas": [
+        "ESPN: tur.1: HTTP 400",
+        "TheSportsDB: 279 jogos (162 futuros)"
+      ]
+    },
+    "Brasileirão": {
+      "jogos": 63,
+      "futuros": 0,
+      "ultimo_jogo": "2026-12-03",
+      "fonte": "football-data.org",
+      "acao": "atualizado",
+      "tentativas": [
+        "ESPN: bra.1: HTTP 400",
+        "football-data.org: 63 jogos (0 futuros)",
+        "TheSportsDB: 0 jogos (0 futuros)"
+      ]
+    },
+    "MLS": {
+      "jogos": 0,
+      "futuros": 0,
+      "ultimo_jogo": "",
+      "fonte": "",
+      "acao": "mantido (fonte sem jogos)",
+      "tentativas": [
+        "ESPN: usa.1: HTTP 400",
+        "TheSportsDB: 0 jogos (0 futuros)"
+      ]
+    },
+    "Liga Argentina": {
+      "jogos": 0,
+      "futuros": 0,
+      "ultimo_jogo": "",
+      "fonte": "",
+      "acao": "mantido (fonte sem jogos)",
+      "tentativas": [
+        "ESPN: arg.1: HTTP 400",
+        "TheSportsDB: 0 jogos (0 futuros)"
+      ]
+    }
+  }
+}
