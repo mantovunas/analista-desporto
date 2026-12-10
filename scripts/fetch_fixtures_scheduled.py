@@ -232,6 +232,10 @@ def main():
 
             time.sleep(0.5)  # rate limiting between leagues
 
+    if not all_fixtures_by_league:
+        print("⚠️ Nenhuma liga devolveu jogos — fixtures.csv NÃO é alterado.")
+        return
+
     # Write CSV
     output_path = "historico/fixtures.csv"
     total = write_fixtures_csv(all_fixtures_by_league, output_path)

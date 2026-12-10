@@ -1,55 +1,66 @@
 #!/usr/bin/env python3
 """
-Merge fixtures_top.csv and fixtures_other.csv into fixtures.csv
-Run after both fetch scripts complete.
+Junta fixtures_top.csv e fixtures_other.csv no fixtures.csv, MAS sem nunca apagar nada:
+- uma liga só é substituída se a nova lista tiver pelo menos 90% dos jogos que já existiam;
+- ligas que não vêm nos ficheiros novos ficam como estão;
+- se nada mudar, o ficheiro nem é reescrito.
 """
-
-import os
 import csv
-import glob
+import os
+from collections import defaultdict
 
-def merge_fixtures():
-    input_files = [
-        "historico/fixtures_top.csv",
-        "historico/fixtures_other.csv",
-    ]
+COLS = ["liga", "data_utc", "casa", "fora", "jornada", "estadio", "arbitro"]
+SAIDA = "historico/fixtures.csv"
+ENTRADAS = ["historico/fixtures_top.csv", "historico/fixtures_other.csv"]
 
-    output_path = "historico/fixtures.csv"
 
-    all_rows = []
+def ler(caminho):
+    if not os.path.exists(caminho):
+        return []
+    with open(caminho, encoding="utf-8", newline="") as f:
+        return [{c: r.get(c, "") for c in COLS} for r in csv.DictReader(f)]
 
-    for input_file in input_files:
-        if not os.path.exists(input_file):
-            print(f"⚠️ {input_file} não existe, a pular...")
+
+def juntar(existente, novos):
+    por_liga = defaultdict(list)
+    for r in existente:
+        por_liga[r["liga"]].append(r)
+    novas = defaultdict(list)
+    for r in novos:
+        if r["liga"] and r["data_utc"]:
+            novas[r["liga"]].append(r)
+    for liga, rows in novas.items():
+        antigo = por_liga.get(liga, [])
+        if antigo and len(rows) < 0.9 * len(antigo):
+            print(f"⚠️ {liga}: novo ({len(rows)}) < antigo ({len(antigo)}) — mantido o antigo")
             continue
+        por_liga[liga] = rows
+    todos = [r for rows in por_liga.values() for r in rows]
+    todos.sort(key=lambda r: (r["data_utc"], r["liga"], r["casa"]))
+    return todos
 
-        print(f"📖 A ler {input_file}...")
-        with open(input_file, 'r', encoding='utf-8') as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                all_rows.append(row)
 
-    if not all_rows:
-        print("❌ Nenhum ficheiro para mergiar!")
+def main():
+    novos = []
+    for e in ENTRADAS:
+        rows = ler(e)
+        print(f"📖 {e}: {len(rows)} jogos")
+        novos += rows
+    if not novos:
+        print("Nada de novo para juntar — fixtures.csv fica como está.")
         return
+    existente = ler(SAIDA)
+    final = juntar(existente, novos)
+    if final == existente:
+        print("Sem alterações.")
+        return
+    with open(SAIDA + ".tmp", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLS)
+        w.writeheader()
+        w.writerows(final)
+    os.replace(SAIDA + ".tmp", SAIDA)
+    print(f"✅ {len(final)} jogos em {SAIDA}")
 
-    # Sort by date
-    all_rows.sort(key=lambda r: r["data_utc"])
-
-    # Write merged CSV
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
-    with open(output_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["liga", "data_utc", "casa", "fora", "jornada", "estadio", "arbitro"])
-        writer.writeheader()
-        writer.writerows(all_rows)
-
-    print(f"✅ {len(all_rows)} jogos mergeados em {output_path}")
-
-    # Count by league
-    from collections import Counter
-    league_counts = Counter(r["liga"] for r in all_rows)
-    for league, count in sorted(league_counts.items()):
-        print(f"  {league}: {count} jogos")
 
 if __name__ == "__main__":
-    merge_fixtures()
+    main()
