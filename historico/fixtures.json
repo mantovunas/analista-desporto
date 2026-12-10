@@ -1,18 +1,9 @@
 {
   "season": 2026,
-  "updated": "2026-12-09T20:50:23.678509Z",
-  "leagues": {
-    "Premier League": 240,
-    "La Liga": 228,
-    "Serie A": 240,
-    "Bundesliga": 198,
-    "Ligue 1": 189,
-    "Liga Portugal": 190,
-    "Championship": 312,
-    "Eredivisie": 171,
-    "Champions League": 36,
-    "champions": 144,
-    "europa": 200,
-    "conference": 18
-  }
+  "updated": "2026-12-10T16:41:27.503636Z",
+  "groups_fetched": [
+    3,
+    4
+  ],
+  "leagues": {}
 }
