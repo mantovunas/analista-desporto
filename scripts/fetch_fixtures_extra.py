@@ -55,7 +55,7 @@ LIGAS = [
 
 
 # ---------------------------------------------------------------------- rede
-def http_json(url, params=None, headers=None, tentativas=3):
+def http_json(url, params=None, headers=None, tentativas=3):  # 429 espera até 65 s
     """GET que devolve JSON ou levanta RuntimeError com mensagem curta (sem chaves)."""
     h = {"User-Agent": UA, "Accept": "application/json"}
     if headers:
@@ -72,9 +72,9 @@ def http_json(url, params=None, headers=None, tentativas=3):
         if r.status_code == 429:
             ultimo = "HTTP 429 (limite de pedidos)"
             try:
-                espera = min(int(r.headers.get("Retry-After", "10")), 30)
+                espera = min(int(r.headers.get("Retry-After", "20")), 65)
             except ValueError:
-                espera = 10
+                espera = 20
             time.sleep(espera)
             continue
         if r.status_code >= 500:
@@ -224,18 +224,33 @@ def buscar_espn(cfg, ini, fim):
     melhor, erros = [], []
     for slug in cfg.get("espn", []):
         jogos, falhou_slug = [], None
+        # variantes de pedido: se uma der HTTP 400, tenta a seguinte e fica com a que funcionar
+        variantes = [lambda a, b: {"dates": f"{a:%Y%m%d}-{b:%Y%m%d}", "limit": 1000},
+                     lambda a, b: {"dates": f"{a:%Y%m%d}-{b:%Y%m%d}"},
+                     lambda a, b: {"dates": f"{a:%Y%m%d}", "limit": 1000}]
+        v = 0
         for a, b in blocos_mensais(ini, fim):
             url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard"
-            try:
-                dados = http_json(url, params={"dates": f"{a:%Y%m%d}-{b:%Y%m%d}", "limit": 1000})
-            except RuntimeError as e:
-                if str(e) in ("HTTP 400", "HTTP 404"):
-                    falhou_slug = f"{slug}: {e}"
+            dados = None
+            while v < len(variantes):
+                try:
+                    dados = http_json(url, params=variantes[v](a, b))
                     break
-                erros.append(f"{slug}: {e}")
+                except RuntimeError as e:
+                    time.sleep(PAUSA_ESPN)
+                    if str(e) == "HTTP 400" and v + 1 < len(variantes):
+                        v += 1          # esta forma de pedir não é aceite → tenta outra
+                        continue
+                    if str(e) in ("HTTP 400", "HTTP 404"):
+                        falhou_slug = f"{slug}: {e}"
+                    else:
+                        erros.append(f"{slug}: {e}")
+                    break
+            time.sleep(PAUSA_ESPN)
+            if falhou_slug:
+                break
+            if dados is None:
                 continue
-            finally:
-                time.sleep(PAUSA_ESPN)
             jogos += parse_espn(dados, cfg["nome"])
         if falhou_slug:
             erros.append(falhou_slug)
@@ -436,6 +451,22 @@ def main():
         estado[nome] = dict(jogos=len(final), futuros=fut, ultimo_jogo=ultimo,
                             fonte=fonte or ("anterior" if final else ""), acao=acao, tentativas=tent)
         print(f"    -> {acao}: {len(final)} jogos, {fut} futuros, até {ultimo or '—'}")
+    # 2.ª passagem: ligas sem jogos por causa do limite de pedidos (429) tentam de novo
+    pendentes = [c for c in LIGAS if not resultado[c["nome"]] and any("429" in t for t in estado[c["nome"]]["tentativas"])]
+    if pendentes:
+        print("\n⏳ A esperar 70 s e a repetir:", ", ".join(c["nome"] for c in pendentes))
+        time.sleep(70)
+        for cfg in pendentes:
+            try:
+                jogos, fonte, tent = buscar_liga(cfg)
+            except Exception as e:
+                jogos, fonte, tent = [], "", [f"erro: {str(e)[:120]}"]
+            final, acao = decidir(jogos, antigo.get(cfg["nome"], []))
+            resultado[cfg["nome"]] = final
+            estado[cfg["nome"]].update(jogos=len(final), futuros=n_futuros(final, agora_iso),
+                                       ultimo_jogo=max((j["data_utc"][:10] for j in final), default=""),
+                                       fonte=fonte or ("anterior" if final else ""), acao=acao + " (2.ª tentativa)",
+                                       tentativas=estado[cfg["nome"]]["tentativas"] + tent)
     # ligas que já existiam no ficheiro mas já não estão na configuração: mantém
     for liga, rows in antigo.items():
         resultado.setdefault(liga, rows)
