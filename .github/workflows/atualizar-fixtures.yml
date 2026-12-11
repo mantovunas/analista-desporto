@@ -1,0 +1,44 @@
+name: Atualizar fixtures principais (adiamentos e horas)
+
+on:
+  schedule:
+    - cron: "10 */3 * * *"   # de 3 em 3 horas
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: atualizar-fixtures
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Atualizar datas, adiamentos e jornadas
+        run: python scripts/atualizar_fixtures_principais.py
+      - name: Guardar alteracoes
+        run: |
+          git config user.name "analista-bot"
+          git config user.email "analista-bot@users.noreply.github.com"
+          git add historico/fixtures.csv
+          if git diff --cached --quiet; then
+            echo "Sem alteracoes"
+          else
+            git commit -m "Fixtures: horas e adiamentos ($(date -u +'%Y-%m-%d %H:%M'))"
+            git pull --rebase --autostash
+            git push
+            gh workflow run deploy-site.yml --ref main
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
