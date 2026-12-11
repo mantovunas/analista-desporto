@@ -9,7 +9,7 @@ import csv
 import os
 from collections import defaultdict
 
-COLS = ["liga", "data_utc", "casa", "fora", "jornada", "estadio", "arbitro", "estado"]
+COLS = ["liga", "data_utc", "casa", "fora", "jornada", "estadio", "arbitro", "estado", "golos_casa", "golos_fora"]
 SAIDA = "historico/fixtures.csv"
 ENTRADAS = ["historico/fixtures_top.csv", "historico/fixtures_other.csv"]
 
