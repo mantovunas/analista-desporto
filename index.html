@@ -2580,6 +2580,14 @@ function applyStatisticalPredictions(games) {
   });
 }
 
+// Ordem de relevância das competições (Hoje e Ligas): UEFA primeiro, depois as maiores ligas
+// europeias, a Liga Portugal em destaque, e por fim as restantes
+const LIGA_ORDEM=["Liga dos Campeões","Liga Europa","Liga Conferência","Liga das Nações","Premier League","La Liga","Serie A","Bundesliga","Ligue 1","Liga Portugal","Eredivisie","Championship","Taça de Portugal","Liga Portugal 2","Brasileirão","Liga Argentina","Liga Turca","Liga Belga","Liga Escocesa","MLS","Taça da Alemanha","2. Bundesliga","Liga 3"];
+const LIGA_ALIAS={champions:"Liga dos Campeões","champions league":"Liga dos Campeões",europa:"Liga Europa","europa league":"Liga Europa",conference:"Liga Conferência","conference league":"Liga Conferência","uefa champions league":"Liga dos Campeões","uefa europa league":"Liga Europa","uefa conference league":"Liga Conferência","uefa europa conference league":"Liga Conferência","english premier league":"Premier League","spanish la liga":"La Liga","laliga":"La Liga","italian serie a":"Serie A","german bundesliga":"Bundesliga","french ligue 1":"Ligue 1","portuguese primeira liga":"Liga Portugal","primeira liga":"Liga Portugal","dutch eredivisie":"Eredivisie","english league championship":"Championship","efl championship":"Championship","german 2. bundesliga":"2. Bundesliga","portuguese liga portugal 2":"Liga Portugal 2","brazilian serie a":"Brasileirão","major league soccer":"MLS"};
+function ligaCanon(n){n=String(n||"").trim();return LIGA_ALIAS[n.toLowerCase()]||n}
+function ligaRank(n){const i=LIGA_ORDEM.indexOf(ligaCanon(n));return i<0?999:i}
+const ligaCmp=(a,b)=>ligaRank(a)-ligaRank(b)||ligaCanon(a).localeCompare(ligaCanon(b),'pt');
+
 function renderHoje(P){
   const now=new Date();
   const today=dayKey(now);
@@ -2634,7 +2642,11 @@ function renderHoje(P){
   const todosComPrevisao = [...comPrevisao, ...semPrevisao].sort((a,b)=>new Date(a.inicio_utc||a.data_utc||a.data)-new Date(b.inicio_utc||b.data_utc||b.data));
 
   if(todosComPrevisao.length){
-    h+=`<h2>Jogos de hoje (${todosComPrevisao.length} jogos)</h2>`+todosComPrevisao.map(gameCard).join("");
+    // agrupado por competição, da mais relevante para a menos; dentro de cada uma, por hora
+    const porLigaHoje=new Map();
+    todosComPrevisao.forEach(r=>{const l=ligaCanon(r.liga);(porLigaHoje.get(l)||porLigaHoje.set(l,[]).get(l)).push(r)});
+    h+=`<h2>Jogos de hoje (${todosComPrevisao.length} jogos)</h2>`+[...porLigaHoje.keys()].sort(ligaCmp).map(l=>
+      `<h3 style="margin:18px 0 8px;font-size:14px;font-weight:700;color:var(--muted)">${esc(l||"Outros jogos")}</h3>`+porLigaHoje.get(l).map(gameCard).join("")).join("");
   } else {
     h=empty("Sem jogos para hoje.");
   }
@@ -2719,8 +2731,8 @@ function renderPlacar(PL){
   // Agrupar por liga
   const byL={};J.forEach(j=>{(byL[j.liga]??=[]).push(j)});
 
-  // Ordenar ligas por número de jogos ao vivo (mais jogos primeiro)
-  const sortedLeagues = Object.keys(byL).sort((a,b) => byL[b].length - byL[a].length);
+  // Ordenar ligas por relevância (Champions primeiro, etc.)
+  const sortedLeagues = Object.keys(byL).sort(ligaCmp);
 
   let x=`<div class="lead" style="padding-bottom:6px"><div class="k"><span style="color:var(--bad)">● Agora a decorrer</span></div><div class="big"><span class="n" style="font-size:clamp(90px,28vw,150px)">${J.length}</span></div><div class="cap">${J.length===1?"jogo":"jogos"} em direto</div></div>`;
 
@@ -2742,7 +2754,7 @@ function renderTerminados(done,inner){
   if(!done.length) return "";
   // Filtrar apenas jogos que terminaram hoje (fuso horário Lisboa)
   const todayKey = dayKey(new Date());
-  const todayDone = done.filter(j => dayKey(new Date(j.inicio_utc)) === todayKey);
+  const todayDone = done.filter(j => dayKey(new Date(j.inicio_utc)) === todayKey).sort((a,b)=>ligaRank(a.liga)-ligaRank(b.liga));
   if(!todayDone.length) return "";
   const rows=todayDone.map(j=>{const att=j.id?` data-ev="${esc(j.id)}" data-slug="${esc(j.slug)}" style="cursor:pointer"`:"";return `<div class="res"${att}><div class="m"><b>${esc(short(j.casa))}</b> <span class="sc">${j.golos_casa}–${j.golos_fora}</span> <b>${esc(short(j.fora))}</b><div class="muted">${esc(j.liga)} · terminado${att?` · <span style="color:var(--accent);font-weight:700">estatísticas ›</span>`:""}</div></div></div>`}).join("");
   return `<h2>Terminados hoje</h2><div class="card">${rows}</div>`+(inner?"":`<div class="muted" style="margin:6px 0 14px">Fonte: ESPN (não oficial).</div>`);
@@ -3006,23 +3018,23 @@ function renderEpoca(S){
   const leaguesFromExtra = [...new Set((DATA.X||[]).map(r=>r.liga))];
   const euroLeagues = ["Liga dos Campeões", "Liga Europa", "Liga Conferência"];
 
-  const allLeagues = [...new Set([...leaguesFromSim, ...leaguesFromFixtures, ...leaguesFromExtra, ...euroLeagues])].sort();
+  const allLeagues = [...new Set([...leaguesFromSim, ...leaguesFromFixtures, ...leaguesFromExtra, ...euroLeagues].map(ligaCanon).filter(Boolean))].sort(ligaCmp);   // por relevância, sem nomes repetidos
 
-  const st=renderEpoca.st||(renderEpoca.st={liga:allLeagues[0],met:"p_titulo"});
+  const st=renderEpoca.st||(renderEpoca.st={liga:allLeagues.find(l=>S.some(r=>ligaCanon(r.liga)===l))||allLeagues[0],met:"p_titulo"});   // abre na liga mais relevante que tenha simulação
   if(!allLeagues.includes(st.liga)) st.liga=allLeagues[0];
 
   // Para a liga selecionada, obter equipas de TODAS as fontes
-  const teamsFromSim = S.filter(r=>r.liga===st.liga).map(r=>r.equipa);
-  const teamsFromFixtures = (DATA.G||[]).filter(r=>r.liga===st.liga).flatMap(r=>[r.casa, r.fora]);
-  const teamsFromExtra = (DATA.X||[]).filter(r=>r.liga===st.liga).flatMap(r=>[r.casa, r.fora]);
-  const teamsFromEuro = (DATA.J && DATA.J.competicoes && DATA.J.competicoes[st.liga]?.jogos)
-    ? DATA.J.competicoes[st.liga].jogos.flatMap(j=>[j.casa, j.fora])
+  const teamsFromSim = S.filter(r=>ligaCanon(r.liga)===st.liga).map(r=>r.equipa);
+  const teamsFromFixtures = (DATA.G||[]).filter(r=>ligaCanon(r.liga)===st.liga).flatMap(r=>[r.casa, r.fora]);
+  const teamsFromExtra = (DATA.X||[]).filter(r=>ligaCanon(r.liga)===st.liga).flatMap(r=>[r.casa, r.fora]);
+  const teamsFromEuro = (DATA.J && DATA.J.competicoes)
+    ? Object.values(DATA.J.competicoes).filter(c=>ligaCanon(c.competicao)===st.liga).flatMap(c=>(c.jogos||[]).flatMap(j=>[j.casa, j.fora]))
     : [];
 
   const allTeams = [...new Set([...teamsFromSim, ...teamsFromFixtures, ...teamsFromExtra, ...teamsFromEuro])].sort((a,b)=>short(a).localeCompare(short(b),"pt"));
 
   // Dados de simulação para a liga
-  const rows=S.filter(r=>r.liga===st.liga),dates=[...new Set(rows.map(r=>r.data))].sort();
+  const rows=S.filter(r=>ligaCanon(r.liga)===st.liga),dates=[...new Set(rows.map(r=>r.data))].sort();
   const by={};rows.forEach(r=>{(by[r.equipa]??={})[r.data]=num(r[st.met])});
   const last=dates[dates.length-1],prev=dates[dates.length-2];
 
@@ -3083,7 +3095,7 @@ function renderLigas(){
   const hoje0=new Date();hoje0.setHours(0,0,0,0);
   const futuros=jogosBase.filter(j=>new Date(j.inicio_utc)>=hoje0);
   // só aparecem como botões as competições que têm jogos por vir
-  const ligas=[...new Set(futuros.map(j=>j.liga))].sort((a,b)=>a.localeCompare(b,'pt'));
+  const ligas=[...new Set(futuros.map(j=>j.liga))].sort(ligaCmp);
   const semCalendario=[];
   if(DATA.J&&DATA.J.competicoes) Object.values(DATA.J.competicoes).forEach(c=>{const n=canon(c.competicao);if(n&&!ligas.includes(n)&&!semCalendario.includes(n)) semCalendario.push(n)});
 
@@ -3127,13 +3139,7 @@ function renderLigas(){
       });
 
       // Ordenar ligas alfabeticamente (mas "Todas" mostra primeiro as que têm mais jogos)
-      const ligasOrdenadas = Object.keys(porLiga).sort((a,b) => {
-        if (!ligaSel) {
-          // Se "Todas" selecionado, ordenar por número de jogos (mais jogos primeiro)
-          return porLiga[b].length - porLiga[a].length;
-        }
-        return a.localeCompare(b, 'pt');
-      });
+      const ligasOrdenadas = Object.keys(porLiga).sort(ligaCmp);   // por relevância
 
       let h = "";
       ligasOrdenadas.forEach(liga => {
@@ -3330,7 +3336,7 @@ function updateUserAvatar() {
   }
 }
 function openTeamDialog(first=false){
-  const d=document.getElementById("dlg"),cur=getTeam(),idx=teamIndex(),ligas=Object.keys(idx).sort();
+  const d=document.getElementById("dlg"),cur=getTeam(),idx=teamIndex(),ligas=Object.keys(idx).sort(ligaCmp);
   const curLiga=ligas.find(l=>idx[l].includes(cur))||ligas[0]||"";
   d.innerHTML=`<form method="dialog" id="tf">
     <h3>${first?"Bem-vindo ao Radar do Golo 👋":"A tua equipa favorita"}</h3>
