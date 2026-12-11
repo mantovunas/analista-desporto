@@ -2,7 +2,7 @@
   "atualizado_em": "2026-12-08T11:41:38.143998+00:00",
   "competicao": "Liga Conferência",
   "epoca": "2026-2027",
-  "fonte": "ESPN",
+  "fonte": "ESPN (cache antigo)",
   "jogos": [
     {
       "id": "espn_401915737",
@@ -221,5 +221,5 @@
       "logo_fora": "https://a.espncdn.com/i/teamlogos/soccer/500/139.png"
     }
   ],
-  "desatualizado": false
+  "desatualizado": true
 }

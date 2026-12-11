@@ -1,12 +1,12 @@
 {
-  "atualizado_em": "2026-12-09T19:52:59.960586+00:00",
+  "atualizado_em": "2026-12-11T22:46:08.923053+00:00",
   "epoca": "2026-2027",
   "competicoes": {
     "champions": {
       "atualizado_em": "2026-12-08T11:41:28.031873+00:00",
       "competicao": "Liga dos Campeões",
       "epoca": "2026-2027",
-      "fonte": "football-data.org",
+      "fonte": "football-data.org (cache antigo)",
       "jogos": [
         {
           "id": "fd_575323",
@@ -1737,13 +1737,13 @@
           "logo_fora": "https://crests.football-data.org/5720.png"
         }
       ],
-      "desatualizado": false
+      "desatualizado": true
     },
     "europa": {
       "atualizado_em": "2026-12-08T11:41:35.788329+00:00",
       "competicao": "Liga Europa",
       "epoca": "2026-2027",
-      "fonte": "TheSportsDB",
+      "fonte": "TheSportsDB (cache antigo)",
       "jogos": [
         {
           "id": "tsdb_2491759",
@@ -4146,13 +4146,13 @@
           "logo_fora": "https://r2.thesportsdb.com/images/media/team/badge/xckasq1721291508.png"
         }
       ],
-      "desatualizado": false
+      "desatualizado": true
     },
     "conference": {
       "atualizado_em": "2026-12-08T11:41:38.143998+00:00",
       "competicao": "Liga Conferência",
       "epoca": "2026-2027",
-      "fonte": "ESPN",
+      "fonte": "ESPN (cache antigo)",
       "jogos": [
         {
           "id": "espn_401915737",
@@ -4371,10 +4371,10 @@
           "logo_fora": "https://a.espncdn.com/i/teamlogos/soccer/500/139.png"
         }
       ],
-      "desatualizado": false
+      "desatualizado": true
     },
     "liga2": {
-      "atualizado_em": "2026-12-09T19:52:59.957186+00:00",
+      "atualizado_em": "2026-12-11T22:46:08.918617+00:00",
       "competicao": "Liga Portugal 2",
       "epoca": "2026-2027",
       "fonte": "ERRO",
@@ -4382,7 +4382,7 @@
       "desatualizado": true
     },
     "liga3": {
-      "atualizado_em": "2026-12-09T19:52:59.957242+00:00",
+      "atualizado_em": "2026-12-11T22:46:08.918678+00:00",
       "competicao": "Liga 3",
       "epoca": "2026-2027",
       "fonte": "ERRO",
@@ -4390,7 +4390,7 @@
       "desatualizado": true
     },
     "bundesliga": {
-      "atualizado_em": "2026-12-09T19:52:59.957274+00:00",
+      "atualizado_em": "2026-12-11T22:46:08.918721+00:00",
       "competicao": "Bundesliga",
       "epoca": "2026-2027",
       "fonte": "ERRO",
@@ -4398,7 +4398,7 @@
       "desatualizado": true
     },
     "bundesliga2": {
-      "atualizado_em": "2026-12-09T19:52:59.957294+00:00",
+      "atualizado_em": "2026-12-11T22:46:08.918748+00:00",
       "competicao": "2. Bundesliga",
       "epoca": "2026-2027",
       "fonte": "ERRO",
@@ -4406,7 +4406,7 @@
       "desatualizado": true
     },
     "dfb_pokal": {
-      "atualizado_em": "2026-12-09T19:52:59.957311+00:00",
+      "atualizado_em": "2026-12-11T22:46:08.918770+00:00",
       "competicao": "Taça da Alemanha",
       "epoca": "2026-2027",
       "fonte": "ERRO",
