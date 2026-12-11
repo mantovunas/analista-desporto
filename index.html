@@ -3046,21 +3046,99 @@ function renderEpoca(S){
   const name={p_titulo:"campeão",p_champions:"Champions",p_descida:"descida"}[st.met];
 
   let h=`<select id="selL" aria-label="Liga">${allLeagues.map(l=>`<option ${l===st.liga?"selected":""}>${esc(l)}</option>`).join("")}</select>
-   <select id="selM" aria-label="Métrica"><option value="p_titulo" ${st.met==="p_titulo"?"selected":""}>Ser campeão</option><option value="p_champions" ${st.met==="p_champions"?"selected":""}>Champions</option><option value="p_descida" ${st.met==="p_descida"?"selected":""}>Descer</option></select>`;
+   ${rows.length?`<select id="selM" aria-label="Métrica"><option value="p_titulo" ${st.met==="p_titulo"?"selected":""}>Ser campeão</option><option value="p_champions" ${st.met==="p_champions"?"selected":""}>Champions</option><option value="p_descida" ${st.met==="p_descida"?"selected":""}>Descer</option></select>`:""}`;
 
   if(teams.length&&by[teams[0]]?.[last]!=null){
     const v0=by[teams[0]][last]*100;
     h+=`<div class="lead"><div class="k">Favorito a ${name} · ${esc(st.liga)}</div><div class="big"><span class="n">${v0<10?v0.toFixed(1):Math.round(v0)}</span><span class="p">%</span></div><div class="cap serif" style="font-family:var(--serif);font-weight:800;font-size:28px;color:var(--ink)">${esc(short(teams[0]))}</div></div>`}
 
-  h+=`<div class="card"><b>Probabilidade de ${name}</b><div class="muted">Simulação semanal da época. Atualizado em ${new Date(last+"T12:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"long"})}.</div>${lineChart(ser,{yMin:0,yMax:[.04,.08,.2,.4,.8,1].find(v=>v>=mx)||1,labels:dates.map(d=>new Date(d+"T12:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"short"}))})}</div>`;
+  if(rows.length) h+=`<div class="card"><b>Probabilidade de ${name}</b><div class="muted">Simulação semanal da época. Atualizado em ${new Date(last+"T12:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"long"})}.</div>${lineChart(ser,{yMin:0,yMax:[.04,.08,.2,.4,.8,1].find(v=>v>=mx)||1,labels:dates.map(d=>new Date(d+"T12:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"short"}))})}</div>`;
 
-  // Tabela com TODAS as equipas da liga (não só as que têm simulação)
-  h+=`<div class="card"><table><tr><th>Equipa</th><th>${name}</th><th>Δ semana</th><th>Pts esp.</th></tr>`+teams.map(t=>{
+  // Tabela de probabilidades (só se esta liga tiver simulação)
+  if(rows.length) h+=`<div class="card"><table><tr><th>Equipa</th><th>${name}</th><th>Δ semana</th><th>Pts esp.</th></tr>`+teams.map(t=>{
     const v=by[t]?.[last],p=prev?by[t]?.[prev]:null,d=(v!=null&&p!=null)?(v-p)*100:null;
     const pts=num(rows.find(r=>r.equipa===t&&r.data===last)?.pts_esperados);
     const probDisplay = v!=null ? (v*100).toFixed(v<.1?1:0)+"%" : "—";
     const deltaDisplay = d==null ? "—" : (d>0.4?"▲ ":"")+(d<-0.4?"▼ ":"")+Math.abs(d).toFixed(1);
     return `<tr><td>${esc(short(t))}</td><td>${probDisplay}</td><td class="${d>0.4?"ok":(d<-0.4?"no":"")}">${deltaDisplay}</td><td>${pts??"—"}</td></tr>`}).join("")+`</table></div>`;
+  h+=epocaExtra(st.liga);
+  return h;
+}
+
+// ===== Lista única de jogos (todas as fontes, sem repetidos, nomes de liga únicos, com placares) =====
+const temPlacar=x=>x.golos_casa!==undefined&&x.golos_casa!==null&&x.golos_casa!==""&&x.golos_fora!==undefined&&x.golos_fora!==null&&x.golos_fora!==""&&!["agendado","pendente","adiado","cancelado"].includes(x.estado||"");
+const nrC=new Map(),nr=t=>{let v=nrC.get(t);if(v===undefined){v=nrm(t);nrC.set(t,v)}return v};
+const GENERICAS=new Set(["manchester","atletico","athletic","borussia","sporting","olympique","dynamo","rangers","racing","deportivo","internazionale","wanderers","hotspur"]);
+const mesmo=(a,b)=>{const x=nr(a),y=nr(b);
+  if(!x||!y) return false;
+  if(x.length<=2||y.length<=2) return x.split(" ")[0]===y.split(" ")[0];   // "AZ" / "AZ Alkmaar"
+  if(x===y||x.includes(y)||y.includes(x)) return true;
+  // "Bayern Munich" / "FC Bayern München": partilham uma palavra distintiva
+  const ty=new Set(y.split(" "));return x.split(" ").some(t=>t.length>=6&&!GENERICAS.has(t)&&ty.has(t))};
+let _JB=null,_JBkey=null;
+function getJogosBase(){
+  if(_JB&&_JBkey===DATA) return _JB;
+  const canon=ligaCanon;
+  const jogosBase=[],porDia=new Map();
+  const addJogo=j=>{
+    const liga=canon(j.liga); const d=new Date(j.inicio_utc);
+    if(!liga||!j.casa||!j.fora||isNaN(d.getTime())) return;
+    const dk=dayKey(d),lista=porDia.get(dk)||[];
+    const dup=lista.find(x=>x.liga===liga&&mesmo(x.casa,j.casa)&&mesmo(x.fora,j.fora));
+    if(dup){
+      if(!dup.jornada&&j.jornada) dup.jornada=j.jornada;
+      if(!temPlacar(dup)&&temPlacar(j)){dup.golos_casa=j.golos_casa;dup.golos_fora=j.golos_fora;dup.estado=j.estado}   // o placar pode vir de outra fonte
+      return;
+    }
+    const o={...j,liga,casaK:j.casaK||j.casa,foraK:j.foraK||j.fora}; lista.push(o); porDia.set(dk,lista); jogosBase.push(o);
+  };
+  (DATA.P||[]).forEach(r=>addJogo({...r,source:'analyzed',jornada:r.jornada||"",casaK:r.fd_casa||r.casa,foraK:r.fd_fora||r.fora}));
+  if(DATA.J&&DATA.J.competicoes) Object.values(DATA.J.competicoes).forEach(c=>(c.jogos||[]).forEach(j=>addJogo({...j,source:'europa',liga:c.competicao,jornada:j.ronda||""})));
+  (Array.isArray(DATA.G)?DATA.G:[]).forEach(r=>addJogo({...r,source:'fixture',inicio_utc:r.data_utc,jornada:r.jornada||""}));
+  (DATA.X||[]).forEach(r=>addJogo({...r,source:'extra',inicio_utc:r.data,jornada:r.jornada||""}));
+  _JB=jogosBase;_JBkey=DATA;return jogosBase;
+}
+
+// ===== Época: classificação, últimos resultados e próximos jogos de qualquer liga =====
+const SEM_TABELA=["Taça da Alemanha","Taça de Portugal","Liga Conferência"];   // eliminatórias: não há tabela
+function epocaExtra(liga){
+  const agora=Date.now(), todos=getJogosBase().filter(j=>j.liga===liga);
+  if(!todos.length) return "";
+  const asc=(a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc);
+  const euro=["Liga dos Campeões","Liga Europa"].includes(liga);
+  const dAgora=new Date(), anoEpoca=dAgora.getMonth()>=6?dAgora.getFullYear():dAgora.getFullYear()-1;
+  const faseDe=new Date(Date.UTC(anoEpoca,8,1)).toISOString();   // a fase de liga europeia começa em setembro (as pré-eliminatórias de verão não contam)
+  const fase=j=>!euro||(/^\d+$/.test(String(j.jornada))&&+j.jornada<=8&&j.inicio_utc>=faseDe);   // só a fase de liga conta para a tabela
+  let h="";
+  if(!SEM_TABELA.includes(liga)){
+    const jogos=todos.filter(fase);
+    const feitos=jogos.filter(temPlacar);
+    const passados=jogos.filter(j=>new Date(j.inicio_utc)<agora-3*864e5);   // jogos com mais de 3 dias já têm de ter placar (os mais recentes podem ainda não ter chegado)
+    const inicio=jogos.length?Math.min(...jogos.map(j=>+new Date(j.inicio_utc))):Infinity;
+    const cobreInicio=inicio<Date.UTC(anoEpoca,9,1);   // tem de ter os jogos desde o começo da época (agosto/setembro)
+    const completo=cobreInicio&&passados.length>0&&feitos.length>=0.95*passados.length;
+    if(completo){
+      // junta nomes do mesmo clube (mesmo nome ou um contido no outro; "Sheffield United" ≠ "Sheffield Wednesday")
+      const nomes=[...new Set(jogos.flatMap(j=>[j.casaK,j.foraK]))].sort((a,b)=>b.length-a.length);
+      const rep=new Map();
+      nomes.forEach(n=>{const k=nr(n);const c=nomes.find(m=>rep.get(m)===m&&(nr(m)===k||(k.length>3&&nr(m).split(" ").join(" ").includes(k))));rep.set(n,c||n)});
+      const T={};
+      const t=n=>T[rep.get(n)]??=({nome:rep.get(n),j:0,v:0,e:0,d:0,gm:0,gs:0,p:0});
+      feitos.forEach(g=>{const a=t(g.casaK),b=t(g.foraK),x=+g.golos_casa,y=+g.golos_fora;
+        a.j++;b.j++;a.gm+=x;a.gs+=y;b.gm+=y;b.gs+=x;
+        if(x>y){a.v++;a.p+=3;b.d++}else if(x<y){b.v++;b.p+=3;a.d++}else{a.e++;b.e++;a.p++;b.p++}});
+      const L=Object.values(T).sort((a,b)=>b.p-a.p||(b.gm-b.gs)-(a.gm-a.gs)||b.gm-a.gm||short(a.nome).localeCompare(short(b.nome),"pt"));
+      h+=`<h2>Classificação</h2><div class="card"><table><tr><th>#</th><th style="text-align:left">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>DG</th><th>Pts</th></tr>`+
+        L.map((e,i)=>`<tr><td>${i+1}</td><td style="text-align:left"><span class="team-block"><span class="team-icon">${clubIconImg(e.nome,20)}</span><span class="team-label">${esc(short(e.nome))}</span></span></td><td>${e.j}</td><td>${e.v}</td><td>${e.e}</td><td>${e.d}</td><td>${e.gm-e.gs>0?"+":""}${e.gm-e.gs}</td><td><b>${e.p}</b></td></tr>`).join("")+
+        `</table><div class="muted" style="margin-top:6px;font-size:12px">Calculada a partir dos resultados${euro?" da fase de liga":""} · até ${new Date(Math.max(...feitos.map(g=>+new Date(g.inicio_utc)))).toLocaleDateString("pt-PT",{day:"numeric",month:"long",timeZone:TZ})}.</div></div>`;
+    } else if(passados.length||feitos.length){
+      h+=`<h2>Classificação</h2><div class="card"><div class="muted">Aparece assim que todos os resultados da época desta liga estiverem carregados.${cobreInicio?` (${feitos.length} de ${passados.length} jogos já com placar)`:""}</div></div>`;
+    }
+  }
+  const fim=todos.filter(temPlacar).sort((a,b)=>asc(b,a)).slice(0,10);
+  const prox=todos.filter(j=>!temPlacar(j)&&new Date(j.inicio_utc)>=agora-3*3600e3).sort(asc).slice(0,10);
+  if(fim.length) h+=`<h2>Últimos resultados</h2>`+fim.map(renderJogoLigas).join("");
+  if(prox.length) h+=`<h2>Próximos jogos</h2>`+prox.map(renderJogoLigas).join("");
   return h;
 }
 
@@ -3068,30 +3146,7 @@ function renderEpoca(S){
 function renderLigas(){
   let h = `<div class="lead" style="text-align:left"><div class="k">Jogos &amp; Jornadas</div><div class="serif" style="font-family:var(--serif);font-weight:800;font-size:clamp(28px,8vw,44px);line-height:1.02;letter-spacing:-.02em;margin-top:8px">Todas as Ligas</div><div class="cap">Todas as ligas e competições com calendário completo até fim da época (maio). Atualizado a cada 2 dias. Filtra por liga nos botões abaixo.</div></div>`;
 
-  // Junta TODAS as fontes numa só lista, sem jogos repetidos e com um único nome por competição
-  const ALIAS={champions:"Liga dos Campeões","Champions League":"Liga dos Campeões",europa:"Liga Europa",conference:"Liga Conferência"};
-  const canon=n=>ALIAS[n]||n;
-  const nrC=new Map(),nr=t=>{let v=nrC.get(t);if(v===undefined){v=nrm(t);nrC.set(t,v)}return v};
-  const GENERICAS=new Set(["manchester","atletico","athletic","borussia","sporting","olympique","dynamo","rangers","racing","deportivo","internazionale","wanderers","hotspur"]);
-  const mesmo=(a,b)=>{const x=nr(a),y=nr(b);
-    if(!x||!y) return false;
-    if(x.length<=2||y.length<=2) return x.split(" ")[0]===y.split(" ")[0];   // "AZ" / "AZ Alkmaar"
-    if(x===y||x.includes(y)||y.includes(x)) return true;
-    // "Bayern Munich" / "FC Bayern München": partilham uma palavra distintiva
-    const ty=new Set(y.split(" "));return x.split(" ").some(t=>t.length>=6&&!GENERICAS.has(t)&&ty.has(t))};
-  const jogosBase=[],porDia=new Map();
-  const addJogo=j=>{
-    const liga=canon(j.liga); const d=new Date(j.inicio_utc);
-    if(!liga||!j.casa||!j.fora||isNaN(d.getTime())) return;
-    const dk=dayKey(d),lista=porDia.get(dk)||[];
-    const dup=lista.find(x=>x.liga===liga&&mesmo(x.casa,j.casa)&&mesmo(x.fora,j.fora));
-    if(dup){ if(!dup.jornada&&j.jornada) dup.jornada=j.jornada; return }   // o mesmo jogo vindo de outra fonte
-    const o={...j,liga}; lista.push(o); porDia.set(dk,lista); jogosBase.push(o);
-  };
-  (DATA.P||[]).forEach(r=>addJogo({...r,source:'analyzed',jornada:r.jornada||""}));
-  if(DATA.J&&DATA.J.competicoes) Object.values(DATA.J.competicoes).forEach(c=>(c.jogos||[]).forEach(j=>addJogo({...j,source:'europa',liga:c.competicao,jornada:j.ronda||""})));
-  (Array.isArray(DATA.G)?DATA.G:[]).forEach(r=>addJogo({...r,source:'fixture',inicio_utc:r.data_utc,jornada:r.jornada||""}));
-  (DATA.X||[]).forEach(r=>addJogo({...r,source:'extra',inicio_utc:r.data,jornada:r.jornada||""}));
+  const canon=ligaCanon, jogosBase=getJogosBase();
   const hoje0=new Date();hoje0.setHours(0,0,0,0);
   const futuros=jogosBase.filter(j=>new Date(j.inicio_utc)>=hoje0);
   // só aparecem como botões as competições que têm jogos por vir
