@@ -5270,7 +5270,8 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
     fetchWithTimeout("site/data/jogos_competicoes.json?t="+Math.floor(Date.now()/60000), {}, 10000).then(r=>r.ok?r.json():[]),
     load("fixtures_extra.csv")   // ligas extra (Liga 2, Liga 3, 2. Bundesliga, Escócia, Bélgica, Turquia, Brasil, MLS, Argentina…)
   ]);
-  const G=[...(Array.isArray(G0)?G0:[]),...(Array.isArray(GX)?GX:[])];
+  // jogos adiados/cancelados saem do calendário até a fonte lhes dar nova data
+  const G=[...(Array.isArray(G0)?G0:[]),...(Array.isArray(GX)?GX:[])].filter(r=>r.estado!=="adiado"&&r.estado!=="cancelado");
   // news_final.json está em site/data/ não em historico/
   let N={};
   try{const r=await fetchWithTimeout("site/data/news_final.json?t="+Math.floor(Date.now()/60000), {}, 10000); if(r.ok) N=await r.json();}catch(e){}
