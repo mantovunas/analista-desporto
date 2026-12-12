@@ -74,6 +74,7 @@ _ALIAS = {
     "as monaco": "monaco", "stade rennais": "rennes", "stade de reims": "reims",
     "rc lens": "lens", "losc lille": "lille", "ogc nice": "nice", "rc strasbourg alsace": "strasbourg",
     "manchester utd": "manchester united", "spurs": "tottenham hotspur", "west brom": "west bromwich albion",
+    "cologne": "1 koln", "fc cologne": "1 koln", "sporting cp": "sporting clube portugal", "deportivo": "deportivo la coruna", "brest": "stade brestois 29",
     "qpr": "queens park rangers", "sheffield utd": "sheffield united", "leeds": "leeds united",
 }
 
