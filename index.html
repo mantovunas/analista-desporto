@@ -364,6 +364,7 @@ body{font-family:var(--sans);font-size:16px}
 header{padding:14px 0 0}
 .mast-top{display:flex;justify-content:center;align-items:center;gap:8px;min-height:30px;font-size:11px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;position:relative}
 .mast-top .auth{position:absolute;left:0}
+@media(max-width:560px){#mastDate{display:none}.mast-top{justify-content:space-between}.mast-top .auth{position:static}#userAvatar{position:static!important}#loginBtn{position:static!important}}
 .brand{display:block;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);margin-top:6px;padding:2px 0 6px;position:relative;text-align:center}
 .brand .logo{display:none}
 h1{font-family:var(--serif);font-weight:800;font-size:clamp(40px,11.5vw,96px);line-height:1.02;letter-spacing:-.035em;margin:0}
@@ -2681,17 +2682,11 @@ function renderHoje(P){
     const porLigaHoje=new Map();
     todosComPrevisao.forEach(r=>{const l=ligaCanon(r.liga);(porLigaHoje.get(l)||porLigaHoje.set(l,[]).get(l)).push(r)});
     h+=`<h2>Jogos de hoje (${todosComPrevisao.length} jogos)</h2>`+[...porLigaHoje.keys()].sort(ligaCmp).map(l=>
-      `<h3 style="margin:18px 0 8px;font-size:14px;font-weight:700;color:var(--muted)">${esc(l||"Outros jogos")}</h3>`+porLigaHoje.get(l).map(gameCard).join("")).join("");
+      `<h3 class="liga-h">${esc(l||"Outros jogos")}</h3>`+porLigaHoje.get(l).map(gameCard).join("")).join("");
   } else {
     h=empty("Sem jogos para hoje.");
   }
 
-  // Resultados recentes (últimas 36h)
-  const rec=P.filter(r=>r.estado==="resolvida"&&new Date(r.inicio_utc)>new Date(now-36*3600e3)).sort((a,b)=>b.inicio_utc.localeCompare(a.inicio_utc));
-  if(rec.length){
-    h+=`<h2>Resultados recentes</h2><div class="card">`+rec.slice(0,10).map(r=>{
-      const f=fin(r),top=f?argmax(f):null,ok=top===resIdx(r);
-      return `<div class="res"><div class="m"><b>${esc(short(r.casa))}</b> ${r.golos_casa}–${r.golos_fora} <b>${esc(short(r.fora))}</b><div class="muted">${f?`previsto: ${["casa","empate","fora"][top]} ${pct(f[top])}`:""}</div></div><div class="s ${ok?"ok":"no"}">${ok?"✅":"❌"}</div></div>`}).join("")+`</div>`};
   return h;
 }
 
@@ -5649,6 +5644,7 @@ async function amigosOpenTeamEditor() {
   scan();
 })();
 </script>
+<script src="ficha.js"></script>
 <script src="fantasy/fantasy.js"></script>
 <div id="ticker" aria-hidden="true"><div class="in" id="tickIn"></div></div>
 </body>
