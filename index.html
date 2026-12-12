@@ -18,8 +18,8 @@
   script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com;
-  img-src 'self' data: https://sports.bzzoiro.com https://raw.githubusercontent.com https://github.githubusercontent.com https://a.espncdn.com https://site.api.espn.com https://github.githubassets.com https://*.png;
-  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io https://cdn.jsdelivr.net https://fantasy.premierleague.com https://raw.githubusercontent.com https://radar-golo.mantovunascomercial.workers.dev;
+  img-src 'self' data: https:;
+  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://v3.football.api-sports.io https://cdn.jsdelivr.net https://fantasy.premierleague.com https://raw.githubusercontent.com https://radar-golo.mantovunascomercial.workers.dev https://zpxnygxrunamgubnmhwi.supabase.co wss://zpxnygxrunamgubnmhwi.supabase.co;
   base-uri 'self';
   form-action 'self';
 ">
@@ -836,6 +836,15 @@ function calibChart(points){
 }
 
 /* ---------- secções ---------- */
+// estado em direto / terminado de um jogo (ESPN, atualiza a cada minuto) ou placar já gravado
+function estadoAoVivo(r){
+  const k=new Date(r.inicio_utc||r.data_utc), dk=dayKey(k);
+  const j=((DATA.PL&&DATA.PL.jogos)||[]).find(x=>(x.estado==="in"||x.estado==="post")&&dayKey(new Date(x.inicio_utc))===dk&&sameTeam(x.casa,r.casa)&&sameTeam(x.fora,r.fora));
+  if(j&&j.estado==="in") return `<span style="color:var(--bad);font-weight:700">● ${j.ht?"Intervalo":esc(j.relogio||"Em jogo")} · ${j.golos_casa}–${j.golos_fora}</span>`;
+  if(j&&j.estado==="post") return `<span style="font-weight:700">Terminado · ${j.golos_casa}–${j.golos_fora}</span>`;
+  if(temPlacar(r)||r.estado==="resolvida"&&r.golos_casa!==""&&r.golos_casa!=null) return `<span style="font-weight:700">Terminado · ${r.golos_casa}–${r.golos_fora}</span>`;
+  return null;
+}
 function gameCard(r){
   const f=fin(r);if(!f) return "";
   const rawDate = r.inicio_utc || r.data_utc;
@@ -861,7 +870,7 @@ function gameCard(r){
   });
 
   return `<div class="card game">
-    <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
+    <div class="top"><span>${estadoAoVivo(r)||("🕗 "+fmtHour(k))}</span><span>${esc(r.liga)}</span></div>
     <div class="teams"><span class="team-block"><span class="team-icon" data-team="${esc(r.casa)}">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon" data-team="${esc(r.fora)}">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
     <div class="bar" role="img" aria-label="probabilidades casa, empate, fora"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>
     <div class="probs"><span>🏠 ${pct(f[0])}</span><span>🤝 ${pct(f[1])}</span><span>✈️ ${pct(f[2])}</span></div>
@@ -1627,7 +1636,33 @@ Object.assign(ICON_ALIASES, {
   "sutton united": "sutton united",
 });
 
-function clubIconUrl(teamName) {
+// ---- Escudos: índice dos ficheiros locais + escudos remotos vindos dos dados (fallback) ----
+let ICON_SET=null, ICON_NRM=new Map(), LOGO_URL=new Map(); const _iconCache=new Map();
+function iniciarIconIndex(lista){
+  if(!Array.isArray(lista)||!lista.length) return;
+  ICON_SET=new Set(lista); ICON_NRM=new Map(); _iconCache.clear();
+  lista.forEach(f=>{const k=normalizaEquipa(f.replace(/\.png$/,"").replace(/_/g," "));if(k&&!ICON_NRM.has(k)) ICON_NRM.set(k,f)});
+}
+function registarLogos(linhas){
+  (linhas||[]).forEach(r=>{[[r.casa,r.logo_casa],[r.fora,r.logo_fora]].forEach(([n,u])=>{
+    if(n&&u&&/^https:\/\//.test(u)){const k=normalizaEquipa(n);if(k&&!LOGO_URL.has(k)) LOGO_URL.set(k,u)}})});
+  _iconCache.clear();
+}
+function clubIconUrl(teamName){
+  const t=String(teamName||"").trim();
+  if(_iconCache.has(t)) return _iconCache.get(t);
+  let u=clubIconUrlLegacy(t);
+  if(ICON_SET){
+    const f=decodeURIComponent(u.slice(ICON_BASE.length));
+    if(!ICON_SET.has(f)){
+      const k=normalizaEquipa(t), hit=ICON_NRM.get(k);
+      if(hit) u=ICON_BASE+encodeURIComponent(hit);
+      else if(LOGO_URL.has(k)) u=LOGO_URL.get(k);
+    }
+  }
+  _iconCache.set(t,u); return u;
+}
+function clubIconUrlLegacy(teamName) {
   // Devolve URL diretamente — sem HEAD check assíncrono
   // Ícones em falta são escondidos via CSS (onerror)
   const normalized = iconFileName(teamName.trim()).replace(/\.png$/, "");
@@ -3006,6 +3041,8 @@ async function refreshPlacar(){
 async function refreshLive(){
   DATA.L=await loadLive();DATA.PL=await loadPlacar();
   const el=document.getElementById("aovivo");if(el) el.innerHTML=renderAoVivo(DATA.L);
+  // a aba Hoje acompanha os jogos em direto (só se houver algum a decorrer ou acabado de terminar)
+  if(DATA.PL&&(DATA.PL.jogos||[]).some(j=>j.estado==="in"||j.estado==="post")){const h=document.getElementById("hoje");if(h&&h.offsetParent!==null) h.innerHTML=renderHoje(DATA.P)}
   drawTicker();
 }
 function renderEpoca(S){
@@ -3101,44 +3138,81 @@ function getJogosBase(){
 
 // ===== Época: classificação, últimos resultados e próximos jogos de qualquer liga =====
 const SEM_TABELA=["Taça da Alemanha","Taça de Portugal","Liga Conferência"];   // eliminatórias: não há tabela
-function epocaExtra(liga){
+// calcula a classificação de uma liga a partir dos resultados (ou diz porque não dá)
+const _tabCache=new Map(); let _tabKey=null;
+function calcTabela(liga){
+  if(_tabKey!==_JB){_tabCache.clear();_tabKey=_JB}
+  if(_tabCache.has(liga)) return _tabCache.get(liga);
+  const r=_calcTabela(liga); _tabCache.set(liga,r); return r;
+}
+function _calcTabela(liga){
   const agora=Date.now(), todos=getJogosBase().filter(j=>j.liga===liga);
-  if(!todos.length) return "";
-  const asc=(a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc);
+  if(!todos.length||SEM_TABELA.includes(liga)) return null;
   const euro=["Liga dos Campeões","Liga Europa"].includes(liga);
   const dAgora=new Date(), anoEpoca=dAgora.getMonth()>=6?dAgora.getFullYear():dAgora.getFullYear()-1;
   const faseDe=new Date(Date.UTC(anoEpoca,8,1)).toISOString();   // a fase de liga europeia começa em setembro (as pré-eliminatórias de verão não contam)
   const fase=j=>!euro||(/^\d+$/.test(String(j.jornada))&&+j.jornada<=8&&j.inicio_utc>=faseDe);   // só a fase de liga conta para a tabela
+  const jogos=todos.filter(fase), feitos=jogos.filter(temPlacar);
+  const passados=jogos.filter(j=>new Date(j.inicio_utc)<agora-3*864e5);   // jogos com mais de 3 dias já têm de ter placar (os mais recentes podem ainda não ter chegado)
+  const inicio=jogos.length?Math.min(...jogos.map(j=>+new Date(j.inicio_utc))):Infinity;
+  const cobreInicio=inicio<Date.UTC(anoEpoca,9,1);   // tem de ter os jogos desde o começo da época (agosto/setembro)
+  const completo=cobreInicio&&passados.length>0&&feitos.length>=0.95*passados.length;
+  const res={euro,jogos,feitos,passados,cobreInicio,completo,L:null,ate:null};
+  if(!completo) return res;
+  // junta nomes do mesmo clube (mesmo nome ou um contido no outro; "Sheffield United" ≠ "Sheffield Wednesday")
+  const nomes=[...new Set(jogos.flatMap(j=>[j.casaK,j.foraK]))].sort((a,b)=>b.length-a.length);
+  const rep=new Map();
+  nomes.forEach(n=>{const k=nr(n);const c=nomes.find(m=>rep.get(m)===m&&(nr(m)===k||(k.length>3&&nr(m).includes(k))));rep.set(n,c||n)});
+  const T={}, t=n=>T[rep.get(n)]??=({nome:rep.get(n),j:0,v:0,e:0,d:0,gm:0,gs:0,p:0});
+  feitos.forEach(g=>{const a=t(g.casaK),b=t(g.foraK),x=+g.golos_casa,y=+g.golos_fora;
+    a.j++;b.j++;a.gm+=x;a.gs+=y;b.gm+=y;b.gs+=x;
+    if(x>y){a.v++;a.p+=3;b.d++}else if(x<y){b.v++;b.p+=3;a.d++}else{a.e++;b.e++;a.p++;b.p++}});
+  res.L=Object.values(T).sort((a,b)=>b.p-a.p||(b.gm-b.gs)-(a.gm-a.gs)||b.gm-a.gm||short(a.nome).localeCompare(short(b.nome),"pt"));
+  res.ate=new Date(Math.max(...feitos.map(g=>+new Date(g.inicio_utc))));
+  return res;
+}
+function epocaExtra(liga){
+  const agora=Date.now(), todos=getJogosBase().filter(j=>j.liga===liga);
+  if(!todos.length) return "";
+  const asc=(a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc);
   let h="";
-  if(!SEM_TABELA.includes(liga)){
-    const jogos=todos.filter(fase);
-    const feitos=jogos.filter(temPlacar);
-    const passados=jogos.filter(j=>new Date(j.inicio_utc)<agora-3*864e5);   // jogos com mais de 3 dias já têm de ter placar (os mais recentes podem ainda não ter chegado)
-    const inicio=jogos.length?Math.min(...jogos.map(j=>+new Date(j.inicio_utc))):Infinity;
-    const cobreInicio=inicio<Date.UTC(anoEpoca,9,1);   // tem de ter os jogos desde o começo da época (agosto/setembro)
-    const completo=cobreInicio&&passados.length>0&&feitos.length>=0.95*passados.length;
-    if(completo){
-      // junta nomes do mesmo clube (mesmo nome ou um contido no outro; "Sheffield United" ≠ "Sheffield Wednesday")
-      const nomes=[...new Set(jogos.flatMap(j=>[j.casaK,j.foraK]))].sort((a,b)=>b.length-a.length);
-      const rep=new Map();
-      nomes.forEach(n=>{const k=nr(n);const c=nomes.find(m=>rep.get(m)===m&&(nr(m)===k||(k.length>3&&nr(m).split(" ").join(" ").includes(k))));rep.set(n,c||n)});
-      const T={};
-      const t=n=>T[rep.get(n)]??=({nome:rep.get(n),j:0,v:0,e:0,d:0,gm:0,gs:0,p:0});
-      feitos.forEach(g=>{const a=t(g.casaK),b=t(g.foraK),x=+g.golos_casa,y=+g.golos_fora;
-        a.j++;b.j++;a.gm+=x;a.gs+=y;b.gm+=y;b.gs+=x;
-        if(x>y){a.v++;a.p+=3;b.d++}else if(x<y){b.v++;b.p+=3;a.d++}else{a.e++;b.e++;a.p++;b.p++}});
-      const L=Object.values(T).sort((a,b)=>b.p-a.p||(b.gm-b.gs)-(a.gm-a.gs)||b.gm-a.gm||short(a.nome).localeCompare(short(b.nome),"pt"));
-      h+=`<h2>Classificação</h2><div class="card"><table><tr><th>#</th><th style="text-align:left">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>DG</th><th>Pts</th></tr>`+
-        L.map((e,i)=>`<tr><td>${i+1}</td><td style="text-align:left"><span class="team-block"><span class="team-icon">${clubIconImg(e.nome,20)}</span><span class="team-label">${esc(short(e.nome))}</span></span></td><td>${e.j}</td><td>${e.v}</td><td>${e.e}</td><td>${e.d}</td><td>${e.gm-e.gs>0?"+":""}${e.gm-e.gs}</td><td><b>${e.p}</b></td></tr>`).join("")+
-        `</table><div class="muted" style="margin-top:6px;font-size:12px">Calculada a partir dos resultados${euro?" da fase de liga":""} · até ${new Date(Math.max(...feitos.map(g=>+new Date(g.inicio_utc)))).toLocaleDateString("pt-PT",{day:"numeric",month:"long",timeZone:TZ})}.</div></div>`;
-    } else if(passados.length||feitos.length){
-      h+=`<h2>Classificação</h2><div class="card"><div class="muted">Aparece assim que todos os resultados da época desta liga estiverem carregados.${cobreInicio?` (${feitos.length} de ${passados.length} jogos já com placar)`:""}</div></div>`;
-    }
+  const tb=calcTabela(liga);
+  if(tb&&tb.L){
+    h+=`<h2>Classificação</h2><div class="card"><table><tr><th>#</th><th style="text-align:left">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>DG</th><th>Pts</th></tr>`+
+      tb.L.map((e,i)=>`<tr><td>${i+1}</td><td style="text-align:left"><span class="team-block"><span class="team-icon">${clubIconImg(e.nome,20)}</span><span class="team-label">${esc(short(e.nome))}</span></span></td><td>${e.j}</td><td>${e.v}</td><td>${e.e}</td><td>${e.d}</td><td>${e.gm-e.gs>0?"+":""}${e.gm-e.gs}</td><td><b>${e.p}</b></td></tr>`).join("")+
+      `</table><div class="muted" style="margin-top:6px;font-size:12px">Calculada a partir dos resultados${tb.euro?" da fase de liga":""} · até ${tb.ate.toLocaleDateString("pt-PT",{day:"numeric",month:"long",timeZone:TZ})}.</div></div>`;
+  } else if(tb&&(tb.passados.length||tb.feitos.length)){
+    h+=`<h2>Classificação</h2><div class="card"><div class="muted">Aparece assim que todos os resultados da época desta liga estiverem carregados.${tb.cobreInicio?` (${tb.feitos.length} de ${tb.passados.length} jogos já com placar)`:""}</div></div>`;
   }
   const fim=todos.filter(temPlacar).sort((a,b)=>asc(b,a)).slice(0,10);
   const prox=todos.filter(j=>!temPlacar(j)&&new Date(j.inicio_utc)>=agora-3*3600e3).sort(asc).slice(0,10);
   if(fim.length) h+=`<h2>Últimos resultados</h2>`+fim.map(renderJogoLigas).join("");
   if(prox.length) h+=`<h2>Próximos jogos</h2>`+prox.map(renderJogoLigas).join("");
+  return h;
+}
+
+// ===== Resumo da época de uma equipa (posição, pontos, forma e últimos 5 jogos de todas as competições) =====
+function teamResumo(team){
+  const meus=getJogosBase().filter(j=>sameTeam(j.casa,team)||sameTeam(j.fora,team));
+  const feitos=meus.filter(temPlacar).sort((a,b)=>new Date(b.inicio_utc)-new Date(a.inicio_utc));
+  if(!feitos.length) return "";
+  const res=g=>{const casa=sameTeam(g.casa,team),a=+g.golos_casa,b=+g.golos_fora,m=casa?a:b,s=casa?b:a;return {r:m>s?"V":m<s?"D":"E",m,s,casa}};
+  const cor={V:"#1f9d55",E:"#8a8f98",D:"#d64545"};
+  const ult=feitos.slice(0,5);
+  let h=`<h2>A época da equipa</h2><div class="card">`;
+  // posição na liga principal (a primeira, por relevância, que tenha classificação completa)
+  const ligas=[...new Set(meus.map(j=>j.liga))].sort(ligaCmp);
+  for(const l of ligas){
+    const tb=calcTabela(l); if(!tb||!tb.L) continue;
+    const i=tb.L.findIndex(e=>sameTeam(e.nome,team)); if(i<0) continue;
+    const e=tb.L[i];
+    h+=`<div class="kpis"><div class="kpi"><div class="v">${i+1}.º</div><div class="l">${esc(l)}</div></div><div class="kpi"><div class="v">${e.p}</div><div class="l">pontos em ${e.j} jogos</div></div><div class="kpi"><div class="v">${e.v}-${e.e}-${e.d}</div><div class="l">V-E-D</div></div><div class="kpi"><div class="v">${e.gm-e.gs>0?"+":""}${e.gm-e.gs}</div><div class="l">diferença de golos</div></div></div>`;
+    break;
+  }
+  h+=`<div style="margin-top:10px;font-weight:600">Forma (últimos ${ult.length})</div><div style="display:flex;gap:6px;margin:6px 0">`+
+    ult.slice().reverse().map(g=>{const x=res(g);return `<span title="${esc(g.liga)}" style="min-width:26px;text-align:center;padding:3px 0;border-radius:6px;color:#fff;font-weight:700;background:${cor[x.r]}">${x.r}</span>`}).join("")+`</div>`+
+    ult.map(g=>{const x=res(g),k=new Date(g.inicio_utc),adv=x.casa?g.fora:g.casa;
+      return `<div class="muted" style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="width:20px;font-weight:700;color:${cor[x.r]}">${x.r}</span><span class="team-icon">${clubIconImg(adv,18)}</span><span style="flex:1">${x.casa?"vs":"@"} ${esc(short(adv))} <span style="opacity:.7">· ${esc(g.liga)}</span></span><b style="color:var(--ink)">${x.m}–${x.s}</b><span style="opacity:.7;margin-left:6px">${fmtDay(k)}</span></div>`}).join("")+`</div>`;
   return h;
 }
 
@@ -3443,7 +3517,7 @@ function botVsTeam(team){
   return `<h2>O bot e a tua equipa</h2><div class="card"><div class="kpis"><div class="kpi"><div class="v">${ok}/${R.length}</div><div class="l">jogos em que o bot acertou</div></div><div class="kpi"><div class="v">${surpr}</div><div class="l">vezes que a tua equipa surpreendeu o bot</div></div></div><div class="muted">Contam só os jogos que o bot analisou.</div></div>`;
 }
 function teamPanel(team){
-  let h="";
+  let h=teamResumo(team);
   // Todos os jogos futuros (analisados + outras ligas + fixtures completos da época + competições europeias)
   const now = Date.now();
   const futureAnalyzed = (DATA.P||[]).filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>=now-3*3600e3&&(sameTeam(r.casa,team)||sameTeam(r.fora,team))).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
@@ -5321,7 +5395,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
 });
 (async()=>{
   // Carrega dados principais + fixtures + news_final + jogos competições europeias
-  const [P,K,S,E,X,G0,F,GX]=await Promise.all([
+  const [P,K,S,E,X,G0,F,GX,ICONS_LISTA]=await Promise.all([
     load("previsoes.csv"),
     load("sugestoes.csv"),
     load("simulacao.csv"),
@@ -5329,8 +5403,12 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
     load("outras_ligas.csv"),
     load("fixtures.csv"),
     fetchWithTimeout("site/data/jogos_competicoes.json?t="+Math.floor(Date.now()/60000), {}, 10000).then(r=>r.ok?r.json():[]),
-    load("fixtures_extra.csv")   // ligas extra (Liga 2, Liga 3, 2. Bundesliga, Escócia, Bélgica, Turquia, Brasil, MLS, Argentina…)
+    load("fixtures_extra.csv"),   // ligas extra (Liga 2, Liga 3, 2. Bundesliga, Escócia, Bélgica, Turquia, Brasil, MLS, Argentina…)
+    fetchWithTimeout(ICON_BASE+"_index.json", {}, 8000).then(r=>r.ok?r.json():null).catch(()=>null)
   ]);
+  iniciarIconIndex(ICONS_LISTA);
+  registarLogos(GX);
+  if(F&&F.competicoes) Object.values(F.competicoes).forEach(c=>registarLogos(c.jogos));
   // jogos adiados/cancelados saem do calendário até a fonte lhes dar nova data
   const G=[...(Array.isArray(G0)?G0:[]),...(Array.isArray(GX)?GX:[])].filter(r=>r.estado!=="adiado"&&r.estado!=="cancelado");
   // news_final.json está em site/data/ não em historico/
@@ -5571,6 +5649,7 @@ async function amigosOpenTeamEditor() {
   scan();
 })();
 </script>
+<script src="fantasy/fantasy.js"></script>
 <div id="ticker" aria-hidden="true"><div class="in" id="tickIn"></div></div>
 </body>
 </html>
