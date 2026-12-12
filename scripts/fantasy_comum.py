@@ -15,6 +15,42 @@ BZ_BASE = "https://sports.bzzoiro.com/api/v2"
 SUPABASE_URL = os.environ.get("SUPABASE_URL") or "https://zpxnygxrunamgubnmhwi.supabase.co"
 
 POS_BZ = {"G": "GR", "D": "DEF", "M": "MED", "F": "AVA", "A": "AVA"}
+ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
+_POS_ESPN = {
+    "G": "GR", "GK": "GR",
+    "D": "DEF", "CB": "DEF", "CD": "DEF", "LB": "DEF", "RB": "DEF", "WB": "DEF", "LWB": "DEF", "RWB": "DEF", "SW": "DEF", "CD-L": "DEF", "CD-R": "DEF",
+    "M": "MED", "CM": "MED", "DM": "MED", "AM": "MED", "LM": "MED", "RM": "MED", "CAM": "MED", "CDM": "MED", "CM-L": "MED", "CM-R": "MED",
+    "F": "AVA", "FW": "AVA", "CF": "AVA", "ST": "AVA", "SS": "AVA", "LW": "AVA", "RW": "AVA", "CF-L": "AVA", "CF-R": "AVA", "A": "AVA",
+}
+
+
+def posicao_espn(abrev, nome=""):
+    a = (abrev or "").strip().upper()
+    if a in _POS_ESPN:
+        return _POS_ESPN[a]
+    n = (nome or "").lower()
+    for chave, v in (("goalkeeper", "GR"), ("defen", "DEF"), ("back", "DEF"), ("midfield", "MED"), ("forward", "AVA"), ("striker", "AVA"), ("winger", "AVA")):
+        if chave in n:
+            return v
+    return None
+
+
+def espn_get(caminho, req=None, tentativas=3):
+    """GET à API pública da ESPN. Devolve JSON ou levanta erro."""
+    req = req or http()
+    ultimo = None
+    for i in range(tentativas):
+        try:
+            time.sleep(0.25)
+            r = req.get(ESPN_BASE + caminho, timeout=25, headers={"User-Agent": "Mozilla/5.0 RadarDoGolo"})
+            if r.status_code == 429:
+                time.sleep(5 * (i + 1)); continue
+            r.raise_for_status()
+            return r.json()
+        except Exception as e:
+            ultimo = e
+            time.sleep(1 + i)
+    raise RuntimeError(f"ESPN {caminho}: {ultimo}")
 
 
 def carregar_config():
