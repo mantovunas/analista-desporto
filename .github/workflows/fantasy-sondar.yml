@@ -10,8 +10,6 @@ jobs:
   sondar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      BZZOIRO_TOKEN: ${{ secrets.BZZOIRO_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
