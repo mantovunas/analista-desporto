@@ -18,7 +18,7 @@
     cat: null, byId: {}, orc: ORC_DEFAULT, rondasCat: [],
     ronda: null,                // {id, bloqueio, fim} editável
     rondaRef: null,             // última ronda já fechada (para ver equipas)
-    draft: { ids: [], cap: null }, guardada: null, sujo: false,
+    draft: null, guardada: null, sujo: false,
     aba: "inicio", erroCat: null,
     f: { pos: "", clube: "", liga: "", q: "", ord: "pr", n: 30 },
     ligas: null, ligaAberta: null, classLiga: {}, geral: null, hist: null, perfil: null,
@@ -68,6 +68,14 @@
     ".fg-code{font-family:monospace;font-size:20px;font-weight:800;letter-spacing:.2em}",
     ".fg-link{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}",
     ".fg-inp{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box}",
+    ".fg-pitch{background:linear-gradient(#2f8f4e,#277a42);border-radius:14px;padding:14px 6px;margin-bottom:10px;border:2px solid rgba(255,255,255,.35);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 40px,transparent 40px 80px),linear-gradient(#2f8f4e,#277a42)}",
+    ".fg-line{display:flex;justify-content:space-around;margin:6px 0 14px}.fg-line:last-child{margin-bottom:2px}",
+    ".fg-sl{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;width:20%;min-width:62px;cursor:pointer;padding:0;font:inherit}",
+    ".fg-shirt{position:relative;display:block;width:46px;height:46px;line-height:0}.fg-sl.vazio .fg-shirt svg{opacity:.6}.fg-sl.vazio .fg-shirt svg path{stroke-dasharray:4 3;stroke:#fff}",
+    ".fg-plus{position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);font-size:20px;color:#fff;text-align:center;line-height:1}",
+    ".fg-c{position:absolute;right:-4px;top:-4px;background:#d9a300;color:#000;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:18px;text-align:center}",
+    ".fg-nm{font-size:11px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.6);max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}",
+    ".fg-pc{font-size:9px;background:rgba(0,0,0,.45);border-radius:6px;padding:1px 5px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     "#loginBtn{position:absolute;right:0;padding:4px 10px;font-size:11px;font-weight:700}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -300,61 +308,98 @@
     FG.rondaRef = pas[0] ? pas[0].id : null;
   }
 
-  /* ---------- rascunho / validação ---------- */
-  function chaveRasc() { return "fg_rascunho_" + (FG.ronda ? FG.ronda.id : "x"); }
+  /* ---------- rascunho / validação (formação com 11 posições) ---------- */
+  var FORMACOES = ["4-3-3", "4-4-2", "3-5-2", "4-5-1", "3-4-3", "5-3-2", "5-4-1", "5-2-3"];
+  function slotsPos(f) {
+    var p = f.split("-").map(Number), a = ["GR"], i;
+    for (i = 0; i < p[0]; i++) a.push("DEF");
+    for (i = 0; i < p[1]; i++) a.push("MED");
+    for (i = 0; i < p[2]; i++) a.push("AVA");
+    return a;
+  }
+  function novoDraft(f) { return { f: f || "4-3-3", slots: [null, null, null, null, null, null, null, null, null, null, null], cap: null }; }
+  function draftDeIds(ids, cap) {
+    var cnt = { DEF: 0, MED: 0, AVA: 0 };
+    ids.forEach(function (id) { var p = FG.byId[id]; if (p && cnt[p.pos] !== undefined) cnt[p.pos]++; });
+    var f = cnt.DEF + "-" + cnt.MED + "-" + cnt.AVA; if (FORMACOES.indexOf(f) < 0) f = "4-3-3";
+    var d = novoDraft(f), pos = slotsPos(f);
+    ids.forEach(function (id) {
+      var p = FG.byId[id]; if (!p) return;
+      for (var i = 0; i < 11; i++) if (pos[i] === p.pos && d.slots[i] == null) { d.slots[i] = id; break; }
+    });
+    d.cap = ids.indexOf(cap) >= 0 ? cap : null;
+    return d;
+  }
+  function idsDraft() { return FG.draft.slots.filter(function (x) { return x != null; }); }
+  function chaveRasc() { return "fg_rascunho2_" + (FG.ronda ? FG.ronda.id : "x"); }
   function lerRascunho() {
-    try { var o = JSON.parse(lsGet(chaveRasc()) || "null"); if (o && Array.isArray(o.ids)) return { ids: o.ids.slice(0, N_TOTAL), cap: o.cap || null }; } catch (e) { }
-    return { ids: [], cap: null };
+    try {
+      var o = JSON.parse(lsGet(chaveRasc()) || "null");
+      if (o && FORMACOES.indexOf(o.f) >= 0 && Array.isArray(o.slots) && o.slots.length === 11) {
+        var pos = slotsPos(o.f), ok = true;
+        o.slots = o.slots.map(function (id, i) { var p = id != null ? FG.byId[id] : null; return p && p.pos === pos[i] ? id : null; });
+        if (o.cap != null && o.slots.indexOf(o.cap) < 0) o.cap = null;
+        return o;
+      }
+    } catch (e) { }
+    return novoDraft();
   }
   function guardarRascunho() { lsSet(chaveRasc(), JSON.stringify(FG.draft)); FG.sujo = true; }
-  function jogs() { return FG.draft.ids.map(function (i) { return FG.byId[i]; }).filter(Boolean); }
-  function resumo() {
-    var L = jogs(), pos = { GR: 0, DEF: 0, MED: 0, AVA: 0 }, cl = {}, custo = 0;
-    L.forEach(function (p) { pos[p.pos]++; cl[p.eq] = (cl[p.eq] || 0) + 1; custo += p.pr; });
+  function jogs() { return idsDraft().map(function (i) { return FG.byId[i]; }).filter(Boolean); }
+  function resumo(ignorar) {   // ignorar = índice de slot a não contar (para trocas)
+    var pos = { GR: 0, DEF: 0, MED: 0, AVA: 0 }, cl = {}, custo = 0, L = [];
+    FG.draft.slots.forEach(function (id, i) {
+      if (id == null || i === ignorar) return;
+      var p = FG.byId[id]; if (!p) return;
+      L.push(p); pos[p.pos]++; cl[p.eq] = (cl[p.eq] || 0) + 1; custo += p.pr;
+    });
     return { L: L, pos: pos, cl: cl, custo: Math.round(custo * 10) / 10 };
   }
-  function podeAdicionar(p) {
-    var r = resumo();
-    if (FG.draft.ids.indexOf(p.id) >= 0) return "Já está na equipa";
-    if (r.L.length >= N_TOTAL) return "Equipa completa";
-    if (r.pos[p.pos] >= MAXS[p.pos]) return "Máx. " + MAXS[p.pos] + " " + POS_NOME[p.pos].toLowerCase();
+  function motivoSlot(i, p) {   // "" = pode escolher
+    if (slotsPos(FG.draft.f)[i] !== p.pos) return "Posição errada";
+    var r = resumo(i);
+    if (idsDraft().indexOf(p.id) >= 0 && FG.draft.slots[i] !== p.id) return "Já está na equipa";
     if ((r.cl[p.eq] || 0) >= MAX_CLUBE) return "Máx. " + MAX_CLUBE + " do mesmo clube";
     if (r.custo + p.pr > FG.orc + 1e-9) return "Sem orçamento";
-    var falta = 0, np = Object.assign({}, r.pos); np[p.pos]++;
-    POS_ORDEM.forEach(function (k) { falta += Math.max(0, MINS[k] - np[k]); });
-    if (falta > N_TOTAL - (r.L.length + 1)) return "Não deixa lugar para as outras posições";
     return "";
   }
   function problemas() {
     var r = resumo(), out = [];
     if (r.L.length !== N_TOTAL) out.push("Faltam " + (N_TOTAL - r.L.length) + " jogadores.");
-    POS_ORDEM.forEach(function (k) { if (r.pos[k] < MINS[k]) out.push("Precisas de pelo menos " + MINS[k] + " " + POS_NOME[k].toLowerCase() + "."); });
-    if (!FG.draft.cap || FG.draft.ids.indexOf(FG.draft.cap) < 0) out.push("Escolhe o capitão (©).");
+    if (!FG.draft.cap || idsDraft().indexOf(FG.draft.cap) < 0) out.push("Toca num jogador e escolhe o capitão (C).");
     if (r.custo > FG.orc) out.push("Orçamento ultrapassado.");
     return out;
   }
   function fechada() { return !FG.ronda || new Date(FG.ronda.bloqueio).getTime() <= agora(); }
 
   /* ---------- ações da equipa ---------- */
-  function addJ(id) {
-    var p = FG.byId[id]; if (!p || podeAdicionar(p)) return;
-    FG.draft.ids.push(id); if (!FG.draft.cap && FG.draft.ids.length === 1) { /* sem capitão automático */ }
-    guardarRascunho(); FG.msg = ""; pintarEquipa();
+  function escolherSlot(i, id) {
+    var p = FG.byId[id]; if (!p || motivoSlot(i, p)) return;
+    var antigo = FG.draft.slots[i]; if (antigo != null && FG.draft.cap === antigo) FG.draft.cap = null;
+    FG.draft.slots[i] = id; guardarRascunho(); FG.msg = ""; fecharDlg(); pintarEquipa();
   }
-  function remJ(id) {
-    FG.draft.ids = FG.draft.ids.filter(function (x) { return x !== id; });
-    if (FG.draft.cap === id) FG.draft.cap = null;
-    guardarRascunho(); FG.msg = ""; pintarEquipa();
+  function tirarSlot(i) {
+    var id = FG.draft.slots[i]; if (FG.draft.cap === id) FG.draft.cap = null;
+    FG.draft.slots[i] = null; guardarRascunho(); FG.msg = ""; fecharDlg(); pintarEquipa();
   }
-  function capJ(id) { FG.draft.cap = id; guardarRascunho(); pintarEquipa(); }
-  function limparEq() { if (!FG.draft.ids.length || confirm("Limpar a equipa?")) { FG.draft = { ids: [], cap: null }; guardarRascunho(); FG.msg = ""; pintarEquipa(); } }
+  function capSlot(i) { FG.draft.cap = FG.draft.slots[i]; guardarRascunho(); fecharDlg(); pintarEquipa(); }
+  function mudarFormacao(f) {
+    var vel = FG.draft, pos0 = slotsPos(vel.f), pos1 = slotsPos(f), d = novoDraft(f), usados = {};
+    var porPos = { GR: [], DEF: [], MED: [], AVA: [] };
+    vel.slots.forEach(function (id, i) { if (id != null) porPos[pos0[i]].push(id); });
+    for (var i = 0; i < 11; i++) { var q = porPos[pos1[i]]; if (q && q.length) d.slots[i] = q.shift(); }
+    d.cap = d.slots.indexOf(vel.cap) >= 0 ? vel.cap : null;
+    FG.draft = d; guardarRascunho(); FG.msg = ""; pintarEquipa();
+  }
+  function limparEq() { if (!idsDraft().length || confirm("Limpar a equipa?")) { FG.draft = novoDraft(FG.draft.f); guardarRascunho(); FG.msg = ""; pintarEquipa(); } }
+  function fecharDlg() { var d = $("dlg"); if (d && d.open) d.close(); }
 
   async function guardarEq() {
     if (!user()) { openAuthModal("login"); return; }
     var pr = problemas(); if (pr.length) { FG.msg = '<div class="fg-aviso">' + E(pr[0]) + "</div>"; pintarEquipa(); return; }
     try {
-      await rpc("fg_guardar_equipa", { p_ronda: FG.ronda.id, p_jogadores: FG.draft.ids, p_capitao: FG.draft.cap });
-      FG.guardada = { jogadores: FG.draft.ids.slice(), capitao: FG.draft.cap }; FG.sujo = false; FG.hist = null;
+      await rpc("fg_guardar_equipa", { p_ronda: FG.ronda.id, p_jogadores: idsDraft(), p_capitao: FG.draft.cap });
+      FG.guardada = { jogadores: idsDraft(), capitao: FG.draft.cap }; FG.sujo = false; FG.hist = null;
       FG.msg = '<div class="fg-ok">Equipa guardada para a ronda ' + E(FG.ronda.id) + " ✅ Podes mudá-la até ao 1.º jogo.</div>";
     } catch (e) { FG.msg = '<div class="fg-err">' + E(erroPT(e)) + "</div>"; }
     pintarEquipa();
@@ -396,7 +441,7 @@
     if (user() && FG.ronda && !FG.guardada) {
       try {
         var g = await rpc("fg_minha_equipa", { p_ronda: FG.ronda.id });
-        if (g) { FG.guardada = g; if (!FG.sujo) FG.draft = { ids: (g.jogadores || []).slice(), cap: g.capitao }; }
+        if (g) { FG.guardada = g; if (!FG.sujo) FG.draft = draftDeIds((g.jogadores || []).slice(), g.capitao); }
       } catch (e) { }
     }
     var corpo = "";
@@ -466,85 +511,94 @@
     };
   }
 
-  /* ---------- aba Equipa ---------- */
+  /* ---------- aba Equipa (campo) ---------- */
   function foto(p) {
-    return p.f ? '<img class="fg-ph" loading="lazy" alt="" src="https://sports.bzzoiro.com/img/player/' + p.id + '/" onerror="this.outerHTML=\'<span class=fg-ph>' + E((p.n || "?").charAt(0)) + '</span>\'">' : '<span class="fg-ph">' + E((p.n || "?").charAt(0)) + "</span>";
+    var ini = E((p.n || "?").charAt(0));
+    return p.f ? '<img class="fg-ph" loading="lazy" alt="" src="https://a.espncdn.com/i/headshots/soccer/players/full/' + p.id + '.png" onerror="this.outerHTML=\'<span class=fg-ph>' + ini + '</span>\'">' : '<span class="fg-ph">' + ini + "</span>";
   }
   function abaEquipa() {
     if (!FG.ronda) return '<div class="card"><b>Sem ronda aberta</b><div class="muted">Ainda não há jornada para montar equipa.</div></div>';
     return bannerLogin() + '<div id="fgEq"></div>';
   }
   function ligarEquipa() { pintarEquipa(); }
+  var CAMISOLA = '<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><path d="M20 6l-14 8 6 14 6-3v31h24V25l6 3 6-14-14-8c-2 5-6 7-12 7S22 11 20 6z" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="2" stroke-linejoin="round"/></svg>';
+  function ultimoNome(n) { var t = String(n || "").trim().split(/\s+/); return t.length > 1 ? t[t.length - 1] : t[0]; }
 
   function pintarEquipa() {
     var box = $("fgEq"); if (!box) return;
-    var r = resumo(), f = fechada(), pc = Math.min(100, r.custo / FG.orc * 100), pr = problemas();
+    var r = resumo(), f = fechada(), pc = Math.min(100, r.custo / FG.orc * 100), pr = problemas(), pos = slotsPos(FG.draft.f);
     var h = FG.msg || "";
     if (f) h += '<div class="fg-aviso">A ronda ' + E(FG.ronda.id) + " já fechou. Só podes ver a equipa.</div>";
     h += '<div class="card"><div class="row"><b>Ronda ' + E(FG.ronda.id) + '</b><span class="sp"></span><span class="tiny">' + (f ? "Fechada" : 'fecha em <span id="fgCount"></span>') + "</span></div>" +
       '<div class="row" style="margin-top:6px"><span class="muted">Orçamento</span><span class="sp"></span><span class="fg-pr">' + r.custo.toFixed(1) + " / " + FG.orc + ' M</span></div><div class="fg-bar ' + (r.custo > FG.orc ? "over" : "") + '"><i style="width:' + pc + '%"></i></div>' +
-      '<div class="tiny">' + r.L.length + "/" + N_TOTAL + " jogadores · formação " + (r.pos.DEF + "-" + r.pos.MED + "-" + r.pos.AVA) + " · restam " + Math.max(0, FG.orc - r.custo).toFixed(1) + " M</div></div>";
-    POS_ORDEM.forEach(function (k) {
-      var lista = r.L.filter(function (p) { return p.pos === k; });
-      h += '<div class="card"><div class="row"><b>' + POS_NOME[k] + '</b><span class="sp"></span><span class="tiny">' + lista.length + " (" + MINS[k] + "–" + MAXS[k] + ")</span></div>";
-      lista.forEach(function (p) {
-        h += '<div class="fg-slot">' + foto(p) + '<div class="sp"><b>' + E(p.n) + '</b><div class="tiny">' + E(p.eq) + '</div></div><span class="fg-pr">' + p.pr.toFixed(1) + "</span>" +
-          '<button class="fg-cap ' + (FG.draft.cap === p.id ? "on" : "") + '" data-cap="' + p.id + '" title="Capitão (pontos a dobrar)" ' + (f ? "disabled" : "") + ">C</button>" +
-          (f ? "" : '<button class="fg-x" data-rem="' + p.id + '" aria-label="Remover">✕</button>') + "</div>";
+      '<div class="row tiny"><span>' + r.L.length + "/" + N_TOTAL + ' jogadores · restam ' + Math.max(0, FG.orc - r.custo).toFixed(1) + ' M</span><span class="sp"></span>' +
+      (f ? "<span>" + E(FG.draft.f) + "</span>" : '<select id="fgForm" aria-label="Formação">' + FORMACOES.map(function (x) { return '<option' + (x === FG.draft.f ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select>") + "</div></div>";
+    // campo: linha de cima = avançados
+    var linhas = ["AVA", "MED", "DEF", "GR"];
+    h += '<div class="fg-pitch">';
+    linhas.forEach(function (k) {
+      h += '<div class="fg-line">';
+      pos.forEach(function (pp, i) {
+        if (pp !== k) return;
+        var id = FG.draft.slots[i], p = id != null ? FG.byId[id] : null;
+        h += '<button class="fg-sl ' + (p ? "cheio" : "vazio") + '" data-slot="' + i + '" ' + (f && !p ? "disabled" : "") + ' aria-label="' + (p ? E(p.n) : "Escolher " + k) + '">' +
+          '<span class="fg-shirt" style="color:' + (p ? (FG.draft.cap === id ? "#d9a300" : "#6d4aff") : "rgba(255,255,255,.55)") + '">' + CAMISOLA + (p ? "" : '<b class="fg-plus">+</b>') + (p && FG.draft.cap === id ? '<b class="fg-c">C</b>' : "") + "</span>" +
+          '<span class="fg-nm">' + (p ? E(ultimoNome(p.n)) : k) + "</span>" + (p ? '<span class="fg-pc">' + p.pr.toFixed(1) + " · " + E(p.eq.length > 12 ? p.eq.slice(0, 11) + "…" : p.eq) + "</span>" : "") + "</button>";
       });
-      if (lista.length < MINS[k]) h += '<div class="fg-slot vazio">Falta(m) ' + (MINS[k] - lista.length) + " " + POS_NOME[k].toLowerCase() + "</div>";
       h += "</div>";
     });
+    h += "</div>";
     if (!f) {
-      h += '<div class="card"><div class="row" style="gap:8px"><button class="btn" id="fgSave" style="flex:1" ' + (pr.length ? "" : "") + ">" + (user() ? "Guardar equipa" : "Entrar para guardar") + '</button><button class="btn sec" id="fgClear">Limpar</button></div>' +
-        (pr.length ? '<div class="tiny" style="margin-top:8px">' + E(pr[0]) + "</div>" : "") + "</div>";
-      h += mercado();
+      h += '<div class="card"><div class="row" style="gap:8px"><button class="btn" id="fgSave" style="flex:1">' + (user() ? "Guardar equipa" : "Entrar para guardar") + '</button><button class="btn sec" id="fgClear">Limpar</button></div>' +
+        (pr.length ? '<div class="tiny" style="margin-top:8px">' + E(pr[0]) + "</div>" : "") + '<div class="tiny" style="margin-top:6px">Toca numa camisola vazia para escolher o jogador. Toca num jogador para trocar, remover ou fazer capitão.</div></div>';
     }
     box.innerHTML = h;
-    box.querySelectorAll("[data-cap]").forEach(function (b) { b.onclick = function () { capJ(+b.getAttribute("data-cap")); }; });
-    box.querySelectorAll("[data-rem]").forEach(function (b) { b.onclick = function () { remJ(+b.getAttribute("data-rem")); }; });
+    box.querySelectorAll("[data-slot]").forEach(function (b) { b.onclick = function () { abrirEscolha(+b.getAttribute("data-slot")); }; });
     var s = $("fgSave"); if (s) s.onclick = guardarEq;
     var c = $("fgClear"); if (c) c.onclick = limparEq;
-    ligarMercado(box);
+    var fo = $("fgForm"); if (fo) fo.onchange = function () { mudarFormacao(fo.value); };
     iniciarTick();
   }
 
-  function listaFiltrada() {
-    var f = FG.f, q = f.q.trim().toLowerCase(), L = FG.cat.filter(function (p) {
-      return (!f.pos || p.pos === f.pos) && (!f.liga || p.liga === f.liga) && (!f.clube || p.eq === f.clube) && (!q || p.n.toLowerCase().indexOf(q) >= 0);
-    });
-    if (f.ord === "pr") L.sort(function (a, b) { return b.pr - a.pr || a.n.localeCompare(b.n); });
-    else if (f.ord === "pra") L.sort(function (a, b) { return a.pr - b.pr || a.n.localeCompare(b.n); });
+  /* ---------- janela de escolha de jogador ---------- */
+  var ESC = { i: 0, q: "", clube: "", ord: "pr", n: 40 };
+  function abrirEscolha(i) {
+    if (fechada()) return;
+    ESC = { i: i, q: "", clube: "", ord: "pr", n: 40 };
+    var d = $("dlg"); if (!d) return;
+    var k = slotsPos(FG.draft.f)[i], atual = FG.draft.slots[i] != null ? FG.byId[FG.draft.slots[i]] : null;
+    var clubes = {}; FG.cat.forEach(function (p) { if (p.pos === k) clubes[p.eq] = 1; });
+    d.innerHTML = '<div class="fg" style="padding:16px;width:min(420px,92vw);box-sizing:border-box;position:relative"><button class="btn sec" style="position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;padding:0" aria-label="Fechar" onclick="document.getElementById(\'dlg\').close()">✕</button>' +
+      "<h3>Escolher " + E(POS_NOME[k].toLowerCase()) + "</h3>" +
+      (atual ? '<div class="fg-slot"><div class="sp"><b>' + E(atual.n) + '</b><div class="tiny">' + E(atual.eq) + '</div></div><button class="btn sec" id="esCap">' + (FG.draft.cap === atual.id ? "É capitão" : "Capitão") + '</button><button class="btn sec" id="esRem" style="color:var(--bad);border-color:var(--bad)">Remover</button></div>' : "") +
+      '<div class="fg-filtros"><input type="search" id="esQ" placeholder="Procurar por nome…" autocomplete="off"><select id="esClube"><option value="">Todos os clubes</option>' +
+      Object.keys(clubes).sort().map(function (c) { return "<option>" + E(c) + "</option>"; }).join("") + '</select><select id="esOrd"><option value="pr">Preço ↓</option><option value="pra">Preço ↑</option><option value="n">Nome</option></select></div>' +
+      '<div id="esLista" style="max-height:52vh;overflow:auto"></div></div>';
+    $("esQ").oninput = function () { ESC.q = this.value; ESC.n = 40; listaEscolha(); };
+    $("esClube").onchange = function () { ESC.clube = this.value; ESC.n = 40; listaEscolha(); };
+    $("esOrd").onchange = function () { ESC.ord = this.value; listaEscolha(); };
+    var c = $("esCap"); if (c) c.onclick = function () { capSlot(i); };
+    var rm = $("esRem"); if (rm) rm.onclick = function () { tirarSlot(i); };
+    listaEscolha();
+    if (!d.open) d.showModal();
+  }
+  function listaEscolha() {
+    var k = slotsPos(FG.draft.f)[ESC.i], q = ESC.q.trim().toLowerCase();
+    var norm = function (s) { return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }, nq = norm(q);
+    var L = FG.cat.filter(function (p) { return p.pos === k && (!ESC.clube || p.eq === ESC.clube) && (!nq || norm(p.n).indexOf(nq) >= 0); });
+    if (ESC.ord === "pr") L.sort(function (a, b) { return b.pr - a.pr || a.n.localeCompare(b.n); });
+    else if (ESC.ord === "pra") L.sort(function (a, b) { return a.pr - b.pr || a.n.localeCompare(b.n); });
     else L.sort(function (a, b) { return a.n.localeCompare(b.n); });
-    return L;
-  }
-  function mercado() {
-    var f = FG.f, ligas = Object.keys(FG.clubes || {}).sort();
-    var clubes = Object.keys(f.liga ? (FG.clubes[f.liga] || {}) : Object.assign.apply(null, [{}].concat(Object.values(FG.clubes || {})))).sort();
-    var L = listaFiltrada(), vis = L.slice(0, f.n);
-    var h = '<div class="card"><h3>Mercado (' + L.length + ' jogadores)</h3><div class="fg-filtros">' +
-      '<input type="search" id="fgQ" placeholder="Procurar jogador…" value="' + E(f.q) + '">' +
-      '<select id="fgPos"><option value="">Todas as posições</option>' + POS_ORDEM.map(function (k) { return '<option value="' + k + '"' + (f.pos === k ? " selected" : "") + ">" + POS_NOME[k] + "</option>"; }).join("") + "</select>" +
-      '<select id="fgOrd"><option value="pr"' + (f.ord === "pr" ? " selected" : "") + '>Preço ↓</option><option value="pra"' + (f.ord === "pra" ? " selected" : "") + '>Preço ↑</option><option value="n"' + (f.ord === "n" ? " selected" : "") + ">Nome</option></select>" +
-      '<select id="fgLiga"><option value="">Todas as ligas</option>' + ligas.map(function (l) { return '<option value="' + E(l) + '"' + (f.liga === l ? " selected" : "") + ">" + E(l) + "</option>"; }).join("") + "</select>" +
-      '<select id="fgClube"><option value="">Todos os clubes</option>' + clubes.map(function (c) { return '<option value="' + E(c) + '"' + (f.clube === c ? " selected" : "") + ">" + E(c) + "</option>"; }).join("") + "</select></div>";
+    var vis = L.slice(0, ESC.n), h = "";
     vis.forEach(function (p) {
-      var mot = podeAdicionar(p);
-      h += '<div class="fg-pl">' + foto(p) + '<div class="sp"><b style="font-size:14px">' + E(p.n) + '</b><div class="tiny"><span class="fg-pos">' + p.pos + "</span> " + E(p.eq) + (mot && mot !== "Já está na equipa" ? " · " + E(mot) : "") + '</div></div><span class="fg-pr">' + p.pr.toFixed(1) + '</span><button class="fg-add" data-add="' + p.id + '" ' + (mot ? "disabled" : "") + ">" + (mot === "Já está na equipa" ? "✓" : "+") + "</button></div>";
+      var mot = motivoSlot(ESC.i, p);
+      h += '<div class="fg-pl">' + foto(p) + '<div class="sp"><b style="font-size:14px">' + E(p.n) + '</b><div class="tiny">' + E(p.eq) + (mot ? " · " + E(mot) : "") + '</div></div><span class="fg-pr">' + p.pr.toFixed(1) + '</span><button class="fg-add" data-esc="' + p.id + '" ' + (mot ? "disabled" : "") + ">Escolher</button></div>";
     });
-    if (!L.length) h += '<div class="muted" style="padding:10px 0">Nenhum jogador encontrado.</div>';
-    if (L.length > vis.length) h += '<button class="btn sec" id="fgMais" style="width:100%;margin-top:8px">Mostrar mais</button>';
-    return h + "</div>";
-  }
-  function ligarMercado(box) {
-    box.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = function () { addJ(+b.getAttribute("data-add")); }; });
-    function ch(id, k, reset) { var e = $(id); if (e) e.onchange = function () { FG.f[k] = e.value; if (reset) FG.f.clube = ""; FG.f.n = 30; pintarEquipa(); }; }
-    ch("fgPos", "pos"); ch("fgOrd", "ord"); ch("fgLiga", "liga", true); ch("fgClube", "clube");
-    var q = $("fgQ"); if (q) q.oninput = function () {
-      FG.f.q = q.value; FG.f.n = 30; clearTimeout(FG._qt);
-      FG._qt = setTimeout(function () { pintarEquipa(); var n = $("fgQ"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250);
-    };
-    var m = $("fgMais"); if (m) m.onclick = function () { FG.f.n += 40; pintarEquipa(); };
+    if (!L.length) h = '<div class="muted" style="padding:12px 0">Nenhum jogador encontrado.</div>';
+    if (L.length > vis.length) h += '<button class="btn sec" id="esMais" style="width:100%;margin-top:8px">Mostrar mais (' + (L.length - vis.length) + ")</button>";
+    var el = $("esLista"); el.innerHTML = h;
+    el.querySelectorAll("[data-esc]").forEach(function (b) { b.onclick = function () { escolherSlot(ESC.i, +b.getAttribute("data-esc")); }; });
+    var m = $("esMais"); if (m) m.onclick = function () { ESC.n += 40; listaEscolha(); };
   }
 
   /* ---------- aba Ligas ---------- */
