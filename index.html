@@ -346,6 +346,19 @@ footer a{color:var(--accent)}
   #newsSortFilter{min-width:100%}
 }
 
+.fm-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.fm-r{flex:none;width:24px;height:24px;border-radius:6px;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.fm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.fm-n{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-d{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-s{flex:none;font-variant-numeric:tabular-nums;font-size:16px}
+.eq-g{padding:10px 0;border-bottom:1px solid var(--line)}.eq-g:last-child{border-bottom:0}
+.eq-t{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.eq-t .a{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700;font-size:14px}
+.eq-t .a .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq-t .b{justify-content:flex-end;text-align:right}
+.eq-t .hr{font-size:13px;font-weight:700;color:var(--muted);text-align:center;min-width:48px}
+.eq-m{font-size:12px;color:var(--muted);margin-top:3px}
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3207,7 +3220,7 @@ function teamResumo(team){
   h+=`<div style="margin-top:10px;font-weight:600">Forma (últimos ${ult.length})</div><div style="display:flex;gap:6px;margin:6px 0">`+
     ult.slice().reverse().map(g=>{const x=res(g);return `<span title="${esc(g.liga)}" style="min-width:26px;text-align:center;padding:3px 0;border-radius:6px;color:#fff;font-weight:700;background:${cor[x.r]}">${x.r}</span>`}).join("")+`</div>`+
     ult.map(g=>{const x=res(g),k=new Date(g.inicio_utc),adv=x.casa?g.fora:g.casa;
-      return `<div class="muted" style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="width:20px;font-weight:700;color:${cor[x.r]}">${x.r}</span><span class="team-icon">${clubIconImg(adv,18)}</span><span style="flex:1">${x.casa?"vs":"@"} ${esc(short(adv))} <span style="opacity:.7">· ${esc(g.liga)}</span></span><b style="color:var(--ink)">${x.m}–${x.s}</b><span style="opacity:.7;margin-left:6px">${fmtDay(k)}</span></div>`}).join("")+`</div>`;
+      return `<div class="fm-row"><span class="fm-r" style="background:${cor[x.r]}">${x.r}</span><span class="team-icon">${clubIconImg(adv,22)}</span><span class="fm-main"><span class="fm-n">${esc(short(adv))}</span><span class="fm-d">${(k.getDate())+' '+['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][k.getMonth()]} · ${esc(g.liga)}</span></span><b class="fm-s">${x.m}–${x.s}</b></div>`}).join("")+`</div>`;
   return h;
 }
 
@@ -3383,28 +3396,22 @@ function renderJogoLigas(r){
 }
 
 // Helper para renderizar jogo na aba "A minha equipa" (COM previsões)
+function eqNome(x,team){return sameTeam(x,team)?short(team):short(x)}
 function renderJogoEquipa(r){
+  const team=getTeam();
   const rawDate = r.inicio_utc || r.data || r.data_utc;
   const k = rawDate ? new Date(rawDate) : null;
   if(!k || isNaN(k.getTime())) return "";
-  const iconHome = clubIconImg(r.casa, 28);
-  const iconAway = clubIconImg(r.fora, 28);
-  const isAnalyzed = r.source==='analyzed';
-  const isFixture = r.source==='fixture';
-  const isEuropa = r.source==='europa';
-  const liga = r.liga || '';
-  const hasProbs = (isAnalyzed || isEuropa) && fin(r);
-  const label = isAnalyzed ? ' (analisado)' : isFixture ? ' (calendário)' : isEuropa ? ' (europa)' : '';
-
-  return `<div class="res">
-    <div class="m">
-      <span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span>
-      ${hasProbs?`<span class="sc" style="margin:0 8px">${fin(r).map(x=>Math.round(x*100)).join("/")}</span>`:''}
-      <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span>
-      <div class="muted">${fmtDay(k)} às ${fmtHour(k)} · ${esc(liga)}${label}</div>
+  const f = (r.source==='analyzed'||r.source==='europa'||r.p_casa!==undefined) ? fin(r) : null;
+  const hasProbs = !!(f && f.length===3 && f.every(x=>isFinite(x)));
+  return `<div class="eq-g">
+    <div class="eq-t">
+      <span class="a"><span class="team-icon">${clubIconImg(r.casa, 24)}</span><span class="n">${esc(eqNome(r.casa,team))}</span></span>
+      <span class="hr">${fmtHour(k)}</span>
+      <span class="a b"><span class="n">${esc(eqNome(r.fora,team))}</span><span class="team-icon">${clubIconImg(r.fora, 24)}</span></span>
     </div>
-    ${hasProbs?`<div class="bar" style="margin-top:6px"><i class="h" style="width:${fin(r)[0]*100}%"></i><i class="d" style="width:${fin(r)[1]*100}%"></i><i class="a" style="width:${fin(r)[2]*100}%"></i></div>
-    <div class="probs" style="margin-top:4px"><span>🏠 ${pct(fin(r)[0])}</span><span>🤝 ${pct(fin(r)[1])}</span><span>✈️ ${pct(fin(r)[2])}</span></div>`:''}
+    <div class="eq-m">${esc(r.liga||'')}${hasProbs?` · 🏠 ${pct(f[0])} · 🤝 ${pct(f[1])} · ✈️ ${pct(f[2])}`:''}</div>
+    ${hasProbs?`<div class="bar" style="margin-top:6px"><i class="h" style="width:${f[0]*100}%"></i><i class="d" style="width:${f[1]*100}%"></i><i class="a" style="width:${f[2]*100}%"></i></div>`:''}
   </div>`;
 }
 
@@ -3525,6 +3532,20 @@ function teamPanel(team){
 
   const allFuture = [...futureAnalyzed.map(r=>({...r, source:'analyzed'})), ...futureExtra.map(r=>({...r, source:'extra'})), ...futureFixtures.map(r=>({...r, source:'fixture'})), ...futureEuropa.map(r=>({...r, source:'europa'}))].sort((a,b)=>(a.inicio_utc||a.data||a.data_utc).localeCompare(b.inicio_utc||b.data||b.data_utc));
 
+  // Remove duplicados: o mesmo jogo (mesmas equipas, ±36h) aparece só uma vez; prefere o que tem previsão
+  {
+    const peso=r=>(r.source==='analyzed'&&fin(r)?3:0)+(r.source==='europa'&&fin(r)?2:0)+(r.source==='extra'?1:0);
+    const tms=r=>new Date(r.inicio_utc||r.data||r.data_utc).getTime();
+    const out=[];
+    const bT=n=>/\s(B|II|Sub-?2[0-3])$/i.test(String(n||'').trim());
+    for(const r of allFuture.slice().sort((a,b)=>peso(b)-peso(a))){
+      if(isNaN(tms(r))) continue;
+      const meuB=bT(team); if(!meuB&&((sameTeam(r.casa,team)&&bT(r.casa))||(sameTeam(r.fora,team)&&bT(r.fora)))) continue;
+      if(out.some(o=>sameTeam(o.casa,r.casa)&&sameTeam(o.fora,r.fora)&&Math.abs(tms(o)-tms(r))<36*3600e3)) continue;
+      out.push(r);
+    }
+    allFuture.length=0; out.sort((a,b)=>tms(a)-tms(b)).forEach(x=>allFuture.push(x));
+  }
   // Estado de paginação por equipa
   const teamState = window.__teamState || (window.__teamState = {});
   if(!teamState[team]) teamState[team] = {indiceAtual: 0, TAMANHO_PAGINA: 10};
@@ -3590,17 +3611,6 @@ function teamPanel(team){
     }, 0);
   } else {
     h+=`<h2>Próximos jogos</h2>`+empty("Sem jogos agendados para esta equipa.");
-  }
-
-  // Jogos passados (últimos 5)
-  const L=lastGames(team, 5);
-  if(L.length){
-    const form=L.map(r=>{const home=sameTeam(r.casa,team),i=resIdx(r);const w=(home&&i===0)||(!home&&i===2);return i===1?"🟨":(w?"🟩":"🟥")}).join(" ");
-    h+=`<h2>Forma recente</h2><div class="card"><div style="font-size:22px;letter-spacing:2px">${form}</div><div class="muted">Mais recente à esquerda. Só jogos analisados pelo bot.</div>`+L.map(r=>{
-      const iconHome = clubIconImg(r.casa, 28);
-      const iconAway = clubIconImg(r.fora, 28);
-      return `<div class="res"><div class="m"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label"><b>${esc(short(r.casa))}</b></span></span> ${r.golos_casa}–${r.golos_fora} <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label"><b>${esc(short(r.fora))}</b></span></span></div></div>`;
-    }).join("")+`</div>`;
   }
 
   h+=botVsTeam(team);
