@@ -1,0 +1,40 @@
+{
+  "_ajuda": "Ligas que entram no Fantasy. 'liga' é o nome em historico/fixtures.csv; 'bz_liga_id' é o id da liga na Bzzoiro (jogadores/ligas.json). Para tirar uma liga, apaga o bloco dela. Para pôr outra, só funciona se a Bzzoiro tiver os plantéis dela. 'bz_liga_ids' = ids onde procurar os clubes (a Bzzoiro mistura divisões inglesas).",
+  "ligas": [
+    {
+      "liga": "Premier League",
+      "bz_liga_id": 1,
+      "bz_liga_ids": [
+        1,
+        12,
+        86,
+        87
+      ]
+    },
+    {
+      "liga": "Championship",
+      "bz_liga_id": 12,
+      "bz_liga_ids": [
+        1,
+        12,
+        86,
+        87
+      ]
+    },
+    {
+      "liga": "Ligue 1",
+      "bz_liga_id": 6,
+      "bz_liga_ids": [
+        6
+      ]
+    }
+  ],
+  "orcamento": 100.0,
+  "preco_base": {
+    "GR": 6.0,
+    "DEF": 7.5,
+    "MED": 9.0,
+    "AVA": 10.5
+  },
+  "rondas_futuras": 3
+}
