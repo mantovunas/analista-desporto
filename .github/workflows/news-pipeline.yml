@@ -56,6 +56,14 @@ jobs:
           echo "🤖 A processar notícias com OpenRouter..."
           python scripts/process-news.py
 
+      - name: Escrever notícias em PT-PT (IA Gemini)
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          echo "✍️ A escrever notícias em PT-PT..."
+          python scripts/news-ia.py
+
       - name: Validate News
         run: |
           echo "✅ A validar notícias..."
