@@ -1,0 +1,30 @@
+name: Fantasy - calcular pontos das rondas
+
+on:
+  schedule:
+    - cron: "15 9 * * *"    # todos os dias 09:15 UTC
+    - cron: "15 21 * * 0,1" # domingo e segunda à noite (fecho de semana)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fantasy-pontos
+  cancel-in-progress: false
+
+jobs:
+  pontos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      BZZOIRO_TOKEN: ${{ secrets.BZZOIRO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Calcular pontos
+        run: python scripts/fantasy_pontos.py
