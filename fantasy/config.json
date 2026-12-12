@@ -1,0 +1,12 @@
+{
+  "ligas": [
+    {"liga": "Premier League", "espn": "eng.1"},
+    {"liga": "La Liga", "espn": "esp.1"},
+    {"liga": "Bundesliga", "espn": "ger.1"},
+    {"liga": "Liga Portugal", "espn": "por.1"},
+    {"liga": "Ligue 1", "espn": "fra.1"}
+  ],
+  "orcamento": 100.0,
+  "preco_base": {"GR": 6.0, "DEF": 7.5, "MED": 9.0, "AVA": 10.5},
+  "rondas_futuras": 3
+}
