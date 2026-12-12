@@ -1,0 +1,160 @@
+/* Radar do Golo – lupa de pesquisa: clubes, jogadores (milhares) e ligas */
+(function(){
+  const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+  const POS={GR:"Guarda-redes",DEF:"Defesa",MED:"Médio",AVA:"Avançado"};
+  const POSN={GK:"GR",G:"GR",D:"DEF",M:"MED",F:"AVA",GR:"GR",DEF:"DEF",MED:"MED",AVA:"AVA"};
+  let CAT=null,loading=null,hist=[];
+
+  const css=`
+#srchBtn{position:absolute;right:0;top:0;width:36px;height:34px;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+@media(max-width:560px){#srchBtn{position:static;margin-left:auto}.mast-top{gap:8px}}
+#srch{position:fixed;inset:0;z-index:9000;background:var(--bg,#f3efe8);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
+#srch.on{display:block}
+#srch .sx{max-width:720px;margin:0 auto;padding:12px 16px 60px}
+#srch .sbar{position:sticky;top:0;background:var(--bg,#f3efe8);padding:8px 0;z-index:2;display:flex;gap:8px}
+#srch input{flex:1;min-width:0;font:inherit;font-size:17px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink)}
+#srch .sx-close{border:0;background:transparent;font-size:15px;font-weight:700;color:var(--accent);cursor:pointer;padding:0 6px}
+#srch .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+#srch .chip{border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;cursor:pointer}
+#srch .chip.on{background:var(--ink);color:var(--bg,#fff)}
+#srch .sh{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
+#srch .sr{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+#srch .sr .ic{flex:none;width:30px;display:flex;justify-content:center}
+#srch .sr .tx{flex:1;min-width:0}
+#srch .sr .a{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#srch .sr .b{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#srch .back{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;font-size:15px;padding:8px 0;cursor:pointer}
+#srch .hd{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
+#srch .hd .nm{font-family:var(--serif);font-weight:800;font-size:26px;line-height:1.05}
+#srch .hd img.ph{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#ddd}
+#srch .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:10px 0}
+#srch .kp div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#srch .kp b{display:block;font-size:18px}#srch .kp span{font-size:12px;color:var(--muted)}
+#srch .acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}`;
+  const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+
+  function ensureUI(){
+    if(document.getElementById("srch")) return;
+    const top=document.querySelector(".mast-top");
+    if(top&&!document.getElementById("srchBtn")){
+      const b=document.createElement("button");b.id="srchBtn";b.type="button";b.setAttribute("aria-label","Pesquisar");b.textContent="🔍";
+      b.onclick=abrir;const tb=document.getElementById("teamBtn");
+      if(tb&&tb.nextSibling) top.insertBefore(b,tb.nextSibling);else top.appendChild(b);
+    }
+    const d=document.createElement("div");d.id="srch";d.setAttribute("role","dialog");d.setAttribute("aria-label","Pesquisa");
+    d.innerHTML=`<div class="sx"><div class="sbar"><input id="srchQ" type="search" placeholder="Clube, jogador ou liga…" autocomplete="off" enterkeyhint="search"><button class="sx-close" type="button" id="srchX">Fechar</button></div><div id="srchBody"></div></div>`;
+    document.body.appendChild(d);
+    document.getElementById("srchX").onclick=fechar;
+    document.getElementById("srchQ").addEventListener("input",()=>{hist=[];lista()});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&d.classList.contains("on"))fechar()});
+    d.addEventListener("click",onClick);
+  }
+  function abrir(){ensureUI();const d=document.getElementById("srch");d.classList.add("on");document.body.style.overflow="hidden";
+    carregar().then(()=>{if(!hist.length)lista()}).catch(()=>{});lista();setTimeout(()=>document.getElementById("srchQ").focus(),50)}
+  function fechar(){const d=document.getElementById("srch");if(d)d.classList.remove("on");document.body.style.overflow=""}
+  window.abrirPesquisa=abrir;
+
+  /* ---------- catálogo (carrega só quando se abre a lupa) ---------- */
+  function carregar(){
+    if(CAT) return Promise.resolve(CAT);
+    if(loading) return loading;
+    const J=u=>fetchWithTimeout(u,{},20000).then(r=>r.ok?r.json():null).catch(()=>null);
+    loading=Promise.all([J("fantasy/jogadores_fantasy.json"),J("jogadores/jogadores.json"),J("jogadores/equipas.json"),J("jogadores/ligas.json")]).then(([fa,jj,eq,lg])=>{
+      const ligaPorId={};(lg||[]).forEach(l=>ligaPorId[l.id_bzzoiro]=l.nome);
+      const P=[],vistos=new Set();
+      ((fa&&fa.jogadores)||[]).forEach(p=>{const k=norm(p.n)+"|"+norm(p.eq);vistos.add(k);
+        P.push({nome:p.n,k:norm(p.n),pos:p.pos,eq:p.eq,liga:p.liga,preco:p.pr,forma:p.f,cam:p.cam,espn:p.id})});
+      (jj||[]).forEach(p=>{const k=norm(p.nome)+"|"+norm(p.equipa);if(vistos.has(k))return;vistos.add(k);
+        P.push({nome:p.nome,k:norm(p.nome),pos:POSN[p.posicao]||POSN[p.posicao_bz]||"",eq:p.equipa,liga:ligaPorId[p.liga_id]||"",cam:p.camisola,idade:p.idade,nac:p.nacionalidade,valor:p.valor_mercado,rating:p.rating})});
+      // clubes: os do site (com jogos) + os do catálogo
+      const C=new Map();
+      const addC=(n,l)=>{if(!n)return;const k=norm(n);if(!k)return;const o=C.get(k);const EU=/Liga dos Campe|Liga Europa|Confer/;if(o){if(l&&(!o.liga||(EU.test(o.liga)&&!EU.test(l))))o.liga=l}else C.set(k,{nome:n,k,liga:l||""})};
+      getJogosBase().forEach(j=>{addC(j.casa,j.liga);addC(j.fora,j.liga)});
+      (eq||[]).forEach(e=>addC(e.nome,ligaPorId[e.liga_id]));
+      P.forEach(p=>addC(p.eq,p.liga));
+      const ligas=new Set(getJogosBase().map(j=>j.liga));(lg||[]).forEach(l=>ligas.add(l.nome));
+      CAT={P,C:[...C.values()],L:[...ligas].filter(Boolean).sort(ligaCmp)};
+      return CAT;
+    });
+    return loading;
+  }
+
+  /* ---------- lista de resultados ---------- */
+  let filtro="tudo";
+  function lista(){
+    const body=document.getElementById("srchBody");if(!body)return;
+    const q=norm(document.getElementById("srchQ").value);
+    const chips=`<div class="chips">${[["tudo","Tudo"],["clubes","Clubes"],["jogadores","Jogadores"],["ligas","Ligas"]].map(([k,t])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}" type="button">${t}</button>`).join("")}</div>`;
+    if(!CAT){body.innerHTML=chips+`<div class="muted" style="padding:16px 0">A carregar a base de dados…</div>`;return}
+    if(q.length<2){body.innerHTML=chips+`<div class="muted" style="padding:8px 0">Escreve pelo menos 2 letras. Tens ${CAT.P.length.toLocaleString("pt-PT")} jogadores, ${CAT.C.length.toLocaleString("pt-PT")} clubes e ${CAT.L.length} ligas.</div>`+atalhos();return}
+    const ws=q.split(" ");
+    const score=(k,nome)=>{if(!ws.every(w=>k.includes(w)))return 0;return k===q?100:k.startsWith(q)?80:k.split(" ").some(w=>w.startsWith(ws[0]))?60:40};
+    const cl=filtro==="tudo"||filtro==="clubes"?CAT.C.map(c=>[score(c.k),c]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,filtro==="clubes"?40:6).map(x=>x[1]):[];
+    const lg=filtro==="tudo"||filtro==="ligas"?CAT.L.filter(l=>norm(l).includes(q)).slice(0,10):[];
+    const jg=filtro==="tudo"||filtro==="jogadores"?CAT.P.map(p=>{let v=score(p.k);if(!v&&q.length>=3&&ws.every(w=>(p.k+" "+norm(p.eq)).includes(w)))v=20;return [v?v+(p.espn?1:0):0,p]}).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,filtro==="jogadores"?60:12).map(x=>x[1]):[];
+    let h=chips;
+    if(lg.length) h+=`<div class="sh">Ligas</div>`+lg.map(l=>`<div class="sr" data-liga="${esc(l)}"><span class="ic">🏆</span><div class="tx"><div class="a">${esc(l)}</div><div class="b">Ver classificação e chances</div></div></div>`).join("");
+    if(cl.length) h+=`<div class="sh">Clubes</div>`+cl.map(c=>`<div class="sr" data-clube="${esc(c.nome)}"><span class="ic">${clubIconImg(c.nome,28)}</span><div class="tx"><div class="a">${esc(short(c.nome))}</div><div class="b">${esc(c.liga)}</div></div></div>`).join("");
+    if(jg.length) h+=`<div class="sh">Jogadores</div>`+jg.map(p=>`<div class="sr" data-jog="${CAT.P.indexOf(p)}"><span class="ic">${foto(p,30)}</span><div class="tx"><div class="a">${esc(p.nome)}</div><div class="b">${esc(POS[p.pos]||"")}${p.pos?" · ":""}${esc(short(p.eq||""))}${p.liga?" · "+esc(p.liga):""}</div></div></div>`).join("");
+    if(!lg.length&&!cl.length&&!jg.length) h+=`<div class="muted" style="padding:16px 0">Nada encontrado para “${esc(document.getElementById("srchQ").value)}”.</div>`;
+    body.innerHTML=h;
+  }
+  function atalhos(){
+    const top=["Premier League","La Liga","Serie A","Bundesliga","Ligue 1","Liga Portugal"].filter(l=>CAT.L.includes(l));
+    return `<div class="sh">Ligas</div>`+top.map(l=>`<div class="sr" data-liga="${esc(l)}"><span class="ic">🏆</span><div class="tx"><div class="a">${esc(l)}</div></div></div>`).join("");
+  }
+  const foto=(p,s)=>p.espn?`<img src="https://a.espncdn.com/i/headshots/soccer/players/full/${p.espn}.png" alt="" width="${s}" height="${s}" loading="lazy" style="border-radius:50%;background:#ddd;object-fit:cover" onerror="this.replaceWith(document.createTextNode('👤'))">`:"👤";
+
+  /* ---------- detalhe ---------- */
+  function ver(html){hist.push(html);document.getElementById("srchBody").innerHTML=`<button class="back" data-back="1" type="button">‹ Voltar</button>`+html;document.getElementById("srch").scrollTop=0}
+  function voltar(){hist.pop();if(hist.length){document.getElementById("srchBody").innerHTML=`<button class="back" data-back="1" type="button">‹ Voltar</button>`+hist[hist.length-1]}else lista();document.getElementById("srch").scrollTop=0}
+
+  function clube(nome){
+    const jog=CAT.P.filter(p=>sameTeam(p.eq,nome));
+    let h=`<div class="hd"><span>${clubIconImg(nome,64)}</span><div><div class="nm">${esc(short(nome))}</div><div class="muted">${esc((CAT.C.find(c=>c.k===norm(nome))||{}).liga||"")}</div></div></div>`;
+    h+=`<div class="acts"><button class="btn" data-fav="${esc(nome)}" type="button">⭐ Escolher como a minha equipa</button></div>`;
+    try{h+=teamPanel(nome)}catch(e){}
+    if(jog.length){
+      h+=`<h2>Plantel (${jog.length})</h2>`;
+      ["GR","DEF","MED","AVA",""].forEach(pp=>{const L=jog.filter(p=>(p.pos||"")===pp);if(!L.length)return;
+        h+=`<div class="sh">${POS[pp]||"Outros"}s</div>`+L.sort((a,b)=>(+a.cam||99)-(+b.cam||99)).map(p=>`<div class="sr" data-jog="${CAT.P.indexOf(p)}"><span class="ic">${foto(p,28)}</span><div class="tx"><div class="a">${esc(p.nome)}</div><div class="b">${p.cam?"#"+esc(p.cam)+" · ":""}${esc(p.nac||"")}${p.idade?" · "+esc(p.idade)+" anos":""}</div></div></div>`).join("")});
+    }
+    ver(h);
+  }
+  function jogador(p){
+    const club=p.eq,tb=p.liga?calcTabela(p.liga):null;
+    let pos="";if(tb&&tb.L){const i=tb.L.findIndex(e=>sameTeam(e.nome,club));if(i>=0)pos=`${i+1}.º · ${tb.L[i].p} pts`}
+    const prox=getJogosBase().filter(j=>!temPlacar(j)&&new Date(j.inicio_utc)>Date.now()-3*3600e3&&(sameTeam(j.casa,club)||sameTeam(j.fora,club))).sort((a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc))[0];
+    const colegas=CAT.P.filter(x=>x!==p&&sameTeam(x.eq,club)&&x.pos===p.pos).slice(0,6);
+    let h=`<div class="hd">${p.espn?`<img class="ph" src="https://a.espncdn.com/i/headshots/soccer/players/full/${p.espn}.png" alt="" onerror="this.style.display='none'">`:""}<div><div class="nm">${esc(p.nome)}</div><div class="muted">${esc(POS[p.pos]||"Jogador")} · ${esc(short(club||""))}</div></div></div><div class="kp">`;
+    const kp=(v,l)=>v!==undefined&&v!==null&&v!==""?`<div><b>${esc(v)}</b><span>${l}</span></div>`:"";
+    h+=kp(p.cam?"#"+p.cam:"","camisola")+kp(p.idade,"anos")+kp(p.nac,"nacionalidade")+kp(p.liga,"liga")+kp(pos,"clube na liga")+kp(p.preco!=null?p.preco.toFixed(1)+" M":"","preço no Fantasy")+kp(p.rating,"rating")+kp(p.valor,"valor de mercado");
+    h+=`</div>`;
+    if(prox){const k=new Date(prox.inicio_utc),casa=sameTeam(prox.casa,club);
+      h+=`<div class="card"><b>Próximo jogo do ${esc(short(club))}</b><div style="margin-top:6px">${esc(short(prox.casa))} vs ${esc(short(prox.fora))}</div><div class="muted">${fmtDay(k)} às ${fmtHour(k)} · ${esc(prox.liga)} · ${casa?"em casa":"fora"}</div></div>`}
+    h+=`<div class="acts"><button class="btn" data-clube="${esc(club||"")}" type="button">Ver ficha do ${esc(short(club||""))}</button></div>`;
+    if(colegas.length) h+=`<div class="sh">Outros ${(POS[p.pos]||"jogadores").toLowerCase()}s do clube</div>`+colegas.map(x=>`<div class="sr" data-jog="${CAT.P.indexOf(x)}"><span class="ic">${foto(x,28)}</span><div class="tx"><div class="a">${esc(x.nome)}</div></div></div>`).join("");
+    h+=`<div class="muted" style="margin-top:12px;font-size:12px">Dados dos plantéis: ESPN e Bzzoiro. Podem ter pequenos atrasos ou lacunas.</div>`;
+    ver(h);
+  }
+  function liga(l){
+    try{(renderEpoca.st||(renderEpoca.st={met:"p_titulo"})).liga=l}catch(e){}
+    try{draw()}catch(e){}
+    fechar();
+    const t=document.querySelector('[data-t="epoca"]');if(t)t.click();
+    window.scrollTo(0,0);
+  }
+
+  function onClick(e){
+    const t=e.target.closest("[data-f],[data-liga],[data-clube],[data-jog],[data-back],[data-fav]");if(!t)return;
+    if(t.dataset.f){filtro=t.dataset.f;lista();return}
+    if(t.dataset.back){voltar();return}
+    if(t.dataset.liga){liga(t.dataset.liga);return}
+    if(t.dataset.clube){clube(t.dataset.clube);return}
+    if(t.dataset.jog){const p=CAT.P[+t.dataset.jog];if(p)jogador(p);return}
+    if(t.dataset.fav){setTeam(t.dataset.fav);try{updateTeamBtn()}catch(x){}t.textContent="✓ A tua equipa";try{draw()}catch(x){}
+      const tab=document.querySelector('[data-t="equipa"]');if(tab){fechar();tab.click()}}
+  }
+
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ensureUI);else ensureUI();
+})();
