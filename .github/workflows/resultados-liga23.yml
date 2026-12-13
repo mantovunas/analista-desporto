@@ -1,0 +1,35 @@
+name: Liga 2 e Liga 3 - resultados
+
+on:
+  schedule:
+    - cron: "20 11-23 * * *"   # de hora a hora, das 11h às 23h UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: resultados-liga23
+  cancel-in-progress: false
+
+jobs:
+  resultados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Atualizar resultados
+        run: python scripts/resultados_liga23.py
+      - name: Guardar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add historico/fixtures_extra.csv
+          if git diff --cached --quiet; then echo "Sem alterações."; exit 0; fi
+          git commit -m "Liga 2 e 3: resultados atualizados"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
