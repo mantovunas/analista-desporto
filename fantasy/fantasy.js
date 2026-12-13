@@ -54,6 +54,7 @@
     ".fg-x{border:0;background:transparent;color:var(--bad);font-size:18px;cursor:pointer;padding:0 4px}",
     ".fg-pl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}",
     ".fg-pl:last-child{border-bottom:0}",
+    ".fg-fc{position:absolute;top:4px;left:50%;margin-left:-12px;width:24px;height:24px;border-radius:50%;object-fit:cover;background:#ddd;border:1.5px solid #fff}",
     ".fg-ph{width:34px;height:34px;border-radius:50%;background:var(--line);object-fit:cover;flex:0 0 34px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}",
     ".fg-pos{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--ink)}",
     ".fg-add{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer}",
@@ -417,8 +418,9 @@
   }
   function bannerLogin() {
     if (user()) return "";
-    return '<div class="card" style="padding:14px"><div class="row" style="flex-wrap:wrap"><div class="sp"><b>Joga Fantasy grátis</b><div class="muted">Cria conta para guardar a equipa e jogar com amigos. Podes montar a equipa já, sem conta.</div></div>' +
-      '<button class="btn sec" id="fgBLogin">Entrar</button><button class="btn" id="fgBSign">Criar conta</button></div></div>';
+    return '<div class="card" style="padding:18px 16px;text-align:center"><b style="font-size:18px">Joga Fantasy grátis</b>' +
+      '<div class="muted" style="margin:6px auto 16px;max-width:360px;line-height:1.45">Cria conta para guardar a equipa e jogar com amigos. Podes montar a equipa já, sem conta.</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:360px;margin:0 auto"><button class="btn sec" id="fgBLogin" style="width:100%">Entrar</button><button class="btn" id="fgBSign" style="width:100%">Criar conta</button></div></div>';
   }
 
   window.renderFantasyHub = async function () {
@@ -513,8 +515,8 @@
 
   /* ---------- aba Equipa (campo) ---------- */
   function foto(p) {
-    var ini = E((p.n || "?").charAt(0));
-    return p.f ? '<img class="fg-ph" loading="lazy" alt="" src="https://a.espncdn.com/i/headshots/soccer/players/full/' + p.id + '.png" onerror="this.outerHTML=\'<span class=fg-ph>' + ini + '</span>\'">' : '<span class="fg-ph">' + ini + "</span>";
+    if (window.fotoImg) return fotoImg({ nome: p.n, eq: p.eq, espn: p.id }, "fg-ph");
+    return '<span class="fg-ph">' + E((p.n || "?").charAt(0)) + "</span>";
   }
   function abaEquipa() {
     if (!FG.ronda) return '<div class="card"><b>Sem ronda aberta</b><div class="muted">Ainda não há jornada para montar equipa.</div></div>';
@@ -542,7 +544,7 @@
         if (pp !== k) return;
         var id = FG.draft.slots[i], p = id != null ? FG.byId[id] : null;
         h += '<button class="fg-sl ' + (p ? "cheio" : "vazio") + '" data-slot="' + i + '" ' + (f && !p ? "disabled" : "") + ' aria-label="' + (p ? E(p.n) : "Escolher " + k) + '">' +
-          '<span class="fg-shirt" style="color:' + (p ? (FG.draft.cap === id ? "#d9a300" : "#6d4aff") : "rgba(255,255,255,.55)") + '">' + CAMISOLA + (p ? "" : '<b class="fg-plus">+</b>') + (p && FG.draft.cap === id ? '<b class="fg-c">C</b>' : "") + "</span>" +
+          '<span class="fg-shirt" style="color:' + (p ? (FG.draft.cap === id ? "#d9a300" : "#6d4aff") : "rgba(255,255,255,.55)") + '">' + CAMISOLA + (p ? "" : '<b class="fg-plus">+</b>') + (p && FG.draft.cap === id ? '<b class="fg-c">C</b>' : "") + (p && window.fotoImg ? fotoImg({ nome: p.n, eq: p.eq, espn: p.id }, "fg-fc", "", true) : "") + "</span>" +
           '<span class="fg-nm">' + (p ? E(ultimoNome(p.n)) : k) + "</span>" + (p ? '<span class="fg-pc">' + p.pr.toFixed(1) + " · " + E(p.eq.length > 12 ? p.eq.slice(0, 11) + "…" : p.eq) + "</span>" : "") + "</button>";
       });
       h += "</div>";
