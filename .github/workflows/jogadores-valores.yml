@@ -1,0 +1,28 @@
+name: Jogadores - valores de mercado
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  valores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gerar valores.json
+        run: python scripts/gerar_valores.py
+      - name: Guardar ficheiro no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add jogadores/valores.json
+          if git diff --cached --quiet; then echo "Sem alterações."; exit 0; fi
+          git commit -m "Jogadores: valores de mercado"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
