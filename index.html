@@ -2667,7 +2667,7 @@ function renderHoje(P){
   const upCombined = [];
   for (const r of todos) {
     const dk = dayKey(dataDe(r));
-    const dup = upCombined.some(x => dayKey(dataDe(x)) === dk && sameTeam(x.casa, r.casa) && sameTeam(x.fora, r.fora));
+    const dup = upCombined.some(x => dayKey(dataDe(x)) === dk && (sameTeam(x.casa, r.casa) || mesmo(x.casa, r.casa)) && (sameTeam(x.fora, r.fora) || mesmo(x.fora, r.fora)));
     if (!dup) upCombined.push(r);
   }
   upCombined.sort((a,b)=>dataDe(a)-dataDe(b));
@@ -3378,7 +3378,7 @@ function renderJogoLigas(r){
   const iconHome = clubIconImg(r.casa, 28);
   const iconAway = clubIconImg(r.fora, 28);
   const label = r.source === 'analyzed' ? ' (analisado)' : r.source === 'fixture' ? ' (calendário)' : r.source === 'europa' ? ' (europa)' : '';
-  const isFinished = r.golos_casa !== undefined && r.golos_casa !== "" && r.golos_fora !== undefined && r.golos_fora !== "";
+  const isFinished = r.golos_casa != null && r.golos_casa !== "" && r.golos_fora != null && r.golos_fora !== "" && !["agendado","pendente","adiado","cancelado"].includes(r.estado || "");
 
   if (isFinished) {
     return `<div class="card game">
@@ -5654,11 +5654,13 @@ async function amigosOpenTeamEditor() {
   scan();
 })();
 </script>
+<script src="fotos.js"></script>
 <script src="ficha.js"></script>
 <script src="fantasy/fantasy.js"></script>
 <script src="epoca.js"></script>
 <script src="pesquisa.js"></script>
 <script src="perfil.js"></script>
+<script src="ajustes.js"></script>
 <div id="ticker" aria-hidden="true"><div class="in" id="tickIn"></div></div>
 </body>
 </html>

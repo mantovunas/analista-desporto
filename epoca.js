@@ -58,19 +58,46 @@
   }
   const pc=v=>v<0.005?"–":v<0.1?(v*100).toFixed(1)+"%":Math.round(v*100)+"%";
 
-  function tabelaHtml(ent){
-    const legenda=[],vistos=new Set();
-    ent.forEach(e=>{if(e.nota&&e.cor&&!vistos.has(e.nota)){vistos.add(e.nota);legenda.push([e.cor,e.nota])}});
-    const cor=c=>/^#?[0-9a-f]{6}$/i.test(c||"")?(c[0]=="#"?c:"#"+c):"transparent";
-    return `<h2>Classificação</h2><div class="card"><table><tr><th>#</th><th style="text-align:left">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>DG</th><th>Pts</th></tr>`+
-      ent.map((e,i)=>{const dg=e.gm-e.gs;return `<tr><td style="border-left:4px solid ${cor(e.cor)};padding-left:6px">${i+1}</td><td style="text-align:left"><span class="team-block" style="flex-direction:row;gap:8px;align-items:center;justify-content:flex-start"><span class="team-icon">${clubIconImg(e.nome,20)}</span><span class="team-label">${esc(short(e.nome))}</span></span></td><td>${e.j}</td><td>${e.v}</td><td>${e.e}</td><td>${e.d}</td><td>${dg>0?"+":""}${dg}</td><td><b>${e.p}</b></td></tr>`}).join("")+
-      `</table>${legenda.length?`<div class="muted" style="margin-top:8px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px">`+legenda.map(l=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${cor(l[0])};margin-right:4px"></i>${esc(l[1])}</span>`).join("")+`</div>`:""}<div class="muted" style="margin-top:6px;font-size:12px">Classificação oficial (ESPN), atualizada ao abrir.</div></div>`;
+  var CSS=".ep-seg{display:flex;gap:6px;margin:0 0 10px}.ep-seg button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:8px 6px;border-radius:999px;cursor:pointer}.ep-seg button.on{background:var(--ink);color:var(--bg,#fff);border-color:var(--ink)}"+
+    ".ep-t{width:100%;border-collapse:collapse;table-layout:fixed}.ep-t th,.ep-t td{text-align:center;padding:7px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}"+
+    ".ep-t{font-size:13px}.ep-t th{font-size:10.5px;color:var(--muted);font-weight:600}.ep-t td.pos{width:30px;border-left:4px solid transparent}.ep-t th.eq,.ep-t td.eq{text-align:left}"+
+    ".ep-eq{display:flex;align-items:center;gap:8px;min-width:0}.ep-lg{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center}.ep-lg .team-icon,.ep-lg img{display:flex;align-items:center;justify-content:center;width:22px;height:22px;max-width:22px;max-height:22px;object-fit:contain}"+
+    ".ep-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14px}";
+  (function(){var st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st)})();
+
+  function eqCell(nome){return '<div class="ep-eq"><span class="ep-lg">'+clubIconImg(nome,22)+'</span><span class="ep-nm">'+esc(short(nome))+'</span></div>'}
+  function corBorda(c){return /^#?[0-9a-f]{6}$/i.test(c||"")?(c[0]=="#"?c:"#"+c):"transparent"}
+
+  function dadosChances(liga,ent){
+    var S=(DATA.S||[]).filter(function(r){return ligaCanon(r.liga)===liga});
+    if(S.length){
+      var last=S.map(function(r){return r.data}).sort().pop(), L=S.filter(function(r){return r.data===last});
+      var res=ent.map(function(e){var r=L.find(function(x){return mesmo(e.nome,x.equipa)});
+        return r?{nome:e.nome,tit:num(r.p_titulo)||0,top:num(r.p_champions)||0,desc:num(r.p_descida)||0,pts:num(r.pts_esperados)}:null});
+      if(res.filter(Boolean).length>=ent.length*0.8) return {rows:res.map(function(x,i){return x||{nome:ent[i].nome,tit:0,top:0,desc:0,pts:null}}),topN:"Champions",nota:"Simulação semanal do bot ("+new Date(last+"T12:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"long"})+")."};
+    }
+    var sim=null;try{sim=simular(liga,ent)}catch(e){}
+    if(!sim) return null;
+    return {rows:ent.map(function(e){return sim.find(function(x){return x.nome===e.nome})}),topN:TOP[liga]?"Top "+TOP[liga]:"",nota:"Estimativa do site: 2500 simulações dos jogos que faltam, com base nos golos marcados e sofridos. Não é garantia de nada.",temTop:!!TOP[liga],temDesc:!!DESCE[liga]};
   }
-  function chancesHtml(liga,sim){
-    const nd=DESCE[liga]||0,nt=TOP[liga]||0;
-    const L=sim.slice().sort((a,b)=>b.tit-a.tit||b.pts-a.pts),fav=L[0];
-    return `<h2>Chances até ao fim da época</h2><div class="card"><div class="muted" style="margin-bottom:6px">Estimativa do site: 2500 simulações dos jogos que faltam, com base nos golos marcados e sofridos por cada equipa. Não é garantia de nada.</div><div style="margin-bottom:8px">Favorito ao título: <b>${esc(short(fav.nome))}</b> (${pc(fav.tit)})</div><div style="overflow-x:auto"><table><tr><th style="text-align:left">Equipa</th><th>Campeão</th>${nt?`<th>Top ${nt}</th>`:""}${nd?`<th>Descer</th>`:""}<th>Pts esp.</th></tr>`+
-      L.map(e=>`<tr><td style="text-align:left">${esc(short(e.nome))}</td><td><b>${pc(e.tit)}</b></td>${nt?`<td>${pc(e.top)}</td>`:""}${nd?`<td>${pc(e.desc)}</td>`:""}<td>${e.pts.toFixed(0)}</td></tr>`).join("")+`</table></div></div>`;
+
+  function cartaoHtml(ent,liga,ch,id){
+    var legenda=[],vistos={};
+    ent.forEach(function(e){if(e.nota&&e.cor&&!vistos[e.nota]){vistos[e.nota]=1;legenda.push([e.cor,e.nota])}});
+    var h='<h2>Classificação</h2><div class="card" id="'+id+'c">';
+    if(ch) h+='<div class="ep-seg"><button type="button" class="on" data-v="t">Classificação</button><button type="button" data-v="c">Chances</button></div>';
+    h+='<div data-p="t"><table class="ep-t"><colgroup><col style="width:30px"><col><col style="width:22px"><col style="width:22px"><col style="width:22px"><col style="width:22px"><col style="width:32px"><col style="width:30px"></colgroup><tr><th>#</th><th class="eq">Equipa</th><th>J</th><th>V</th><th>E</th><th>D</th><th>DG</th><th>Pts</th></tr>'+
+      ent.map(function(e,i){var dg=e.gm-e.gs;return '<tr><td class="pos" style="border-left-color:'+corBorda(e.cor)+'">'+(i+1)+'</td><td class="eq">'+eqCell(e.nome)+'</td><td>'+e.j+'</td><td>'+e.v+'</td><td>'+e.e+'</td><td>'+e.d+'</td><td>'+(dg>0?"+":"")+dg+'</td><td><b>'+e.p+'</b></td></tr>'}).join("")+
+      '</table>'+(legenda.length?'<div class="muted" style="margin-top:8px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px">'+legenda.map(function(l){return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+corBorda(l[0])+';margin-right:4px"></i>'+esc(l[1])+'</span>'}).join("")+'</div>':'')+
+      '<div class="muted" style="margin-top:6px;font-size:12px">Classificação oficial (ESPN), atualizada ao abrir.</div></div>';
+    if(ch){
+      var R=ch.rows.map(function(r,i){return Object.assign({pos:i+1},r)}).sort(function(a,b){return b.tit-a.tit||b.top-a.top||b.pts-a.pts});
+      var cols='<th>Campeão</th>'+(ch.temTop!==false&&ch.topN?'<th>'+esc(ch.topN)+'</th>':'')+(ch.temDesc!==false?'<th>Descer</th>':'')+'<th>Pts esp.</th>';
+      h+='<div data-p="c" style="display:none"><table class="ep-t"><colgroup><col style="width:28px"><col><col style="width:46px">'+(ch.temTop!==false&&ch.topN?'<col style="width:46px">':'')+(ch.temDesc!==false?'<col style="width:44px">':'')+'<col style="width:34px"></colgroup><tr><th>#</th><th class="eq">Equipa</th>'+cols+'</tr>'+
+        R.map(function(e,i){return '<tr><td class="pos">'+(i+1)+'</td><td class="eq">'+eqCell(e.nome)+'</td><td><b>'+pc(e.tit)+'</b></td>'+(ch.temTop!==false&&ch.topN?'<td>'+pc(e.top)+'</td>':'')+(ch.temDesc!==false?'<td>'+pc(e.desc)+'</td>':'')+'<td>'+(e.pts!=null?Math.round(e.pts):"–")+'</td></tr>'}).join("")+
+        '</table><div class="muted" style="margin-top:8px;font-size:12px">'+esc(ch.nota)+'</div></div>';
+    }
+    return h+'</div>';
   }
 
   window.epocaExtra=function(liga){
@@ -82,11 +109,17 @@
       try{
         const ent=await standings(slug);
         const box=document.getElementById(id); if(!box) return;
-        [...box.querySelectorAll("h2")].filter(h=>/^Classificação/.test(h.textContent.trim())).forEach(h=>{const c=h.nextElementSibling;if(c&&c.classList.contains("card"))c.remove();h.remove()});
-        let extra=tabelaHtml(ent);
-        const temSim=(DATA.S||[]).some(r=>ligaCanon(r.liga)===liga);
-        if(!temSim&&!/Liga dos|Liga Europa|Conferência/.test(liga)){try{const sim=simular(liga,ent);if(sim)extra+=chancesHtml(liga,sim)}catch(e){}}
-        box.insertAdjacentHTML("afterbegin",extra);
+        // tira a classificação calculada e a tabela de probabilidades antigas: fica um único cartão
+        [...box.querySelectorAll("h2")].filter(function(h){return /^Classificação/.test(h.textContent.trim())}).forEach(function(h){var c=h.nextElementSibling;if(c&&c.classList.contains("card"))c.remove();h.remove()});
+        var root=box.parentElement;
+        if(root) [...root.querySelectorAll(".card")].forEach(function(c){var t=c.querySelector("table");if(t&&/Δ semana/.test(t.textContent)&&!box.contains(c))c.remove()});
+        var ch=null;
+        if(!/Liga dos|Liga Europa|Conferência/.test(liga)){try{ch=dadosChances(liga,ent)}catch(e){}}
+        box.insertAdjacentHTML("afterbegin",cartaoHtml(ent,liga,ch,id));
+        var card=document.getElementById(id+"c");
+        if(card) card.querySelectorAll(".ep-seg button").forEach(function(b){b.onclick=function(){
+          card.querySelectorAll(".ep-seg button").forEach(function(x){x.classList.toggle("on",x===b)});
+          card.querySelectorAll("[data-p]").forEach(function(d){d.style.display=d.getAttribute("data-p")===b.getAttribute("data-v")?"":"none"});}});
       }catch(e){}
     },0);
     return `<div id="${id}">${base}</div>`;

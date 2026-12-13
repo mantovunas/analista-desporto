@@ -26,7 +26,7 @@
 #srch .back{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;font-size:15px;padding:8px 0;cursor:pointer}
 #srch .hd{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
 #srch .hd .nm{font-family:var(--serif);font-weight:800;font-size:26px;line-height:1.05}
-#srch .hd img.ph{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#ddd}
+#srch .hd .ph{flex:none}
 #srch .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:10px 0}
 #srch .kp div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 #srch .kp b{display:block;font-size:18px}#srch .kp span{font-size:12px;color:var(--muted)}
@@ -65,7 +65,7 @@
       ((fa&&fa.jogadores)||[]).forEach(p=>{const k=norm(p.n)+"|"+norm(p.eq);vistos.add(k);
         P.push({nome:p.n,k:norm(p.n),pos:p.pos,eq:p.eq,liga:p.liga,preco:p.pr,forma:p.f,cam:p.cam,espn:p.id})});
       (jj||[]).forEach(p=>{const k=norm(p.nome)+"|"+norm(p.equipa);if(vistos.has(k))return;vistos.add(k);
-        P.push({nome:p.nome,k:norm(p.nome),pos:POSN[p.posicao]||POSN[p.posicao_bz]||"",eq:p.equipa,liga:ligaPorId[p.liga_id]||"",cam:p.camisola,idade:p.idade,nac:p.nacionalidade,valor:p.valor_mercado,rating:p.rating})});
+        P.push({nome:p.nome,k:norm(p.nome),pos:POSN[p.posicao]||POSN[p.posicao_bz]||"",eq:p.equipa,liga:ligaPorId[p.liga_id]||"",bz:p.id_bzzoiro,cam:p.camisola,idade:p.idade,nac:p.nacionalidade,valor:p.valor_mercado,rating:p.rating})});
       // clubes: os do site (com jogos) + os do catálogo
       const C=new Map();
       const addC=(n,l)=>{if(!n)return;const k=norm(n);if(!k)return;const o=C.get(k);const EU=/Liga dos Campe|Liga Europa|Confer/;if(o){if(l&&(!o.liga||(EU.test(o.liga)&&!EU.test(l))))o.liga=l}else C.set(k,{nome:n,k,liga:l||""})};
@@ -103,7 +103,7 @@
     const top=["Premier League","La Liga","Serie A","Bundesliga","Ligue 1","Liga Portugal"].filter(l=>CAT.L.includes(l));
     return `<div class="sh">Ligas</div>`+top.map(l=>`<div class="sr" data-liga="${esc(l)}"><span class="ic">🏆</span><div class="tx"><div class="a">${esc(l)}</div></div></div>`).join("");
   }
-  const foto=(p,s)=>p.espn?`<img src="https://a.espncdn.com/i/headshots/soccer/players/full/${p.espn}.png" alt="" width="${s}" height="${s}" loading="lazy" style="border-radius:50%;background:#ddd;object-fit:cover" onerror="this.replaceWith(document.createTextNode('👤'))">`:"👤";
+  const foto=(p,s)=>window.fotoImg?fotoImg({nome:p.nome,eq:p.eq,espn:p.espn,bz:p.bz},"",`width:${s}px;height:${s}px;border-radius:50%;object-fit:cover;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:${Math.round(s*.4)}px;font-weight:800;color:#555;flex:none`):"👤";
 
   /* ---------- detalhe ---------- */
   function ver(html){hist.push(html);document.getElementById("srchBody").innerHTML=`<button class="back" data-back="1" type="button">‹ Voltar</button>`+html;document.getElementById("srch").scrollTop=0}
@@ -126,7 +126,7 @@
     let pos="";if(tb&&tb.L){const i=tb.L.findIndex(e=>sameTeam(e.nome,club));if(i>=0)pos=`${i+1}.º · ${tb.L[i].p} pts`}
     const prox=getJogosBase().filter(j=>!temPlacar(j)&&new Date(j.inicio_utc)>Date.now()-3*3600e3&&(sameTeam(j.casa,club)||sameTeam(j.fora,club))).sort((a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc))[0];
     const colegas=CAT.P.filter(x=>x!==p&&sameTeam(x.eq,club)&&x.pos===p.pos).slice(0,6);
-    let h=`<div class="hd">${p.espn?`<img class="ph" src="https://a.espncdn.com/i/headshots/soccer/players/full/${p.espn}.png" alt="" onerror="this.style.display='none'">`:""}<div><div class="nm">${esc(p.nome)}</div><div class="muted">${esc(POS[p.pos]||"Jogador")} · ${esc(short(club||""))}</div></div></div><div class="kp">`;
+    let h=`<div class="hd">${foto(p,72)}<div><div class="nm">${esc(p.nome)}</div><div class="muted">${esc(POS[p.pos]||"Jogador")} · ${esc(short(club||""))}</div></div></div><div class="kp">`;
     const kp=(v,l)=>v!==undefined&&v!==null&&v!==""?`<div><b>${esc(v)}</b><span>${l}</span></div>`:"";
     h+=kp(p.cam?"#"+p.cam:"","camisola")+kp(p.idade,"anos")+kp(p.nac,"nacionalidade")+kp(p.liga,"liga")+kp(pos,"clube na liga")+kp(p.preco!=null?p.preco.toFixed(1)+" M":"","preço no Fantasy")+kp(p.rating,"rating")+kp(p.valor,"valor de mercado");
     h+=`</div>`;
