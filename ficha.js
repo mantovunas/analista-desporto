@@ -23,7 +23,7 @@
     ".fj .txt{line-height:1.55;font-size:15px}.fj .h2h{display:flex;justify-content:space-around;text-align:center;margin:8px 0}.fj .h2h b{display:block;font-size:26px}",
     ".fj .pbar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:8px 0 4px}.fj .pbar i{display:block;height:100%}",
     ".game .probs{display:grid!important;grid-template-columns:repeat(3,1fr);text-align:center;gap:4px;margin-top:6px}.game .probs span{display:block;text-align:center}",
-    ".game .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}.game .more{text-align:center}",
+    ".game .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}.game .more{text-align:center}.game .top .star{font-size:22px;padding:0 2px 0 6px;margin:-4px -2px -4px 0}",
     ".fj .prow{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:4px;font-weight:700;margin-top:4px}.fj .prow span{display:block}",
     ".fth{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-weight:800}.fth small{margin-left:auto;font-weight:700;color:var(--muted)}",
     ".fpt{position:relative;width:100%;max-width:440px;aspect-ratio:4/5;margin:6px auto 4px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.55);background:repeating-linear-gradient(0deg,#2f8f55 0,#2f8f55 12.5%,#2a8250 12.5%,#2a8250 25%)}",
@@ -69,7 +69,7 @@
     var mid = e.t === "pre" ? '<div class="t">' + fmtHour(k) + "</div>"
       : '<div class="t">' + e.placar + '</div><div class="s">' + (e.t === "in" ? "● " : "") + esc(e.rel) + "</div>";
     return '<div class="card game"' + attrs(r) + ">" +
-      '<div class="top"><span>' + (e.t === "in" ? '<span style="color:var(--bad);font-weight:700">● Em direto</span>' : e.t === "post" ? "Terminado" : "🕗 " + fmtHour(k)) + "</span><span>" + esc(r.liga || "") + "</span></div>" +
+      '<div class="top"><span>' + (e.t === "in" ? '<span style="color:var(--bad);font-weight:700">● Em direto</span>' : e.t === "post" ? "Terminado" : "🕗 " + fmtHour(k)) + "</span><span style=\"display:flex;align-items:center;gap:4px\">" + esc(r.liga || "") + (e.j && e.j.id ? starBtn(e.j.id, e.j.slug, r.casa, r.fora) : "") + "</span></div>" +
       '<div class="mrow"><div class="tm"><span class="team-icon">' + clubIconImg(r.casa, 36) + '</span><span class="tn">' + esc(short(r.casa)) + "</span></div>" +
       '<div class="mid ' + (e.t === "in" ? "live" : "") + '">' + (e.t === "pre" ? '<div class="s" style="margin:0 0 4px">vs</div>' : "") + mid + "</div>" +
       '<div class="tm"><span class="team-icon">' + clubIconImg(r.fora, 36) + '</span><span class="tn">' + esc(short(r.fora)) + "</span></div></div>" +
@@ -270,7 +270,7 @@
       }).join("") + "</div></div>";
     }
     var A = col(rh, hn), B = col(ra, an);
-    return A || B ? '<details class="card" style="margin-top:10px"><summary><b>Suplentes</b></summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;font-size:13px">' + A + B + "</div></details>" : "";
+    return A || B ? '<details open class="card" style="margin-top:10px"><summary><b>Suplentes ▾</b></summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;font-size:13px">' + A + B + "</div></details>" : "";
   };
   function liveHtml(js, casa, fora) {
     var h = "";
@@ -343,15 +343,20 @@
   window.renderAoVivo = function (L) {
     var nt = ""; try { nt = renderNotif(); } catch (e) { }
     var J = jogosHoje().map(function (o) { return { o: o, s: estadoDe(o) }; });
-    var vivos = J.filter(function (x) { return x.s.t === "in"; }), prox = J.filter(function (x) { return x.s.t === "pre"; }), fim = J.filter(function (x) { return x.s.t === "post"; });
-    var h = '<div class="lead" style="padding-bottom:6px"><div class="k">' + (vivos.length ? '<span style="color:var(--bad)">● Agora a decorrer</span>' : "Jogos de hoje") + '</div><div class="big"><span class="n" style="font-size:clamp(90px,28vw,150px)">' + (vivos.length || J.length) + '</span></div><div class="cap">' +
-      (vivos.length ? (vivos.length === 1 ? "jogo em direto" : "jogos em direto") + " · " + J.length + " hoje" : (J.length === 1 ? "jogo hoje" : "jogos hoje")) + "</div></div>";
-    if (!J.length) h += empty("Sem jogos para hoje.");
-    h += grupo("● A decorrer agora", vivos, "var(--bad)") + grupo("Por começar", prox) + grupo("Terminados hoje", fim);
-    h += '<div class="muted" style="margin:6px 0 14px">Todos os jogos de hoje. Passam a ao vivo sozinhos quando começam e atualizam de 8 em 8 segundos. Toca num jogo para ver a ficha. Fonte: ESPN (não oficial).</div>';
+    var vivos = J.filter(function (x) { return x.s.t === "in"; }), prox = J.filter(function (x) { return x.s.t === "pre" && (function (d) { return d <= 30 * 60000 && d > -10 * 60000; })(new Date(x.o.inicio_utc) - Date.now()); }), fim = J.filter(function (x) { return x.s.t === "post"; });
+    var h = '<div class="lead" style="padding-bottom:6px"><div class="k">' + (vivos.length ? '<span style="color:var(--bad)">● Agora a decorrer</span>' : "Jogos de hoje") + '</div><div class="big"><span class="n" style="font-size:clamp(90px,28vw,150px)">' + (vivos.length || prox.length) + '</span></div><div class="cap">' +
+      (vivos.length ? (vivos.length === 1 ? "jogo em direto" : "jogos em direto") + " · " + J.length + " hoje" : (prox.length === 1 ? "jogo a começar" : "jogos a começar")) + "</div></div>";
+    if (!vivos.length && !prox.length) h += empty("Neste momento não há jogos a decorrer nem a começar nos próximos 30 minutos. Vê os jogos de hoje e de amanhã na aba Hoje.");
+    h += grupo("● A decorrer agora", vivos, "var(--bad)") + grupo("A começar em menos de 30 minutos", prox);
+    h += '<div class="muted" style="margin:6px 0 14px">Só jogos a decorrer ou a começar em menos de 30 minutos. Passam a ao vivo sozinhos quando começam e atualizam de 8 em 8 segundos. Toca num jogo para ver a ficha. Fonte: ESPN (não oficial).</div>';
     return nt + h;
   };
 
+  var rnOrig = window.rerenderNotif;
+  window.rerenderNotif = function () {
+    if (rnOrig) rnOrig();
+    document.querySelectorAll("button.star[data-star]").forEach(function (b) { var d = b.dataset; if (b.closest("#aovivo")) return; b.outerHTML = starBtn(d.star, d.slug, d.casa, d.fora, b.classList.contains("big")); });
+  };
   document.addEventListener("click", function (e) {
     if (e.target.closest && e.target.closest("button")) return;
     var c = e.target.closest && e.target.closest("[data-fj]");

@@ -60,7 +60,12 @@ nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);col
 nav button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 nav button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section{display:none;padding-top:14px}
-section.on{display:block}
+section.on{display:block;animation:secIn .28s ease both}
+@keyframes secIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+nav button{transition:color .2s ease,background-color .2s ease,border-color .2s ease}
+.card,.btn,.chip,.dstrip-b,.game{transition:transform .15s ease,box-shadow .2s ease,background-color .2s ease,opacity .2s ease}
+.btn:active,.dstrip-b:active,.chip:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){section.on{animation:none}*{transition:none!important}}
 h2{font-size:16px;margin:22px 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
@@ -288,7 +293,7 @@ footer a{color:var(--accent)}
 .news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;justify-content:center}
 .news-card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s ease,box-shadow .15s ease;max-width:380px;margin:0 auto}
 .news-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
-.news-img{width:100%;height:160px;object-fit:cover;background:var(--line)}
+.news-img{width:100%;height:160px;object-fit:cover;object-position:center 30%;background:var(--line)}
 .news-content{padding:14px;display:flex;flex-direction:column;flex:1}
 .news-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px}
 .news-cat{font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;font-size:11px;letter-spacing:.02em;text-transform:uppercase}
@@ -658,9 +663,11 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   </div>
   <div class="brand">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="34" height="34"><rect width="32" height="32" rx="9" fill="var(--accent)"/><circle cx="16" cy="16" r="9" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="22.5" cy="9.5" r="2.6" fill="#ffd23f"/></svg></div>
-    <div><h1>Radar do Golo</h1><div class="sub" id="upd">a carregar…</div></div>
+    <div><h1>Radar do Golo</h1><div class="sub" id="upd" style="display:none"></div></div>
   </div>
 </header>
+<style id="adCss">.ad-slot{display:none;max-width:728px;margin:14px auto;text-align:center;min-height:90px}.ads-on .ad-slot{display:block}.ad-slot::before{content:"Publicidade";display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}.ad-slot .ad-in{min-height:90px;border:1px dashed var(--line,#ccc)}</style>
+<div class="ad-slot" data-slot="topo"><div class="ad-in"></div></div>
 <nav role="tablist" aria-label="Secções">
   <button role="tab" aria-selected="true" data-t="hoje">Hoje</button>
   <button role="tab" aria-selected="false" data-t="aovivo">Ao vivo</button>
@@ -668,6 +675,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
   <button role="tab" aria-selected="false" data-t="ligas">Ligas</button>
   <button role="tab" aria-selected="false" data-t="fantasy">Fantasy</button>
+  <button role="tab" aria-selected="false" data-t="homem">Homem do jogo</button>
   <button role="tab" aria-selected="false" data-t="noticias">Notícias</button>
 </nav>
 
@@ -677,10 +685,13 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <section id="epoca"></section>
 <section id="ligas"></section>
 <section id="fantasy"></section>
+<section id="homem"></section>
 <section id="noticias"></section>
+<div class="ad-slot" data-slot="rodape"><div class="ad-in"></div></div>
 <dialog id="dlg"></dialog>
 
 <footer>
+  <div class="muted" style="font-size:12px;margin-bottom:6px">🕒 Horas no teu fuso horário: <span id="tzNome"></span></div>
   Estimativas estatísticas, não garantem resultados. Aposta com responsabilidade.<br>
   Radar do Golo · previsões gravadas <b>antes</b> dos jogos e públicas:
   <a id="repo" href="https://github.com/mantovunas/analista-desporto/commits/main/historico">ver o histórico de alterações</a>;
@@ -693,7 +704,8 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 const REPO = "mantovunas/analista-desporto";
 const ON_PAGES = /github\.io$/.test(location.hostname);
 const base = ON_PAGES ? `https://raw.githubusercontent.com/${REPO}/main/historico/` : "historico/";
-const TZ = "Europe/Lisbon";
+window.addEventListener("DOMContentLoaded",()=>{const e=document.getElementById("tzNome");if(e)e.textContent=TZ.replace(/_/g," ")});
+const TZ = (function(){try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z){new Intl.DateTimeFormat("pt-PT",{timeZone:z});return z}}catch(e){}return "Europe/Lisbon"})();   // horas ajustadas ao local de quem abre o site
 const C = {home:"var(--home)", draw:"var(--draw)", away:"var(--away)"};
 const PAL = ["#2f6fd6","#d9a300","#2e9e4f","#d64545","#8a5cd0","#14a5a5","#e07b2a"];
 
@@ -1891,11 +1903,22 @@ function similaridade(a, b) {
 }
 
 /* ---------- Notícias ---------- */
+async function juntaProprias(N){
+  try{
+    const r=await fetchWithTimeout("site/data/news_proprias.json?t="+Math.floor(Date.now()/60000),{},8000);
+    if(!r.ok) return N;
+    const P=(await r.json()).news||[];
+    if(!P.length) return N;
+    N=N||{};N.news=[...P,...(N.news||[])];
+    N.filters=N.filters||{};
+  }catch(e){}
+  return N;
+}
 async function loadNews(){
   try{
     const res = await fetchWithTimeout("site/data/news_final.json?t=" + Math.floor(Date.now()/60000), {}, 10000);
-    if(!res.ok) return {};
-    return await res.json();
+    if(!res.ok) return await juntaProprias({});
+    return await juntaProprias(await res.json());
   }catch(e){
     console.warn("Erro a carregar notícias:", e);
     return {};
@@ -2136,10 +2159,10 @@ function formatDateGroup(dt){
 }
 
 function newsCard(n, idx){
-  const catLabel = n.category_labels?.[n.category] || n.category;
-  const catColor = n.category_colors?.[n.category] || "#6d4aff";
+  const catLabel = n.category_labels?.[n.category] || NEWS_STATE.rawData?.category_labels?.[n.category] || String(n.category||"").replace(/_/g," ").replace(/^./,m=>m.toUpperCase());
+  const catColor = n.category_colors?.[n.category] || NEWS_STATE.rawData?.category_colors?.[n.category] || "#6d4aff";
   const timeAgo = formatTimeAgo(n.published_at || n.processed_at);
-  const img = n.image_url ? `<img src="${escHtml(n.image_url)}" alt="" class="news-img" loading="lazy" onerror="this.style.display='none'">` : "";
+  const img = n.image_url ? `<img src="${escHtml(n.image_url)}" alt="" class="news-img" loading="lazy" onload="if(this.naturalWidth<480||this.naturalHeight<240)this.style.display='none'" onerror="this.style.display='none'">` : "";
   const clubIcon = clubIconForNews(n, 24);
   const typeBadge = getNewsTypeBadge(n);
 
@@ -2147,10 +2170,8 @@ function newsCard(n, idx){
     ${img}
     <div class="news-content">
       <div class="news-meta">
-        ${clubIcon ? `<span class="news-club-icon">${clubIcon}</span>` : ""}
         <span class="news-cat" style="background:${catColor}">${escHtml(catLabel)}</span>
         <span class="news-time">${timeAgo}</span>
-        ${typeBadge}
       </div>
       <h3 class="news-title">${escHtml(n.title)}</h3>
       <p class="news-summary">${escHtml(n.summary || n.subtitle || "")}</p>
@@ -2165,8 +2186,8 @@ function newsCard(n, idx){
 // Modal de detalhe - mostra versão IA completa (900px/90vh com margens, artigo completo PT-PT, só scroll vertical)
 function openNewsModal(n){
   const dlg = document.getElementById("dlg");
-  const catLabel = n.category_labels?.[n.category] || n.category;
-  const catColor = n.category_colors?.[n.category] || "#6d4aff";
+  const catLabel = n.category_labels?.[n.category] || NEWS_STATE.rawData?.category_labels?.[n.category] || String(n.category||"").replace(/_/g," ").replace(/^./,m=>m.toUpperCase());
+  const catColor = n.category_colors?.[n.category] || NEWS_STATE.rawData?.category_colors?.[n.category] || "#6d4aff";
   const clubIcons = (n.clubs||[]).slice(0,3).map(c => clubIconImg(c, 28, {noBg:true, noWrap:true, radius:0, shadow:false})).join("");
   const players = (n.players||[]).slice(0,5).join(", ");
   const tags = (n.tags||[]).slice(0,5).join(", ");
@@ -2197,9 +2218,7 @@ function openNewsModal(n){
     ${img}
     <div style="padding:24px;max-width:100%;box-sizing:border-box">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        ${clubIcons ? `<span class="news-club-icons">${clubIcons}</span>` : ""}
         <span class="news-cat" style="background:${catColor};color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase">${escHtml(catLabel)}</span>
-        ${typeBadge}
       </div>
       <h2 style="margin:8px 0 16px;font-size:clamp(22px,3vw,28px);line-height:1.25;max-width:100%;word-wrap:break-word;overflow-wrap:break-word;color:var(--ink)">${escHtml(n.title)}</h2>
       ${n.subtitle ? `<p style="color:var(--muted);margin:0 0 16px;font-size:16px;line-height:1.6;max-width:100%;word-wrap:break-word;overflow-wrap:break-word">${escHtml(n.subtitle)}</p>` : ""}
@@ -2210,7 +2229,7 @@ function openNewsModal(n){
 
       <!-- Fonte original no rodapé -->
       <div class="news-detail-meta" style="font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;box-sizing:border-box;line-height:1.6">
-        <span>📰 Artigo escrito pela IA baseado em: <a href="${escHtml(n.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:underline">${escHtml(n.source)}</a></span>
+        ${n.original?`<span>✍️ Artigo original da redação do Radar do Golo, escrito a partir de resultados reais</span>`:`<span>📰 Artigo escrito pela IA baseado em: <a href="${escHtml(n.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:underline">${escHtml(n.source)}</a></span>`}
         ${n.source_country ? `<span>🌍 ${escHtml(n.source_country)}</span>` : ""}
         <span>📅 Publicado original: ${formatDateFull(n.published_at)}</span>
         <span>⚙️ Processado: ${formatDateFull(n.processed_at)}</span>
@@ -2423,14 +2442,14 @@ function renderNoticias(newsData){
     <h2>Notícias de Futebol</h2>
     <div class="news-filters-row">
       <div class="news-filters">
-        <select id="newsCatFilter" title="Filtrar por categoria da notícia"><option value="">Todas as categorias</option>${cats.map(c=>`<option value="${escHtml(c)}">${escHtml(c)}</option>`).join("")}</select>
-        <select id="newsLeagueFilter" title="Filtrar por liga/competição"><option value="">Todas as ligas</option>${leagues.map(l=>`<option value="${escHtml(l)}">${escHtml(l)}</option>`).join("")}</select>
+        <select id="newsCatFilter" title="Filtrar por categoria da notícia"><option value="">Todas as secções</option>${cats.map(c=>`<option value="${escHtml(c)}">${escHtml((newsData.category_labels||{})[c]||c.replace(/_/g," ").replace(/^./,m=>m.toUpperCase()))}</option>`).join("")}</select>
+        <select id="newsLeagueFilter" title="Filtrar por liga/competição" style="display:none"><option value="">Todas as ligas</option>${leagues.map(l=>`<option value="${escHtml(l)}">${escHtml(l)}</option>`).join("")}</select>
         <select id="newsClubFilter" title="Filtrar por clube mencionado"><option value="">Todos os clubes</option>${clubs.map(c=>`<option value="${escHtml(c)}">${escHtml(c)}</option>`).join("")}</select>
         <input type="search" id="newsSearch" placeholder="Pesquisar título, resumo, conteúdo..." title="Pesquisa no título, subtítulo, resumo, conteúdo e clubes">
         <select id="newsSortFilter" title="Ordenar notícias">
           <option value="recente">Mais recentes</option>
           <option value="antigo">Mais antigas</option>
-          <option value="relevancia">Por relevância (fiabilidade)</option>
+          <option value="relevancia">Mais relevantes</option>
         </select>
       </div>
     </div>
@@ -2637,15 +2656,25 @@ function ligaCanon(n){n=String(n||"").trim();return LIGA_ALIAS[n.toLowerCase()]|
 function ligaRank(n){const i=LIGA_ORDEM.indexOf(ligaCanon(n));return i<0?999:i}
 const ligaCmp=(a,b)=>ligaRank(a)-ligaRank(b)||ligaCanon(a).localeCompare(ligaCanon(b),'pt');
 
+function diasStrip(sel){
+  const nm=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];let b="";
+  for(let i=0;i<7;i++){
+    const d=new Date(Date.now()+i*86400000),k=dayKey(d);
+    const w=i===0?"Hoje":i===1?"Amanhã":nm[new Date(k+"T12:00:00").getDay()];
+    b+=`<button type="button" class="dstrip-b${k===sel?" on":""}" data-dia="${k}"><span>${w}</span><b>${k.slice(8)}</b></button>`;
+  }
+  return `<style>.dstrip{display:flex;gap:6px;overflow-x:auto;margin:10px 0;padding-bottom:4px;scrollbar-width:none}.dstrip::-webkit-scrollbar{display:none}.dstrip-b{flex:none;min-width:58px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}.dstrip-b span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.dstrip-b b{font-size:18px}.dstrip-b.on{background:var(--ink);color:var(--bg,#fff)}</style><div class="dstrip">${b}</div>`;
+}
 function renderHoje(P){
   const now=new Date();
-  const today=dayKey(now);
+  const today=window.HOJE_DIA||dayKey(now);
+  const ehHoje=today===dayKey(now);
 
   // Jogos analisados de hoje (apenas hoje)
   const up=P.filter(r=>r.estado==="pendente"&&dayKey(new Date(r.inicio_utc))===today).sort((a,b)=>a.inicio_utc.localeCompare(b.inicio_utc));
 
   // Jogos europeus de HOJE (Champions, Europa, Conference)
-  const jogosEuropa = getJogosEuropaHoje(DATA.J, 1).filter(j => dayKey(new Date(j.inicio_utc)) === today)
+  const jogosEuropa = getJogosEuropaHoje(DATA.J, 8).filter(j => dayKey(new Date(j.inicio_utc)) === today)
     .map(j => ({...j, liga: j.competencia || j.liga || "", data_utc: j.inicio_utc}));   // sem "liga" o cartão ficava em branco
 
   // Jogos de fixtures de HOJE (todas as ligas) - para ligas que o bot não analisa
@@ -2672,7 +2701,8 @@ function renderHoje(P){
   }
   upCombined.sort((a,b)=>dataDe(a)-dataDe(b));
 
-  let h="";
+  let h=diasStrip(today);
+  const nomeDia=ehHoje?"hoje":new Intl.DateTimeFormat("pt-PT",{weekday:"long",day:"numeric",month:"long",timeZone:TZ}).format(new Date(today+"T12:00:00"));
   // "Jogo do dia" = só jogos de HOJE com probabilidades
   let cand=upCombined.filter(r=>fin(r)&&new Date(r.inicio_utc||r.data_utc||r.data)>new Date(now.getTime()+30*60e3));
   if(cand.length){
@@ -2694,10 +2724,10 @@ function renderHoje(P){
     // agrupado por competição, da mais relevante para a menos; dentro de cada uma, por hora
     const porLigaHoje=new Map();
     todosComPrevisao.forEach(r=>{const l=ligaCanon(r.liga);(porLigaHoje.get(l)||porLigaHoje.set(l,[]).get(l)).push(r)});
-    h+=`<h2>Jogos de hoje (${todosComPrevisao.length} jogos)</h2>`+[...porLigaHoje.keys()].sort(ligaCmp).map(l=>
+    h+=`<h2>Jogos de ${esc(nomeDia)} (${todosComPrevisao.length} jogos)</h2>`+[...porLigaHoje.keys()].sort(ligaCmp).map(l=>
       `<h3 class="liga-h">${esc(l||"Outros jogos")}</h3>`+porLigaHoje.get(l).map(gameCard).join("")).join("");
   } else {
-    h=empty("Sem jogos para hoje.");
+    h+=empty("Sem jogos para "+nomeDia+".");
   }
 
   return h;
@@ -2859,12 +2889,6 @@ function renderNotif(){
   let x=`<h2>🔔 Avisos de golos</h2><div class="card"><div>${n?`A seguir <b>${n}</b> ${n===1?"jogo":"jogos"} com ★. ${PUSH_SUB?"Os avisos chegam a este telemóvel: golos, intervalo e fim de jogo.":"Falta ativar os avisos neste telemóvel."}`:"Toca na ☆ ao lado de um jogo para receberes avisos de golos, intervalo e fim de jogo."}</div>`;
   if(PUSH_MSG) x+=`<div class="muted" style="margin-top:8px;color:var(--bad)">${esc(PUSH_MSG)}</div>`;
   x+=!PUSH_SUB?`<button class="nbtn p" id="pushOn">Ativar avisos</button>`:`<button class="nbtn" id="pushTest">Enviar aviso de teste</button><button class="nbtn" id="pushOff">Desligar</button>`;
-  if(games.length){
-    const by={};games.forEach(g=>{(by[g.liga]??=[]).push(g)});
-    x+=`<details id="notifList" style="margin-top:12px"${NOTIF_OPEN?" open":""}><summary><b>Escolher jogos</b> <span class="muted">(${games.length} hoje)</span></summary>`;
-    for(const l in by) x+=`<div class="muted" style="margin:12px 0 2px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:11px">${esc(l)}</div>`+by[l].map(g=>`<div class="res"><div class="m"><b>${esc(short(g.casa))}</b> vs <b>${esc(short(g.fora))}</b><div class="muted">${g.estado==="in"?`<b style="color:var(--bad)">${esc(g.relogio)}</b> · ${g.golos_casa}–${g.golos_fora}`:fmtHour(new Date(g.inicio_utc))}</div></div>${starBtn(g.id,g.slug,g.casa,g.fora)}</div>`).join("");
-    x+=`</details>`;
-  }
   return x+`</div>`;
 }
 document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="notifList")NOTIF_OPEN=e.target.open},true);
@@ -2911,7 +2935,7 @@ function renderAoVivoMain(L){
 
 /* ===== Ficha do jogo (ESPN summary): golos/cartões, estatísticas e onzes ===== */
 const STAT_PT=[["possessionPct","Posse de bola (%)"],["totalShots","Remates"],["shotsOnTarget","Remates à baliza"],["wonCorners","Cantos"],["foulsCommitted","Faltas"],["yellowCards","Cartões amarelos"],["redCards","Cartões vermelhos"],["offsides","Foras de jogo"],["saves","Defesas"],["accuratePasses","Passes certos"],["passPct","Precisão de passe"]];
-const EV_ICON=t=>{t=(t||"").toLowerCase();return t.includes("goal")?"⚽":t.includes("red")?"🟥":t.includes("yellow")?"🟨":t.includes("substitution")?"🔁":t.includes("penalty")?"🎯":"•"};
+const EV_ICON=t=>{t=(t||"").toLowerCase();return /own goal/.test(t)?"⚽":/red card|second yellow/.test(t)?"🟥":/yellow card/.test(t)?"🟨":/substitution/.test(t)?"🔁":/penalty/.test(t)&&/miss|saved|missed/.test(t)?"❌":/goal|scored/.test(t)?"⚽":/penalty/.test(t)?"🎯":/var/.test(t)?"📺":"•"};
 let FICHA_T=null,FICHA_CUR={};
 function closeFicha(){const f=document.getElementById("ficha");if(f)f.remove();clearInterval(FICHA_T);FICHA_T=null;document.body.style.overflow=""}
 async function openFicha(slug,id){
@@ -3170,7 +3194,10 @@ function _calcTabela(liga){
   // junta nomes do mesmo clube (mesmo nome ou um contido no outro; "Sheffield United" ≠ "Sheffield Wednesday")
   const nomes=[...new Set(jogos.flatMap(j=>[j.casaK,j.foraK]))].sort((a,b)=>b.length-a.length);
   const rep=new Map();
-  nomes.forEach(n=>{const k=nr(n);const c=nomes.find(m=>rep.get(m)===m&&(nr(m)===k||(k.length>3&&nr(m).includes(k))));rep.set(n,c||n)});
+  const ALIAS_T=(a,b)=>{const x=nr(a),y=nr(b),P=[["psv","psv eindhoven"],["az","az alkmaar"],["nec","nec nijmegen"],["nec","nijmegen"],["nec nijmegen","nijmegen"]];return P.some(q=>(x===q[0]&&y===q[1])||(x===q[1]&&y===q[0]))};
+  const STOPW=new Set("fc cf ac as ss ssc afc sc rc rcd cd ud sd club calcio de la le the fk sk bv vfl vfb sv tsg fsv us og fcsb ca ao sl vv".split(" "));
+  const nucleo=n=>nr(n).split(/[\s.\-]+/).filter(w=>w&&!STOPW.has(w)&&!/^\d+$/.test(w)).join(" ");
+  nomes.forEach(n=>{const k=nucleo(n)||nr(n);const c=nomes.find(m=>rep.get(m)===m&&(nr(m)===nr(n)||(nucleo(m)||nr(m))===k||ALIAS_T(m,n)));rep.set(n,c||n)});
   const T={}, t=n=>T[rep.get(n)]??=({nome:rep.get(n),j:0,v:0,e:0,d:0,gm:0,gs:0,p:0});
   feitos.forEach(g=>{const a=t(g.casaK),b=t(g.foraK),x=+g.golos_casa,y=+g.golos_fora;
     a.j++;b.j++;a.gm+=x;a.gs+=y;b.gm+=y;b.gs+=x;
@@ -5384,6 +5411,7 @@ function draw(){
     renderFantasyHub();
   }
 }
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".dstrip-b");if(!b)return;window.HOJE_DIA=b.dataset.dia;draw()});
 document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b===btn));
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===btn.dataset.t));
@@ -5419,6 +5447,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   // news_final.json está em site/data/ não em historico/
   let N={};
   try{const r=await fetchWithTimeout("site/data/news_final.json?t="+Math.floor(Date.now()/60000), {}, 10000); if(r.ok) N=await r.json();}catch(e){}
+  N=await juntaProprias(N);
   DATA={P,K,S,E,X,G,F,N,J:F,L:await loadLive(),PL:await loadPlacar()};
 
   // Pré-carrega ícones de todas as equipas conhecidas
@@ -5443,7 +5472,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
   let visto="";try{visto=localStorage.getItem("radar_visto")||""}catch(e){}
   if(!getTeam()&&!visto) openTeamDialog(true);
   const last=P.map(r=>r.enviado_em).filter(Boolean).sort().pop();
-    document.getElementById("upd").textContent=last?"Última análise: "+new Date(last).toLocaleString("pt-PT",{dateStyle:"long",timeStyle:"short",timeZone:TZ}):"Ainda sem dados";
+    document.getElementById("upd").style.display="none";
   const h=location.hash.slice(1);
   if (h.startsWith('fantasy')) {
     const subTab = h.split('/')[1];
@@ -5655,7 +5684,9 @@ async function amigosOpenTeamEditor() {
 })();
 </script>
 <script src="fotos.js"></script>
+<script src="resultados.js"></script>
 <script src="ficha.js"></script>
+<script src="homem.js"></script>
 <script src="fantasy/fantasy.js"></script>
 <script src="epoca.js"></script>
 <script src="pesquisa.js"></script>
