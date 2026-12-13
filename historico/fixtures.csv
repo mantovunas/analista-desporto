@@ -289,16 +289,16 @@ conference,2026-12-10T20:00:00+00:00,Hajduk Split,FC Nordsjælland,None,,,,,
 conference,2026-12-10T20:00:00+00:00,Heart of Midlothian,Borac Banja Luka,None,,,,,
 conference,2026-12-10T20:00:00+00:00,Mjällby AIF,Pafos,None,,,,,
 conference,2026-12-10T20:00:00+00:00,Sint-Truidense,Ajax Amsterdam,None,,,,,
-Bundesliga,2026-12-11T19:30:00Z,Hamburger SV,FC Schalke 04,13,,,,,
-Serie A,2026-12-11T19:45:00Z,Udinese Calcio,Frosinone Calcio,15,,,,,
-Ligue 1,2026-12-11T19:45:00Z,AJ Auxerre,Toulouse FC,14,,,,,
+Bundesliga,2026-12-11T19:30:00Z,Hamburger SV,FC Schalke 04,13,,,terminado,1,3
+Serie A,2026-12-11T19:45:00Z,Udinese Calcio,Frosinone Calcio,15,,,terminado,2,3
+Ligue 1,2026-12-11T19:45:00Z,AJ Auxerre,Toulouse FC,14,,,terminado,1,1
 La Liga,2026-12-11T20:00:00Z,Elche CF,Sevilla FC,16,,,terminado,0,0
-Championship,2026-12-11T20:00:00Z,Bolton Wanderers FC,Wrexham AFC,21,,,,,
-Liga Portugal,2026-12-11T20:15:00Z,Académico de Viseu FC,FC Arouca,14,,,,,
+Championship,2026-12-11T20:00:00Z,Bolton Wanderers FC,Wrexham AFC,21,,,terminado,1,0
+Liga Portugal,2026-12-11T20:15:00Z,Académico de Viseu FC,FC Arouca,14,,,terminado,1,1
 Championship,2026-12-12T12:30:00Z,Preston North End FC,Middlesbrough FC,21,,,terminado,1,3
 Championship,2026-12-12T12:30:00Z,Queens Park Rangers FC,Watford FC,21,,,terminado,3,2
 Championship,2026-12-12T12:30:00Z,Stoke City FC,West Bromwich Albion FC,21,,,terminado,1,0
-La Liga,2026-12-12T13:00:00Z,Levante UD,Deportivo Alavés,16,,,,,
+La Liga,2026-12-12T13:00:00Z,Levante UD,Deportivo Alavés,16,,,terminado,3,3
 Serie A,2026-12-12T14:00:00Z,Cagliari Calcio,Venezia FC,15,,,terminado,0,0
 Bundesliga,2026-12-12T14:30:00Z,SC Paderborn 07,SV 07 Elversberg,13,,,terminado,1,4
 Bundesliga,2026-12-12T14:30:00Z,VfB Stuttgart,1. FC Union Berlin,13,,,terminado,2,1
@@ -314,24 +314,24 @@ Championship,2026-12-12T15:00:00Z,Portsmouth FC,Birmingham City FC,21,,,terminad
 Championship,2026-12-12T15:00:00Z,Sheffield United FC,Burnley FC,21,,,terminado,3,0
 Championship,2026-12-12T15:00:00Z,Wolverhampton Wanderers FC,Millwall FC,21,,,terminado,1,1
 Championship,2026-12-12T15:00:00Z,Cardiff City FC,Southampton FC,21,,,terminado,4,1
-La Liga,2026-12-12T15:15:00Z,Villarreal CF,Rayo Vallecano de Madrid,16,,,,,
+La Liga,2026-12-12T15:15:00Z,Villarreal CF,Rayo Vallecano de Madrid,16,,,terminado,2,0
 Liga Portugal,2026-12-12T15:30:00Z,GD Estoril Praia,CD Santa Clara,14,,,terminado,2,0
 Eredivisie,2026-12-12T15:30:00Z,FC Utrecht,Fortuna Sittard,16,,,terminado,1,0
-Ligue 1,2026-12-12T16:15:00Z,Paris Saint-Germain FC,Paris FC,14,,,,,
-Serie A,2026-12-12T17:00:00Z,US Lecce,US Sassuolo Calcio,15,,,,,
-Premier League,2026-12-12T17:30:00Z,Manchester City FC,Chelsea FC,15,,,,,
-La Liga,2026-12-12T17:30:00Z,Málaga CF,FC Barcelona,16,,,,,
-Bundesliga,2026-12-12T17:30:00Z,Borussia Mönchengladbach,Eintracht Frankfurt,13,,,,,
-Eredivisie,2026-12-12T17:45:00Z,SC Heerenveen,Go Ahead Eagles,16,,,,,
-Liga Portugal,2026-12-12T18:00:00Z,CS Marítimo,Rio Ave FC,14,,,,,
-Serie A,2026-12-12T19:45:00Z,Como 1907,Bologna FC 1909,15,,,,,
-Ligue 1,2026-12-12T19:45:00Z,OGC Nice,Racing Club de Lens,14,,,,,
-Ligue 1,2026-12-12T19:45:00Z,Angers SCO,RC Strasbourg Alsace,14,,,,,
-Ligue 1,2026-12-12T19:45:00Z,Stade Brestois 29,ES Troyes AC,14,,,,,
-Ligue 1,2026-12-12T19:45:00Z,Le Havre AC,Le Mans FC,14,,,,,
-La Liga,2026-12-12T20:00:00Z,Real Betis Balompié,Real Racing Club de Santander,16,,,,,
-Eredivisie,2026-12-12T20:00:00Z,PEC Zwolle,SBV Excelsior,16,,,,,
-Liga Portugal,2026-12-12T20:30:00Z,Gil Vicente FC,Sporting Clube de Portugal,14,,,,,
+Ligue 1,2026-12-12T16:15:00Z,Paris Saint-Germain FC,Paris FC,14,,,terminado,2,0
+Serie A,2026-12-12T17:00:00Z,US Lecce,US Sassuolo Calcio,15,,,terminado,0,1
+Premier League,2026-12-12T17:30:00Z,Manchester City FC,Chelsea FC,15,,,terminado,3,3
+La Liga,2026-12-12T17:30:00Z,Málaga CF,FC Barcelona,16,,,terminado,0,6
+Bundesliga,2026-12-12T17:30:00Z,Borussia Mönchengladbach,Eintracht Frankfurt,13,,,terminado,2,2
+Eredivisie,2026-12-12T17:45:00Z,SC Heerenveen,Go Ahead Eagles,16,,,terminado,3,0
+Liga Portugal,2026-12-12T18:00:00Z,CS Marítimo,Rio Ave FC,14,,,terminado,1,2
+Serie A,2026-12-12T19:45:00Z,Como 1907,Bologna FC 1909,15,,,terminado,2,1
+Ligue 1,2026-12-12T19:45:00Z,OGC Nice,Racing Club de Lens,14,,,terminado,1,2
+Ligue 1,2026-12-12T19:45:00Z,Angers SCO,RC Strasbourg Alsace,14,,,terminado,1,0
+Ligue 1,2026-12-12T19:45:00Z,Stade Brestois 29,ES Troyes AC,14,,,terminado,0,1
+Ligue 1,2026-12-12T19:45:00Z,Le Havre AC,Le Mans FC,14,,,terminado,2,0
+La Liga,2026-12-12T20:00:00Z,Real Betis Balompié,Real Racing Club de Santander,16,,,terminado,1,1
+Eredivisie,2026-12-12T20:00:00Z,PEC Zwolle,SBV Excelsior,16,,,terminado,0,2
+Liga Portugal,2026-12-12T20:30:00Z,Gil Vicente FC,Sporting Clube de Portugal,14,,,terminado,0,4
 Eredivisie,2026-12-13T11:15:00Z,PSV,Telstar 1963,16,,,,,
 Serie A,2026-12-13T11:30:00Z,SS Lazio,AS Roma,15,,,,,
 La Liga,2026-12-13T13:00:00Z,Club Atlético de Madrid,Valencia CF,16,,,,,
