@@ -289,9 +289,17 @@
   /* ---------- catálogo ---------- */
   async function carregarCatalogo() {
     if (FG.cat) return;
-    var r = await fetch("fantasy/jogadores_fantasy.json?t=" + Math.floor(agora() / 600000));
-    if (!r.ok) throw new Error("Catálogo do Fantasy ainda não existe (corre o workflow 'Fantasy - atualizar catálogo').");
-    var j = await r.json();
+    var urls = ["fantasy/jogadores_fantasy.json?t=" + Math.floor(agora() / 600000), "fantasy/jogadores_fantasy.json?v=" + agora(),
+      "https://cdn.jsdelivr.net/gh/mantovunas/analista-desporto@main/fantasy/jogadores_fantasy.json"], j = null, ult = "";
+    for (var ui = 0; ui < urls.length && !j; ui++) {
+      try {
+        var r = await fetch(urls[ui], { cache: ui === 0 ? "default" : "no-store" });
+        if (!r.ok) { ult = "HTTP " + r.status; continue; }
+        var tx = await r.text();
+        j = JSON.parse(tx);
+      } catch (e) { ult = String(e && e.message || e); j = null; }
+    }
+    if (!j) throw new Error("Não consegui carregar a lista de jogadores (" + ult + "). Tenta outra vez dentro de instantes.");
     if (!j.jogadores || !j.jogadores.length) throw new Error("Catálogo vazio.");
     FG.cat = j.jogadores; FG.orc = j.orcamento || ORC_DEFAULT; FG.rondasCat = j.rondas || [];
     FG.byId = {}; FG.cat.forEach(function (p) { FG.byId[p.id] = p; });
