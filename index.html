@@ -671,6 +671,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
     <div><h1>Radar do Golo</h1><div class="sub" id="upd" style="display:none"></div></div>
   </div>
 </header>
+<style id="jlCss">.jl{padding:12px 14px}.jl-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px}.jl-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}.jl-t{display:flex;align-items:center;gap:8px;min-width:0}.jl-t.jl-f{justify-content:flex-end;text-align:right}.jl-n{font-weight:700;font-size:14px;line-height:1.15;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.jl .team-icon{flex:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center}.jl .team-icon img{max-width:26px;max-height:26px;object-fit:contain}.jl-sc{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--bg);border-radius:10px;padding:2px 8px}.jl-sc i{font-style:normal;color:var(--muted);margin:0 2px}.jl-h{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap;background:var(--bg);border-radius:10px;padding:3px 10px}</style>
 <style id="adCss">.ad-slot{display:none;max-width:728px;margin:14px auto;text-align:center;min-height:90px}.ads-on .ad-slot{display:block}.ad-slot::before{content:"Publicidade";display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}.ad-slot .ad-in{min-height:90px;border:1px dashed var(--line,#ccc)}</style>
 <div class="ad-slot" data-slot="topo"><div class="ad-in"></div></div>
 <nav role="tablist" aria-label="Secções">
@@ -3408,26 +3409,19 @@ function renderLigas(){
   return h;
 }
 
-// Helper para renderizar jogo na aba Ligas (calendário + resultados)
+// Helper para renderizar jogo na aba Ligas / Época (calendário + resultados) — linha compacta, igual em todos os ecrãs
 function renderJogoLigas(r){
   const k = new Date(r.inicio_utc);
-  const iconHome = clubIconImg(r.casa, 28);
-  const iconAway = clubIconImg(r.fora, 28);
-  const label = r.source === 'analyzed' ? ' (analisado)' : r.source === 'fixture' ? ' (calendário)' : r.source === 'europa' ? ' (europa)' : '';
   const isFinished = r.golos_casa != null && r.golos_casa !== "" && r.golos_fora != null && r.golos_fora !== "" && !["agendado","pendente","adiado","cancelado"].includes(r.estado || "");
-
-  if (isFinished) {
-    return `<div class="card game">
-      <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
-      <div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="vs-sep" style="color:var(--muted)">${r.golos_casa}–${r.golos_fora}</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
-      <div class="muted" style="font-size:12px;margin-top:4px">${esc(r.liga)}${label} · terminado</div>
-    </div>`;
-  }
-
-  return `<div class="card game">
-    <div class="top"><span>🕗 ${fmtHour(k)}</span><span>${esc(r.liga)}</span></div>
-    <div class="teams"><span class="team-block"><span class="team-icon">${iconHome}</span><span class="team-label">${esc(short(r.casa))}</span></span> <span class="muted vs-sep">vs</span> <span class="team-block"><span class="team-icon">${iconAway}</span><span class="team-label">${esc(short(r.fora))}</span></span></div>
-    <div class="muted" style="font-size:12px;margin-top:4px">${esc(r.liga)}${label}</div>
+  const dia = new Intl.DateTimeFormat("pt-PT",{day:"numeric",month:"short",timeZone:TZ}).format(k).replace(".","");
+  const meio = isFinished ? `<b class="jl-sc">${r.golos_casa}<i>–</i>${r.golos_fora}</b>` : `<span class="jl-h">${fmtHour(k)}</span>`;
+  return `<div class="card jl">
+    <div class="jl-top"><span>${esc(dia)}${isFinished?" · Terminado":""}</span><span>${esc(r.liga||"")}</span></div>
+    <div class="jl-row">
+      <span class="jl-t"><span class="team-icon">${clubIconImg(r.casa, 26)}</span><span class="jl-n">${esc(short(r.casa))}</span></span>
+      ${meio}
+      <span class="jl-t jl-f"><span class="jl-n">${esc(short(r.fora))}</span><span class="team-icon">${clubIconImg(r.fora, 26)}</span></span>
+    </div>
   </div>`;
 }
 
