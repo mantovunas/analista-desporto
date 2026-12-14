@@ -76,7 +76,6 @@
     ".fg-crest{position:absolute;left:50%;top:15px;width:19px;height:19px;margin-left:-9px;object-fit:contain;line-height:0}.fg-crest img{width:100%;height:100%;object-fit:contain}",
     ".fg-sl.cap .fg-shirt{filter:drop-shadow(0 0 5px #ffd60a) drop-shadow(0 3px 4px rgba(0,0,0,.4))}",
     ".fg-sl.vazio .fg-shirt svg path.cor{fill:rgba(255,255,255,.14)!important;stroke:#fff;stroke-dasharray:4 3}",
-    ".fg-ph{display:none}",
     ".fg-plus{font-size:26px;color:#fff;line-height:1;font-weight:400}",
     ".fg-c{position:absolute;right:-3px;top:-3px;background:#ffd60a;color:#000;border-radius:50%;width:20px;height:20px;font-size:11px;font-weight:800;line-height:20px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4)}",
     ".fg-nm{font-size:12px;font-weight:800;color:#111;background:#fff;border-radius:6px 6px 0 0;width:74px;box-sizing:border-box;padding:3px 4px 1px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-3px;position:relative}.fg-sl.vazio .fg-nm{background:rgba(255,255,255,.85);border-radius:6px;color:#2a2a2a;margin-top:2px}",
