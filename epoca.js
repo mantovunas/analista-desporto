@@ -41,7 +41,7 @@
     if(J<ent.length*3) return null;
     const mu=G/J,k=4;
     const att=ent.map(e=>((e.gm+k*mu)/(e.j+k))/mu),def=ent.map(e=>((e.gs+k*mu)/(e.j+k))/mu);
-    const N=2500,n=ent.length,nd=DESCE[liga]||0,nt=TOP[liga]||0;
+    const N=2500,n=ent.length,nd=EURO(liga)?Math.max(0,n-24):(DESCE[liga]||0),nt=EURO(liga)?8:(TOP[liga]||0);
     const tit=new Array(n).fill(0),top=new Array(n).fill(0),desc=new Array(n).fill(0),pts=new Array(n).fill(0);
     for(let s=0;s<N;s++){
       const P=ent.map(e=>e.p),D=ent.map(e=>e.gm-e.gs);
@@ -55,6 +55,60 @@
       for(let i=0;i<n;i++)pts[i]+=P[i];
     }
     return ent.map((e,i)=>({nome:e.nome,tit:tit[i]/N,top:top[i]/N,desc:desc[i]/N,pts:pts[i]/N}));
+  }
+
+  /* simulação genérica sobre uma classificação "ent" e jogos [a,b] por jogar */
+  function simCore(ent,jogos,N,nt,nd){
+    const J=ent.reduce((s,e)=>s+e.j,0),G=ent.reduce((s,e)=>s+e.gm,0),n=ent.length;
+    if(!jogos.length||J<n*3||!G) return null;
+    const mu=G/J,k=4;
+    const att=ent.map(e=>((e.gm+k*mu)/(e.j+k))/mu),def=ent.map(e=>((e.gs+k*mu)/(e.j+k))/mu);
+    const tit=new Array(n).fill(0),top=new Array(n).fill(0),desc=new Array(n).fill(0);
+    for(let s=0;s<N;s++){
+      const P=ent.map(e=>e.p),D=ent.map(e=>e.gm-e.gs);
+      for(const [a,b] of jogos){
+        const x=poisson(mu*att[a]*def[b]*1.12),y=poisson(mu*att[b]*def[a]/1.12);
+        if(x>y)P[a]+=3;else if(x<y)P[b]+=3;else{P[a]++;P[b]++}
+        D[a]+=x-y;D[b]+=y-x;
+      }
+      const o=[...Array(n).keys()].sort((i,j)=>P[j]-P[i]||D[j]-D[i]||Math.random()-.5);
+      tit[o[0]]++;for(let i=0;i<nt&&i<n;i++)top[o[i]]++;for(let i=0;i<nd;i++)desc[o[n-1-i]]++;
+    }
+    return ent.map((e,i)=>({tit:tit[i]/N,top:top[i]/N,desc:desc[i]/N}));
+  }
+  const EURO=l=>/^Liga dos|^Liga Europa|Conferência/.test(l);
+  /* evolução semanal reconstruída: para cada segunda-feira passada, classificação com os jogos até aí e simulação do resto */
+  function historico(liga,ent,metrica){
+    const jogos=getJogosBase().filter(j=>j.liga===liga&&j.inicio_utc);
+    const idx=n=>ent.findIndex(e=>mesmo(e.nome,n));
+    const G=jogos.map(j=>({a:idx(j.casa),b:idx(j.fora),t:new Date(j.inicio_utc).getTime(),ok:temPlacar(j),x:+j.golos_casa,y:+j.golos_fora})).filter(g=>g.a>=0&&g.b>=0&&g.a!==g.b);
+    if(G.length<10) return null;
+    const euro=EURO(liga),n=ent.length;
+    const nt=euro?(liga==="Liga dos Campeões"?8:8):(TOP[liga]||0),nd=euro?Math.max(0,n-24):(DESCE[liga]||0);
+    const hoje=new Date();hoje.setHours(0,0,0,0);
+    const d0=new Date(hoje);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));      // segunda-feira desta semana
+    const datas=[];for(let i=7;i>=1;i--){const d=new Date(d0);d.setDate(d.getDate()-7*i);datas.push(d)}
+    const out=[];
+    datas.forEach(d=>{
+      const T=d.getTime()+86400e3;
+      const E=ent.map(e=>({nome:e.nome,j:0,v:0,e:0,d:0,gm:0,gs:0,p:0}));
+      G.forEach(g=>{if(g.ok&&g.t<T){const A=E[g.a],B=E[g.b];A.j++;B.j++;A.gm+=g.x;A.gs+=g.y;B.gm+=g.y;B.gs+=g.x;if(g.x>g.y)A.p+=3;else if(g.x<g.y)B.p+=3;else{A.p++;B.p++}}});
+      const fut=G.filter(g=>g.t>=T).map(g=>[g.a,g.b]);
+      const r=simCore(E,fut,500,nt,nd);
+      if(r) out.push({d:d,r:r});
+    });
+    return out;
+  }
+  function cartaoHistorico(liga,ent,ch,metrica){
+    const H=historico(liga,ent,metrica);
+    if(!H||H.length<1) return "";
+    const key=EURO(liga)?"top":"tit",nome=EURO(liga)?"ficar no top 8":"ser campeão";
+    const rows=ch.rows.map(r=>r.tit||0);
+    const ord=rows.map((v,i)=>i).sort((a,b)=>rows[b]-rows[a]).slice(0,6);
+    const ser=ord.map((i,k)=>({name:short(ent[i].nome),color:PAL[k%PAL.length],pts:H.map(h=>h.r[i][key]).concat([rows[i]])}));
+    const mx=Math.max(.1,...ser.flatMap(s=>s.pts));
+    const labels=H.map(h=>h.d.getDate()+"/"+(h.d.getMonth()+1)).concat(["hoje"]);
+    return '<div class="card"><b>Probabilidade de '+nome+'</b><div class="muted" style="font-size:13px">Evolução semanal reconstruída pelo site com os resultados já conhecidos (estimativa).</div>'+lineChart(ser,{yMin:0,yMax:[.04,.08,.2,.4,.8,1].find(v=>v>=mx)||1,labels:labels})+'</div>';
   }
   const pc=v=>v<0.005?"–":v<0.1?(v*100).toFixed(1)+"%":Math.round(v*100)+"%";
 
@@ -78,6 +132,7 @@
     }
     var sim=null;try{sim=simular(liga,ent)}catch(e){}
     if(!sim) return null;
+    if(EURO(liga)){var nn=ent.length;return {rows:ent.map(function(e){var x=sim.find(function(y){return y.nome===e.nome});return {nome:x.nome,tit:x.top,top:0,desc:x.desc,pts:x.pts}}),topN:"",temTop:false,labTit:"Top 8",labDesc:"Eliminado",simples:true,nota:"Estimativa do site: 2500 simulações dos jogos que faltam na fase de liga. Top 8 = passa direto aos oitavos; Eliminado = fora dos 24 primeiros. Não é uma previsão oficial."}}
     return {rows:ent.map(function(e){return sim.find(function(x){return x.nome===e.nome})}),topN:TOP[liga]?"Top "+TOP[liga]:"",nota:"Estimativa do site: 2500 simulações dos jogos que faltam, com base nos golos marcados e sofridos. Não é garantia de nada.",temTop:!!TOP[liga],temDesc:!!DESCE[liga]};
   }
 
@@ -92,7 +147,7 @@
       '<div class="muted" style="margin-top:6px;font-size:12px">Classificação oficial (ESPN), atualizada ao abrir.</div></div>';
     if(ch){
       var R=ch.rows.map(function(r,i){return Object.assign({pos:i+1},r)}).sort(function(a,b){return b.tit-a.tit||b.top-a.top||b.pts-a.pts});
-      var cols='<th>Campeão</th>'+(ch.temTop!==false&&ch.topN?'<th>'+esc(ch.topN)+'</th>':'')+(ch.temDesc!==false?'<th>Descer</th>':'')+'<th>Pts esp.</th>';
+      var cols='<th>'+(ch.labTit||'Campeão')+'</th>'+(ch.temTop!==false&&ch.topN?'<th>'+esc(ch.topN)+'</th>':'')+(ch.temDesc!==false?'<th>'+(ch.labDesc||'Descer')+'</th>':'')+'<th>Pts esp.</th>';
       h+='<div data-p="c" style="display:none"><table class="ep-t"><colgroup><col style="width:28px"><col><col style="width:46px">'+(ch.temTop!==false&&ch.topN?'<col style="width:46px">':'')+(ch.temDesc!==false?'<col style="width:44px">':'')+'<col style="width:34px"></colgroup><tr><th>#</th><th class="eq">Equipa</th>'+cols+'</tr>'+
         R.map(function(e,i){return '<tr><td class="pos">'+(i+1)+'</td><td class="eq">'+eqCell(e.nome)+'</td><td><b>'+pc(e.tit)+'</b></td>'+(ch.temTop!==false&&ch.topN?'<td>'+pc(e.top)+'</td>':'')+(ch.temDesc!==false?'<td>'+pc(e.desc)+'</td>':'')+'<td>'+(e.pts!=null?Math.round(e.pts):"–")+'</td></tr>'}).join("")+
         '</table><div class="muted" style="margin-top:8px;font-size:12px">'+esc(ch.nota)+'</div></div>';
@@ -114,8 +169,15 @@
         var root=box.parentElement;
         if(root) [...root.querySelectorAll(".card")].forEach(function(c){var t=c.querySelector("table");if(t&&/Δ semana/.test(t.textContent)&&!box.contains(c))c.remove()});
         var ch=null;
-        if(!/Liga dos|Liga Europa|Conferência/.test(liga)){try{ch=dadosChances(liga,ent)}catch(e){}}
+        try{ch=dadosChances(liga,ent)}catch(e){}
         box.insertAdjacentHTML("afterbegin",cartaoHtml(ent,liga,ch,id));
+        if(ch&&!/^Simulação semanal/.test(ch.nota||"")){
+          setTimeout(function(){try{
+            var hc=cartaoHistorico(liga,ent,ch,"tit");
+            var c0=document.getElementById(id+"c");
+            if(hc&&c0&&!document.getElementById(id+"h")){var h2=c0.previousElementSibling;(h2&&h2.tagName==="H2"?h2:c0).insertAdjacentHTML("beforebegin",'<div id="'+id+'h"><h2>Probabilidades</h2>'+hc+'</div>')}
+          }catch(e){}},30);
+        }
         var card=document.getElementById(id+"c");
         if(card) card.querySelectorAll(".ep-seg button").forEach(function(b){b.onclick=function(){
           card.querySelectorAll(".ep-seg button").forEach(function(x){x.classList.toggle("on",x===b)});
