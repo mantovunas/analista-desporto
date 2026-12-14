@@ -341,3 +341,117 @@ data,liga,equipa,p_titulo,p_champions,p_descida,pts_esperados
 2026-12-07,Ligue 1,Stade Brestois 29,0.0000,0.0430,0.0005,48.5
 2026-12-07,Ligue 1,Stade Rennais FC 1901,0.0003,0.0755,0.0000,50.6
 2026-12-07,Ligue 1,Toulouse FC,0.0000,0.0140,0.0013,46.1
+2026-12-14,Liga Portugal,Académico de Viseu FC,0.0000,0.0000,0.0005,47.9
+2026-12-14,Liga Portugal,CD Nacional,0.0000,0.0000,0.0432,37.3
+2026-12-14,Liga Portugal,CD Santa Clara,0.0000,0.0000,0.0000,52.9
+2026-12-14,Liga Portugal,CF Estrela da Amadora,0.0000,0.0000,0.0707,35.8
+2026-12-14,Liga Portugal,CS Marítimo,0.0000,0.0000,0.7290,25.2
+2026-12-14,Liga Portugal,Casa Pia AC,0.0000,0.0000,0.4517,28.7
+2026-12-14,Liga Portugal,FC Alverca,0.0000,0.0000,0.0025,43.2
+2026-12-14,Liga Portugal,FC Arouca,0.0000,0.0000,0.0005,47.3
+2026-12-14,Liga Portugal,FC Famalicão,0.0000,0.0000,0.0005,46.5
+2026-12-14,Liga Portugal,FC Porto,0.5573,0.9173,0.0000,83.8
+2026-12-14,Liga Portugal,GD Estoril Praia,0.0000,0.0000,0.3453,29.9
+2026-12-14,Liga Portugal,Gil Vicente FC,0.0000,0.0000,0.0003,48.4
+2026-12-14,Liga Portugal,Moreirense FC,0.0000,0.0000,0.0355,37.9
+2026-12-14,Liga Portugal,Rio Ave FC,0.0000,0.0000,0.3068,30.6
+2026-12-14,Liga Portugal,Sport Lisboa e Benfica,0.4032,0.8710,0.0000,81.9
+2026-12-14,Liga Portugal,Sporting Clube de Braga,0.0000,0.0008,0.0000,56.6
+2026-12-14,Liga Portugal,Sporting Clube de Portugal,0.0395,0.2110,0.0000,74.4
+2026-12-14,Liga Portugal,Vitória SC,0.0000,0.0000,0.0135,40.1
+2026-12-14,Premier League,AFC Bournemouth,0.0000,0.0730,0.0003,55.8
+2026-12-14,Premier League,Arsenal FC,0.8290,0.9968,0.0000,81.1
+2026-12-14,Premier League,Aston Villa FC,0.0010,0.0780,0.0005,55.7
+2026-12-14,Premier League,Brentford FC,0.0130,0.4273,0.0000,63.2
+2026-12-14,Premier League,Brighton & Hove Albion FC,0.0253,0.6135,0.0000,65.6
+2026-12-14,Premier League,Chelsea FC,0.0015,0.1405,0.0000,57.9
+2026-12-14,Premier League,Coventry City FC,0.0000,0.0000,0.7570,32.3
+2026-12-14,Premier League,Crystal Palace FC,0.0000,0.0000,0.5587,35.1
+2026-12-14,Premier League,Everton FC,0.0000,0.0032,0.0355,46.5
+2026-12-14,Premier League,Fulham FC,0.0000,0.0003,0.1732,40.7
+2026-12-14,Premier League,Hull City AFC,0.0015,0.1477,0.0005,57.7
+2026-12-14,Premier League,Ipswich Town FC,0.0000,0.0000,0.8892,29.4
+2026-12-14,Premier League,Leeds United FC,0.0005,0.0953,0.0000,56.4
+2026-12-14,Premier League,Liverpool FC,0.0145,0.4925,0.0000,64.4
+2026-12-14,Premier League,Manchester City FC,0.1133,0.8725,0.0000,71.0
+2026-12-14,Premier League,Manchester United FC,0.0000,0.0000,0.2028,40.4
+2026-12-14,Premier League,Newcastle United FC,0.0005,0.0490,0.0018,54.0
+2026-12-14,Premier League,Nottingham Forest FC,0.0000,0.0015,0.0385,45.8
+2026-12-14,Premier League,Sunderland AFC,0.0000,0.0000,0.3295,38.2
+2026-12-14,Premier League,Tottenham Hotspur FC,0.0000,0.0090,0.0125,49.0
+2026-12-14,La Liga,Athletic Club,0.0000,0.0803,0.0000,56.7
+2026-12-14,La Liga,CA Osasuna,0.0000,0.0000,0.1383,43.6
+2026-12-14,La Liga,Club Atlético de Madrid,0.0000,0.9653,0.0000,75.0
+2026-12-14,La Liga,Deportivo Alavés,0.0000,0.0057,0.0165,49.6
+2026-12-14,La Liga,Elche CF,0.0000,0.0000,0.3232,39.5
+2026-12-14,La Liga,FC Barcelona,0.9725,1.0000,0.0000,99.1
+2026-12-14,La Liga,Getafe CF,0.0000,0.0000,0.6375,35.5
+2026-12-14,La Liga,Levante UD,0.0000,0.0000,0.3862,38.7
+2026-12-14,La Liga,Málaga CF,0.0000,0.0000,0.9992,18.6
+2026-12-14,La Liga,RC Celta de Vigo,0.0000,0.0008,0.1013,44.2
+2026-12-14,La Liga,RC Deportivo La Coruña,0.0000,0.0020,0.0573,46.0
+2026-12-14,La Liga,RCD Espanyol de Barcelona,0.0000,0.0015,0.0757,45.0
+2026-12-14,La Liga,Rayo Vallecano de Madrid,0.0000,0.0010,0.0938,45.1
+2026-12-14,La Liga,Real Betis Balompié,0.0000,0.5627,0.0000,66.0
+2026-12-14,La Liga,Real Madrid CF,0.0275,1.0000,0.0000,86.2
+2026-12-14,La Liga,Real Racing Club de Santander,0.0000,0.0005,0.0880,45.0
+2026-12-14,La Liga,Real Sociedad de Fútbol,0.0000,0.0115,0.0063,51.9
+2026-12-14,La Liga,Sevilla FC,0.0000,0.0473,0.0008,55.0
+2026-12-14,La Liga,Valencia CF,0.0000,0.0008,0.0760,45.3
+2026-12-14,La Liga,Villarreal CF,0.0000,0.3207,0.0000,62.5
+2026-12-14,Serie A,AC Milan,0.0655,0.6030,0.0000,74.0
+2026-12-14,Serie A,AC Monza,0.0000,0.0000,0.3448,35.2
+2026-12-14,Serie A,ACF Fiorentina,0.0000,0.0000,0.1000,40.1
+2026-12-14,Serie A,AS Roma,0.2675,0.8888,0.0000,78.8
+2026-12-14,Serie A,Atalanta BC,0.0003,0.0070,0.0000,57.3
+2026-12-14,Serie A,Bologna FC 1909,0.0000,0.0025,0.0005,54.7
+2026-12-14,Serie A,Cagliari Calcio,0.0000,0.0000,0.0765,41.2
+2026-12-14,Serie A,Como 1907,0.0517,0.5655,0.0000,73.3
+2026-12-14,Serie A,FC Internazionale Milano,0.4813,0.9527,0.0000,81.9
+2026-12-14,Serie A,Frosinone Calcio,0.0015,0.0900,0.0000,64.0
+2026-12-14,Serie A,Genoa CFC,0.0000,0.0000,0.0248,44.8
+2026-12-14,Serie A,Juventus FC,0.0050,0.1350,0.0000,65.9
+2026-12-14,Serie A,Parma Calcio 1913,0.0000,0.0000,0.4780,33.3
+2026-12-14,Serie A,SS Lazio,0.1270,0.7348,0.0000,76.2
+2026-12-14,Serie A,SSC Napoli,0.0003,0.0208,0.0000,59.9
+2026-12-14,Serie A,Torino FC,0.0000,0.0000,0.0393,42.8
+2026-12-14,Serie A,US Lecce,0.0000,0.0000,0.5310,32.8
+2026-12-14,Serie A,US Sassuolo Calcio,0.0000,0.0000,0.2230,37.2
+2026-12-14,Serie A,Udinese Calcio,0.0000,0.0000,0.4725,33.2
+2026-12-14,Serie A,Venezia FC,0.0000,0.0000,0.7097,30.1
+2026-12-14,Bundesliga,1. FC Köln,0.0000,0.0030,0.0123,41.7
+2026-12-14,Bundesliga,1. FC Union Berlin,0.0000,0.0000,0.7200,26.6
+2026-12-14,Bundesliga,1. FSV Mainz 05,0.0000,0.0067,0.0088,43.1
+2026-12-14,Bundesliga,Bayer 04 Leverkusen,0.0595,0.9145,0.0000,66.2
+2026-12-14,Bundesliga,Borussia Dortmund,0.1727,0.9720,0.0000,70.0
+2026-12-14,Bundesliga,Borussia Mönchengladbach,0.0000,0.0000,0.4980,29.4
+2026-12-14,Bundesliga,Eintracht Frankfurt,0.0000,0.0413,0.0015,48.5
+2026-12-14,Bundesliga,FC Augsburg,0.0000,0.0175,0.0025,45.5
+2026-12-14,Bundesliga,FC Bayern München,0.7628,0.9990,0.0000,76.1
+2026-12-14,Bundesliga,FC Schalke 04,0.0000,0.0000,0.6055,28.2
+2026-12-14,Bundesliga,Hamburger SV,0.0000,0.0000,0.0973,36.5
+2026-12-14,Bundesliga,RB Leipzig,0.0018,0.4215,0.0000,57.1
+2026-12-14,Bundesliga,SC Freiburg,0.0032,0.4860,0.0000,58.3
+2026-12-14,Bundesliga,SC Paderborn 07,0.0000,0.0000,0.0425,38.9
+2026-12-14,Bundesliga,SV 07 Elversberg,0.0000,0.0415,0.0008,48.5
+2026-12-14,Bundesliga,SV Werder Bremen,0.0000,0.0100,0.0055,44.5
+2026-12-14,Bundesliga,TSG 1899 Hoffenheim,0.0000,0.0097,0.0053,44.2
+2026-12-14,Bundesliga,VfB Stuttgart,0.0000,0.0772,0.0003,50.0
+2026-12-14,Ligue 1,AJ Auxerre,0.0000,0.0000,0.1782,34.6
+2026-12-14,Ligue 1,AS Monaco FC,0.0008,0.2258,0.0000,54.4
+2026-12-14,Ligue 1,Angers SCO,0.0000,0.0000,0.7280,27.2
+2026-12-14,Ligue 1,ES Troyes AC,0.0000,0.0000,0.2452,32.8
+2026-12-14,Ligue 1,FC Lorient,0.0000,0.0638,0.0000,49.6
+2026-12-14,Ligue 1,Le Havre AC,0.0000,0.0000,0.7520,26.5
+2026-12-14,Ligue 1,Le Mans FC,0.0000,0.0003,0.0737,37.4
+2026-12-14,Ligue 1,Lille OSC,0.0003,0.1625,0.0000,53.0
+2026-12-14,Ligue 1,OGC Nice,0.0000,0.0203,0.0015,46.3
+2026-12-14,Ligue 1,Olympique Lyonnais,0.0005,0.2670,0.0000,55.1
+2026-12-14,Ligue 1,Olympique de Marseille,0.0110,0.6990,0.0000,61.3
+2026-12-14,Ligue 1,Paris FC,0.0005,0.2105,0.0000,53.9
+2026-12-14,Ligue 1,Paris Saint-Germain FC,0.9868,0.9998,0.0000,79.4
+2026-12-14,Ligue 1,RC Strasbourg Alsace,0.0000,0.0022,0.0173,41.4
+2026-12-14,Ligue 1,Racing Club de Lens,0.0003,0.1740,0.0000,52.9
+2026-12-14,Ligue 1,Stade Brestois 29,0.0000,0.0200,0.0010,46.2
+2026-12-14,Ligue 1,Stade Rennais FC 1901,0.0000,0.1370,0.0005,52.6
+2026-12-14,Ligue 1,Toulouse FC,0.0000,0.0180,0.0025,45.6
