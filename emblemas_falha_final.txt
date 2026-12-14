@@ -1,99 +1,24 @@
 Equipas que NÃO foi possível obter emblema automaticamente:
 
 [desconhecida] Ararat-Armenia -> esperado: ararat armenia.png
-[desconhecida] CSKA Sofia -> esperado: cska sofia.png
-[desconhecida] Caldas -> esperado: caldas.png
-[desconhecida] Celje -> esperado: celje.png
-[desconhecida] Celtic -> esperado: celtic.png
-[desconhecida] Cercle Brugge -> esperado: cercle brugge.png
-[desconhecida] Charleroi -> esperado: charleroi.png
-[desconhecida] Chaves -> esperado: chaves.png
 [desconhecida] Club Brugge KV -> esperado: brugge kv.png
 [desconhecida] DSC Arminia Bielefeld -> esperado: dsc arminia bielefeld.png
-[desconhecida] Derry City -> esperado: derry city.png
-[desconhecida] Dinamo Zagreb -> esperado: dinamo zagreb.png
-[desconhecida] Dynamo Dresden -> esperado: dynamo dresden.png
-[desconhecida] Egnatia -> esperado: egnatia.png
-[desconhecida] Eintracht Braunschweig -> esperado: eintracht braunschweig.png
-[desconhecida] Eintracht Trier -> esperado: eintracht trier.png
-[desconhecida] Energie Cottbus -> esperado: energie cottbus.png
-[desconhecida] Erzgebirge Aue -> esperado: erzgebirge aue.png
-[desconhecida] Erzurumspor -> esperado: erzurumspor.png
-[desconhecida] Eyüpspor -> esperado: eyupspor.png
 [desconhecida] F.C. København -> esperado: f c københavn.png
 [desconhecida] FC Carl Zeiss Jena -> esperado: carl zeiss jena.png
 [desconhecida] FC Lugano -> esperado: lugano.png
-[desconhecida] FC Thun -> esperado: thun.png
-[desconhecida] Fafe -> esperado: fafe.png
-[desconhecida] Hansa Rostock -> esperado: hansa rostock.png
 [desconhecida] Hapoel Be'er Sheva -> esperado: hapoel be'er sheva.png
-[desconhecida] Heart of Midlothian -> esperado: heart of midlothian.png
-[desconhecida] Hertha BSC -> esperado: hertha bsc.png
-[desconhecida] Hradec Králové -> esperado: hradec kralove.png
-[desconhecida] Iberia 1999 -> esperado: iberia 1999.png
-[desconhecida] Jagiellonia Białystok -> esperado: jagiellonia białystok.png
-[desconhecida] KAA Gent -> esperado: kaa gent.png
-[desconhecida] Kairat Almaty -> esperado: kairat almaty.png
-[desconhecida] Karlsruher SC -> esperado: karlsruher.png
 [desconhecida] Kasımpaşa -> esperado: kasımpasa.png
 [desconhecida] Kocaelispor -> esperado: kocaelispor.png
 [desconhecida] Konyaspor -> esperado: konyaspor.png
-[desconhecida] Kortrijk -> esperado: kortrijk.png
-[desconhecida] KuPS Kuopio -> esperado: kups kuopio.png
-[desconhecida] KÍ Klaksvík -> esperado: ki klaksvik.png
-[desconhecida] Larne -> esperado: larne.png
-[desconhecida] Leixões -> esperado: leixoes.png
-[desconhecida] Levski Sofia -> esperado: levski sofia.png
-[desconhecida] Leça -> esperado: leca.png
-[desconhecida] Lillestrøm -> esperado: lillestrøm.png
-[desconhecida] Lommel -> esperado: lommel.png
-[desconhecida] Louletano -> esperado: louletano.png
-[desconhecida] Omonia Nicosia -> esperado: omonia nicosia.png
-[desconhecida] Os Belenenses -> esperado: os belenenses.png
 [desconhecida] Oud-Heverlee Leuven -> esperado: oud heverlee leuven.png
 [desconhecida] PAE AEK -> esperado: pae aek.png
 [desconhecida] PAOK -> esperado: paok.png
-[desconhecida] Pafos -> esperado: pafos.png
-[desconhecida] Panathinaikos -> esperado: panathinaikos.png
-[desconhecida] Paredes -> esperado: paredes.png
-[desconhecida] Penafiel -> esperado: penafiel.png
-[desconhecida] Portimonense -> esperado: portimonense.png
-[desconhecida] Porto B -> esperado: porto b.png
-[desconhecida] Qarabağ -> esperado: qarabag.png
-[desconhecida] RAAL La Louvière -> esperado: raal la louviere.png
 [desconhecida] Red Star Belgrade -> esperado: red star belgrade.png
 [desconhecida] Rot-Weiss Essen -> esperado: rot weiss essen.png
 [desconhecida] SC Verl -> esperado: verl.png
-[desconhecida] SV Darmstadt 98 -> esperado: darmstadt 98.png
-[desconhecida] SV Hemelingen -> esperado: hemelingen.png
-[desconhecida] SV Waldhof Mannheim -> esperado: waldhof mannheim.png
-[desconhecida] SV Westfalia Rhynern -> esperado: westfalia rhynern.png
-[desconhecida] Shamrock Rovers -> esperado: shamrock rovers.png
-[desconhecida] Sheriff Tiraspol -> esperado: sheriff tiraspol.png
 [desconhecida] Sint-Truiden -> esperado: sint truiden.png
 [desconhecida] Sint-Truidense -> esperado: sint truidense.png
 [desconhecida] St. Gallen -> esperado: st gallen.png
 [desconhecida] TSV 1860 München -> esperado: tsv 1860 munchen.png
-[desconhecida] Thun -> esperado: thun.png
-[desconhecida] Torreense -> esperado: torreense.png
-[desconhecida] Trabzonspor -> esperado: trabzonspor.png
-[desconhecida] Trofense -> esperado: trofense.png
-[desconhecida] Tromsø -> esperado: tromsø.png
 [desconhecida] Union Saint-Gilloise -> esperado: union saint gilloise.png
-[desconhecida] Universitatea Cluj -> esperado: universitatea cluj.png
-[desconhecida] União de Leiria -> esperado: uniao leiria.png
-[desconhecida] VSG Altglienicke Berlin -> esperado: vsg altglienicke berlin.png
-[desconhecida] Varzim -> esperado: varzim.png
-[desconhecida] Vestri -> esperado: vestri.png
 [desconhecida] VfB 1921 Krieschow -> esperado: 1921 krieschow.png
-[desconhecida] VfL Osnabrück -> esperado: osnabruck.png
-[desconhecida] Vianense -> esperado: vianense.png
-[desconhecida] Viktoria Köln -> esperado: viktoria koln.png
-[desconhecida] Vitória de Guimarães B -> esperado: vitoria guimaraes b.png
-[desconhecida] Vitória de Sernache -> esperado: vitoria sernache.png
-[desconhecida] Vizela -> esperado: vizela.png
-[desconhecida] Vojvodina -> esperado: vojvodina.png
-[desconhecida] Víkingur Reykjavík -> esperado: vikingur reykjavik.png
-[desconhecida] Zulte Waregem -> esperado: zulte waregem.png
-[desconhecida] Çorum -> esperado: corum.png
-[desconhecida] İstanbul Başakşehir -> esperado: istanbul basaksehir.png
