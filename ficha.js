@@ -346,12 +346,15 @@
     var vivos = J.filter(function (x) { return x.s.t === "in"; }), prox = J.filter(function (x) { return x.s.t === "pre" && (function (d) { return d <= 30 * 60000 && d > -10 * 60000; })(new Date(x.o.inicio_utc) - Date.now()); }), fim = J.filter(function (x) { return x.s.t === "post"; });
     var h = '<div class="lead" style="padding-bottom:6px"><div class="k">' + (vivos.length ? '<span style="color:var(--bad)">● Agora a decorrer</span>' : "Jogos de hoje") + '</div><div class="big"><span class="n" style="font-size:clamp(90px,28vw,150px)">' + (vivos.length || prox.length) + '</span></div><div class="cap">' +
       (vivos.length ? (vivos.length === 1 ? "jogo em direto" : "jogos em direto") + " · " + J.length + " hoje" : (prox.length === 1 ? "jogo a começar" : "jogos a começar")) + "</div></div>";
-    if (!vivos.length && !prox.length) h += empty("Neste momento não há jogos a decorrer nem a começar nos próximos 30 minutos. Vê os jogos de hoje e de amanhã na aba Hoje.");
+    if (!vivos.length && !prox.length) h += empty("Neste momento não há jogos a decorrer nem a começar nos próximos 30 minutos. Vê os jogos de hoje e de amanhã na aba Jogos.");
     h += grupo("● A decorrer agora", vivos, "var(--bad)") + grupo("A começar em menos de 30 minutos", prox);
     h += '<div class="muted" style="margin:6px 0 14px">Só jogos a decorrer ou a começar em menos de 30 minutos. Passam a ao vivo sozinhos quando começam e atualizam de 8 em 8 segundos. Toca num jogo para ver a ficha. Fonte: ESPN (não oficial).</div>';
     return nt + h;
   };
 
+  var drawOrig = window.draw;
+  if (drawOrig) window.draw = function () { var r = drawOrig.apply(this, arguments);
+    try { var e = document.querySelector("#dstrip .on"); if (e) e.parentNode.scrollLeft = e.offsetLeft - e.parentNode.clientWidth / 2 + e.offsetWidth / 2; } catch (x) { } return r; };
   var rnOrig = window.rerenderNotif;
   window.rerenderNotif = function () {
     if (rnOrig) rnOrig();

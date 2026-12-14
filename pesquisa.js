@@ -37,7 +37,7 @@
     if(document.getElementById("srch")) return;
     const top=document.querySelector(".mast-top");
     if(top&&!document.getElementById("srchBtn")){
-      const b=document.createElement("button");b.id="srchBtn";b.type="button";b.setAttribute("aria-label","Pesquisar");b.textContent="🔍";
+      const b=document.createElement("button");b.id="srchBtn";b.type="button";b.setAttribute("aria-label","Pesquisar");b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
       b.onclick=abrir;const tb=document.getElementById("teamBtn");
       if(tb&&tb.nextSibling) top.insertBefore(b,tb.nextSibling);else top.appendChild(b);
     }

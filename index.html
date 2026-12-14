@@ -128,6 +128,11 @@ dialog#dlg {
   border-radius: 0 !important;
 }
 
+
+/* Janelas do Fantasy/conta: fundo e moldura (o #dlg base é transparente só para o modal das notícias) */
+dialog#dlg:not(:has(.news-modal-form)){background:var(--card)!important;border:1px solid var(--line)!important;border-radius:18px!important;padding:0!important;overflow:auto!important;max-height:90vh!important;width:min(92vw,440px)!important;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog#dlg:not(:has(.news-modal-form))>*{background:transparent}
+
 /* Form dentro do modal: É ESTE que define o tamanho (90vw/85vh, max 900px) */
 dialog#dlg .news-modal-form,
 dialog#dlg form.news-modal-form {
@@ -669,7 +674,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 <style id="adCss">.ad-slot{display:none;max-width:728px;margin:14px auto;text-align:center;min-height:90px}.ads-on .ad-slot{display:block}.ad-slot::before{content:"Publicidade";display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}.ad-slot .ad-in{min-height:90px;border:1px dashed var(--line,#ccc)}</style>
 <div class="ad-slot" data-slot="topo"><div class="ad-in"></div></div>
 <nav role="tablist" aria-label="Secções">
-  <button role="tab" aria-selected="true" data-t="hoje">Hoje</button>
+  <button role="tab" aria-selected="true" data-t="hoje">Jogos</button>
   <button role="tab" aria-selected="false" data-t="aovivo">Ao vivo</button>
   <button role="tab" aria-selected="false" data-t="equipa">A minha equipa</button>
   <button role="tab" aria-selected="false" data-t="epoca">Época</button>
@@ -908,7 +913,9 @@ function gameCard(r){
 const FAMOUS=["benfica","porto","sporting","braga","real madrid","barcelona","atletico","athletic","manchester city","manchester united","liverpool","arsenal","chelsea","tottenham","newcastle","bayern","dortmund","leverkusen","paris","juventus","inter","milan","napoli","roma","ajax","psv"];
 const LFAME={"Champions League":6,"Premier League":3,"La Liga":3,"Liga Portugal":3,"Serie A":2,"Bundesliga":2,"Ligue 1":2};
 const nrm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and|1)\b/g," ").replace(/\s+/g," ").trim();
-const sameTeam=(a,b)=>{a=nrm(a);b=nrm(b);return a.length>2&&b.length>2&&(a===b||a.includes(b)||b.includes(a))};
+const ehB=n=>/(^|\s)(b|ii|iii|u\d\d|sub\s?\d\d|women|feminino|reservas)(\s|$)/.test(String(n).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," "));   // equipas B / sub-23 / femininas não são a equipa principal
+const ehSportingLx=n=>{n=String(n).toLowerCase();return /sporting/.test(n)&&!/braga|gij|charleroi|cristal|kansas|lokeren/.test(n)&&(/lisb|lisboa|portugal|\bcp\b/.test(n)||/^sporting$/.test(n.trim()))};
+const sameTeam=(a,b)=>{if(ehB(a)!==ehB(b))return false;if(ehSportingLx(a)&&ehSportingLx(b))return true;a=nrm(a);b=nrm(b);return a.length>2&&b.length>2&&(a===b||a.includes(b)||b.includes(a))};
 function heroCard(r,tag){
   const f=fin(r);
   const rawDate = r.inicio_utc || r.data_utc;
@@ -2658,12 +2665,13 @@ const ligaCmp=(a,b)=>ligaRank(a)-ligaRank(b)||ligaCanon(a).localeCompare(ligaCan
 
 function diasStrip(sel){
   const nm=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];let b="";
-  for(let i=0;i<7;i++){
+  const hojeK=dayKey(new Date());
+  for(let i=-7;i<=14;i++){
     const d=new Date(Date.now()+i*86400000),k=dayKey(d);
-    const w=i===0?"Hoje":i===1?"Amanhã":nm[new Date(k+"T12:00:00").getDay()];
-    b+=`<button type="button" class="dstrip-b${k===sel?" on":""}" data-dia="${k}"><span>${w}</span><b>${k.slice(8)}</b></button>`;
+    const w=i===0?"Hoje":i===1?"Amanhã":i===-1?"Ontem":nm[new Date(k+"T12:00:00").getDay()];
+    b+=`<button type="button" class="dstrip-b${k===sel?" on":""}" data-dia="${k}"><span>${w}</span><b>${k.slice(8)}</b><i>${["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+k.slice(5,7)-1]}</i></button>`;
   }
-  return `<style>.dstrip{display:flex;gap:6px;overflow-x:auto;margin:10px 0;padding-bottom:4px;scrollbar-width:none}.dstrip::-webkit-scrollbar{display:none}.dstrip-b{flex:none;min-width:58px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}.dstrip-b span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.dstrip-b b{font-size:18px}.dstrip-b.on{background:var(--ink);color:var(--bg,#fff)}</style><div class="dstrip">${b}</div>`;
+  return `<style>.dstrip{display:flex;gap:6px;overflow-x:auto;margin:10px 0;padding-bottom:4px;scrollbar-width:none}.dstrip::-webkit-scrollbar{display:none}.dstrip-b{flex:none;min-width:58px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}.dstrip-b span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.dstrip-b b{font-size:18px}.dstrip-b i{font-style:normal;font-size:10px;opacity:.7;text-transform:uppercase}.dstrip-b.on{background:var(--ink);color:var(--bg,#fff)}</style><div class="dstrip" id="dstrip">${b}</div>`;
 }
 function renderHoje(P){
   const now=new Date();
@@ -2691,7 +2699,8 @@ function renderHoje(P){
 
   // Combinar tudo: analisados (com previsões do bot) primeiro, depois europa, fixtures e outras ligas.
   // O mesmo jogo vem de várias fontes com nomes diferentes ("Udinese" / "Udinese Calcio"): fica só o primeiro.
-  const todos = [...up, ...jogosEuropa, ...jogosFixturesHoje, ...jogosOutrasLigasHoje];
+  const doDia = getJogosBase().filter(j => dayKey(new Date(j.inicio_utc)) === today).map(j => ({...j, data_utc: j.inicio_utc}));   // todas as fontes, incluindo jogos já terminados (dias passados)
+  const todos = [...up, ...jogosEuropa, ...jogosFixturesHoje, ...jogosOutrasLigasHoje, ...doDia];
   const dataDe = r => new Date(r.inicio_utc||r.data_utc||r.data);
   const upCombined = [];
   for (const r of todos) {
@@ -2727,7 +2736,7 @@ function renderHoje(P){
     h+=`<h2>Jogos de ${esc(nomeDia)} (${todosComPrevisao.length} jogos)</h2>`+[...porLigaHoje.keys()].sort(ligaCmp).map(l=>
       `<h3 class="liga-h">${esc(l||"Outros jogos")}</h3>`+porLigaHoje.get(l).map(gameCard).join("")).join("");
   } else {
-    h+=empty("Sem jogos para "+nomeDia+".");
+    h+=empty("Não há jogos agendados em "+nomeDia+" nas competições que seguimos (pausa de calendário ou jogos ainda por marcar).");
   }
 
   return h;
@@ -3138,7 +3147,7 @@ function renderEpoca(S){
 const temPlacar=x=>x.golos_casa!==undefined&&x.golos_casa!==null&&x.golos_casa!==""&&x.golos_fora!==undefined&&x.golos_fora!==null&&x.golos_fora!==""&&!["agendado","pendente","adiado","cancelado"].includes(x.estado||"");
 const nrC=new Map(),nr=t=>{let v=nrC.get(t);if(v===undefined){v=nrm(t);nrC.set(t,v)}return v};
 const GENERICAS=new Set(["manchester","atletico","athletic","borussia","sporting","olympique","dynamo","rangers","racing","deportivo","internazionale","wanderers","hotspur"]);
-const mesmo=(a,b)=>{const x=nr(a),y=nr(b);
+const mesmo=(a,b)=>{if(ehB(a)!==ehB(b))return false;if(ehSportingLx(a)&&ehSportingLx(b))return true;const x=nr(a),y=nr(b);
   if(!x||!y) return false;
   if(x.length<=2||y.length<=2) return x.split(" ")[0]===y.split(" ")[0];   // "AZ" / "AZ Alkmaar"
   if(x===y||x.includes(y)||y.includes(x)) return true;
@@ -5367,7 +5376,7 @@ function debounce(fn, ms) {
 /* ---------- arranque ---------- */
 let DATA={};
 
-function drawTicker(){
+function drawTicker(){ const b=document.getElementById("ticker"); if(b) b.remove(); return;
   const P=DATA.P||[],items=[];
   try{
     const y=new Date(Date.now()-864e5),yk=dayKey(y);
@@ -5692,6 +5701,6 @@ async function amigosOpenTeamEditor() {
 <script src="pesquisa.js"></script>
 <script src="perfil.js"></script>
 <script src="ajustes.js"></script>
-<div id="ticker" aria-hidden="true"><div class="in" id="tickIn"></div></div>
+
 </body>
 </html>
