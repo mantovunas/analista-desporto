@@ -70,13 +70,17 @@
     ".fg-link{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}",
     ".fg-inp{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box}",
     ".fg-pitch{background:linear-gradient(#2f8f4e,#277a42);border-radius:14px;padding:14px 6px;margin-bottom:10px;border:2px solid rgba(255,255,255,.35);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 40px,transparent 40px 80px),linear-gradient(#2f8f4e,#277a42)}",
-    ".fg-line{display:flex;justify-content:space-around;margin:6px 0 14px}.fg-line:last-child{margin-bottom:2px}",
-    ".fg-sl{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;width:20%;min-width:62px;cursor:pointer;padding:0;font:inherit}",
-    ".fg-shirt{position:relative;display:block;width:46px;height:46px;line-height:0}.fg-sl.vazio .fg-shirt svg{opacity:.6}.fg-sl.vazio .fg-shirt svg path{stroke-dasharray:4 3;stroke:#fff}",
-    ".fg-plus{position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);font-size:20px;color:#fff;text-align:center;line-height:1}",
-    ".fg-c{position:absolute;right:-4px;top:-4px;background:#d9a300;color:#000;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:18px;text-align:center}",
-    ".fg-nm{font-size:11px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.6);max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}",
-    ".fg-pc{font-size:9px;background:rgba(0,0,0,.45);border-radius:6px;padding:1px 5px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".fg-line{display:flex;justify-content:space-evenly;align-items:flex-start;margin:4px 0 16px}.fg-line:last-child{margin-bottom:2px}",
+    ".fg-sl{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;width:78px;flex:none;cursor:pointer;padding:0;font:inherit}",
+    ".fg-shirt{position:relative;display:block;width:66px;height:60px;line-height:0;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.fg-shirt svg{width:100%;height:100%}",
+    ".fg-crest{position:absolute;left:50%;top:15px;width:19px;height:19px;margin-left:-9px;object-fit:contain;line-height:0}.fg-crest img{width:100%;height:100%;object-fit:contain}",
+    ".fg-sl.cap .fg-shirt{filter:drop-shadow(0 0 5px #ffd60a) drop-shadow(0 3px 4px rgba(0,0,0,.4))}",
+    ".fg-sl.vazio .fg-shirt svg path.cor{fill:rgba(255,255,255,.14)!important;stroke:#fff;stroke-dasharray:4 3}",
+    ".fg-ph{display:none}",
+    ".fg-plus{font-size:26px;color:#fff;line-height:1;font-weight:400}",
+    ".fg-c{position:absolute;right:-3px;top:-3px;background:#ffd60a;color:#000;border-radius:50%;width:20px;height:20px;font-size:11px;font-weight:800;line-height:20px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4)}",
+    ".fg-nm{font-size:12px;font-weight:800;color:#111;background:#fff;border-radius:6px 6px 0 0;width:74px;box-sizing:border-box;padding:3px 4px 1px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-3px;position:relative}.fg-sl.vazio .fg-nm{background:rgba(255,255,255,.85);border-radius:6px;color:#2a2a2a;margin-top:2px}",
+    ".fg-pc{font-size:10px;font-weight:700;background:#e8e6df;color:#333;border-radius:0 0 6px 6px;width:74px;box-sizing:border-box;text-align:center;padding:1px 4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     "#loginBtn{position:absolute;right:0;padding:4px 10px;font-size:11px;font-weight:700}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -193,18 +197,28 @@
     var sub = reset ? "Enviamos-te um email com uma ligação para escolheres uma nova." : login ? "Acede à tua equipa Fantasy e às tuas ligas." : "Cria a tua conta grátis para jogar Fantasy e ligas com amigos.";
     var google = window.GOOGLE_LOGIN === true
       ? '<button type="button" class="btn sec" style="width:100%;margin-bottom:12px" onclick="loginWithGoogle()">Continuar com Google</button><div class="muted" style="text-align:center;margin-bottom:10px">ou com email</div>' : "";
-    d.innerHTML = '<form id="fgAuth" style="padding:22px;max-width:360px;position:relative" novalidate>' +
-      '<button type="button" class="btn sec" style="position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;padding:0" aria-label="Fechar" onclick="document.getElementById(\'dlg\').close()">✕</button>' +
-      '<h2 style="margin:0 0 6px;font-size:21px">' + titulo + '</h2><p class="muted" style="margin:0 0 14px">' + sub + '</p>' + (reset ? "" : google) +
-      (authModo === "signup" ? '<label class="muted">Alcunha (3-20: letras, números, _ . -)</label><input class="fg-inp" id="auNick" maxlength="20" autocomplete="nickname" style="margin:4px 0 10px">' : "") +
-      '<label class="muted">Email</label><input class="fg-inp" id="auEmail" type="email" autocomplete="email" style="margin:4px 0 10px">' +
-      (reset ? "" : '<label class="muted">Palavra-passe' + (login ? "" : " (mín. 8 caracteres)") + '</label><input class="fg-inp" id="auPass" type="password" autocomplete="' + (login ? "current-password" : "new-password") + '" style="margin:4px 0 10px">') +
-      (authModo === "signup" ? '<label class="muted">Repetir palavra-passe</label><input class="fg-inp" id="auPass2" type="password" autocomplete="new-password" style="margin:4px 0 10px">' : "") +
-      '<button class="btn" type="submit" id="auGo" style="width:100%;padding:13px;margin-top:4px">' + (reset ? "Enviar email" : login ? "Entrar" : "Criar conta") + '</button>' +
-      '<div id="authMsg" class="msg" style="text-align:center;min-height:20px"></div>' +
-      '<p class="muted" style="text-align:center;margin:10px 0 0">' +
-      (login ? '<button type="button" class="fg-link" data-m="reset">Esqueci-me da palavra-passe</button><br><br>Ainda não tens conta? <button type="button" class="fg-link" data-m="signup">Criar conta</button>'
-        : '<button type="button" class="fg-link" data-m="login">Voltar a Entrar</button>') + '</p></form>';
+    var sg = authModo === "signup";
+    function campo(id, lbl, tipo, ac, extra) { return '<label class="au-f"><span>' + lbl + '</span><input class="fg-inp" id="' + id + '" type="' + tipo + '" autocomplete="' + ac + '" ' + (extra || "") + '></label>'; }
+    function pw(id, lbl, ac) { return '<label class="au-f"><span>' + lbl + '</span><div class="au-pw"><input class="fg-inp" id="' + id + '" type="password" autocomplete="' + ac + '"><button type="button" class="au-eye" data-eye="' + id + '" aria-label="Mostrar palavra-passe">👁</button></div></label>'; }
+    var ic = reset ? "🔑" : login ? "👋" : "⚽";
+    d.innerHTML = '<form id="fgAuth" novalidate>' +
+      '<button type="button" class="au-x" aria-label="Fechar" onclick="document.getElementById(\'dlg\').close()">✕</button>' +
+      '<div class="au-head"><div class="au-ic">' + ic + '</div><h2>' + titulo + '</h2><p>' + sub + '</p></div>' + (reset ? "" : google) +
+      (sg ? campo("auNick", "Alcunha", "text", "nickname", 'maxlength="20" placeholder="3 a 20 caracteres"') : "") +
+      campo("auEmail", "Email", "email", "email", 'placeholder="tu@email.com"') +
+      (reset ? "" : sg ? '<div class="au-2">' + pw("auPass", "Palavra-passe", "new-password") + pw("auPass2", "Repetir", "new-password") + '</div><div class="au-dica">Mínimo 8 caracteres.</div>' : pw("auPass", "Palavra-passe", "current-password")) +
+      '<button class="btn au-go" type="submit" id="auGo">' + (reset ? "Enviar email" : login ? "Entrar" : "Criar conta grátis") + '</button>' +
+      '<div id="authMsg" class="msg au-msg"></div>' +
+      '<div class="au-foot">' +
+      (login ? '<button type="button" class="fg-link" data-m="reset">Esqueci-me da palavra-passe</button><span>Ainda não tens conta? <button type="button" class="fg-link" data-m="signup">Criar conta</button></span>'
+        : '<span>Já tens conta? <button type="button" class="fg-link" data-m="login">Entrar</button></span>') + '</div></form>' +
+      '<style>dialog#dlg:has(#fgAuth){height:fit-content!important;max-height:92dvh!important}#fgAuth{position:relative;padding:26px 22px 20px;width:min(360px,calc(100vw - 32px));box-sizing:border-box}#fgAuth .au-x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);cursor:pointer}' +
+      '#fgAuth .au-head{text-align:center;margin-bottom:14px}#fgAuth .au-ic{width:48px;height:48px;margin:0 auto 8px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;font-size:22px}#fgAuth h2{margin:0;font-size:21px;border:0;padding:0}#fgAuth .au-head p{margin:4px 0 0;font-size:13px;color:var(--muted)}' +
+      '#fgAuth .au-f{display:block;margin-bottom:10px}#fgAuth .au-f span{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}#fgAuth .fg-inp{width:100%;box-sizing:border-box;margin:0;padding:11px 12px;font-size:16px}' +
+      '#fgAuth .au-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fgAuth .au-pw{position:relative}#fgAuth .au-pw .fg-inp{padding-right:38px}#fgAuth .au-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:15px;cursor:pointer;opacity:.6;padding:6px}' +
+      '#fgAuth .au-dica{font-size:11.5px;color:var(--muted);margin:-4px 0 8px}#fgAuth .au-go{width:100%;padding:13px;margin-top:4px}#fgAuth .au-msg{text-align:center;min-height:0;margin:8px 0 0;font-size:13px}#fgAuth .au-msg:empty{display:none}' +
+      '#fgAuth .au-foot{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}</style>';
+    d.querySelectorAll("[data-eye]").forEach(function (b) { b.onclick = function () { var i = $(b.getAttribute("data-eye")); i.type = i.type === "password" ? "text" : "password"; }; });
     d.querySelectorAll("[data-m]").forEach(function (b) { b.onclick = function () { openAuthModal(b.getAttribute("data-m")); }; });
     $("fgAuth").onsubmit = enviarAuth;
     if (!d.open) d.showModal();
@@ -531,6 +545,10 @@
     return bannerLogin() + '<div id="fgEq"></div>';
   }
   function ligarEquipa() { pintarEquipa(); }
+  function camisola(c) {
+    var ink = "#fff"; try { ink = inkOn(c); } catch (e) { }
+    return '<svg viewBox="0 0 66 60" aria-hidden="true"><path class="cor" d="M22 3L3 14l7 15 8-4v32h30V25l8 4 7-15L44 3c-2 5-6 7-11 7s-9-2-11-7z" fill="' + c + '" stroke="rgba(0,0,0,.45)" stroke-width="1.6" stroke-linejoin="round"/><path d="M22 3c2 5 6 7 11 7s9-2 11-7" fill="none" stroke="' + ink + '" stroke-width="2.4" opacity=".9"/><path d="M3 14l7 15M63 14l-7 15" stroke="' + ink + '" stroke-width="3" opacity=".35"/></svg>';
+  }
   var CAMISOLA = '<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><path d="M20 6l-14 8 6 14 6-3v31h24V25l6 3 6-14-14-8c-2 5-6 7-12 7S22 11 20 6z" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="2" stroke-linejoin="round"/></svg>';
   function ultimoNome(n) { var t = String(n || "").trim().split(/\s+/); return t.length > 1 ? t[t.length - 1] : t[0]; }
 
@@ -551,16 +569,17 @@
       pos.forEach(function (pp, i) {
         if (pp !== k) return;
         var id = FG.draft.slots[i], p = id != null ? FG.byId[id] : null;
-        h += '<button class="fg-sl ' + (p ? "cheio" : "vazio") + '" data-slot="' + i + '" ' + (f && !p ? "disabled" : "") + ' aria-label="' + (p ? E(p.n) : "Escolher " + k) + '">' +
-          '<span class="fg-shirt" style="color:' + (p ? (FG.draft.cap === id ? "#d9a300" : "#6d4aff") : "rgba(255,255,255,.55)") + '">' + CAMISOLA + (p ? "" : '<b class="fg-plus">+</b>') + (p && FG.draft.cap === id ? '<b class="fg-c">C</b>' : "") + (p && window.fotoImg ? fotoImg({ nome: p.n, eq: p.eq, espn: p.id }, "fg-fc", "", true) : "") + "</span>" +
-          '<span class="fg-nm">' + (p ? E(ultimoNome(p.n)) : k) + "</span>" + (p ? '<span class="fg-pc">' + p.pr.toFixed(1) + " · " + E(p.eq.length > 12 ? p.eq.slice(0, 11) + "…" : p.eq) + "</span>" : "") + "</button>";
+        var cor = "#6d4aff"; try { if (p && typeof teamColor === "function") cor = teamColor(p.eq) || cor; } catch (e) { }
+        h += '<button class="fg-sl ' + (p ? "cheio" : "vazio") + (p && FG.draft.cap === id ? " cap" : "") + '" data-slot="' + i + '" ' + (f && !p ? "disabled" : "") + ' aria-label="' + (p ? E(p.n) : "Escolher " + k) + '">' +
+          '<span class="fg-shirt">' + (p ? camisola(cor) + '<span class="fg-crest">' + (typeof clubIconImg === "function" ? clubIconImg(p.eq, 19) : "") + "</span>" : camisola("#fff") + '<b class="fg-plus" style="position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);text-align:center">+</b>') + (p && FG.draft.cap === id ? '<b class="fg-c">C</b>' : "") + "</span>" +
+          '<span class="fg-nm">' + (p ? E(ultimoNome(p.n)) : k) + "</span>" + (p ? '<span class="fg-pc">' + p.pr.toFixed(1) + " · " + E(p.eq.length > 11 ? p.eq.slice(0, 10) + "…" : p.eq) + "</span>" : "") + "</button>";
       });
       h += "</div>";
     });
     h += "</div>";
     if (!f) {
       h += '<div class="card"><div class="row" style="gap:8px"><button class="btn" id="fgSave" style="flex:1">' + (user() ? "Guardar equipa" : "Entrar para guardar") + '</button><button class="btn sec" id="fgClear">Limpar</button></div>' +
-        (pr.length ? '<div class="tiny" style="margin-top:8px">' + E(pr[0]) + "</div>" : "") + '<div class="tiny" style="margin-top:6px">Toca numa camisola vazia para escolher o jogador. Toca num jogador para trocar, remover ou fazer capitão.</div></div>';
+        (pr.length ? '<div class="tiny" style="margin-top:8px">' + E(pr[0]) + "</div>" : "") + '<div class="tiny" style="margin-top:6px">Toca num círculo vazio para escolher o jogador. Toca num jogador para trocar, remover ou fazer capitão.</div></div>';
     }
     box.innerHTML = h;
     box.querySelectorAll("[data-slot]").forEach(function (b) { b.onclick = function () { abrirEscolha(+b.getAttribute("data-slot")); }; });
