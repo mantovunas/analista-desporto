@@ -1,0 +1,27 @@
+/* Radar do Golo · visual original (jornal) com cantos mais arredondados e toques suaves.
+   Para desligar: tira data-tema="suave" da etiqueta <html> no index.html. */
+html[data-tema="suave"] .card,
+html[data-tema="suave"] .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+html[data-tema="suave"] .kpi{padding:12px 14px}
+html[data-tema="suave"] .card tr:first-child th{border-bottom:1px solid var(--line)}
+html[data-tema="suave"] .btn{border-radius:14px}
+html[data-tema="suave"] .btn.sec{border-width:1.5px}
+html[data-tema="suave"] .auth,
+html[data-tema="suave"] #loginBtn{border-radius:12px;border-width:1.5px}
+html[data-tema="suave"] .chip{border-radius:999px;border-width:1px}
+html[data-tema="suave"] select,
+html[data-tema="suave"] input.fg-inp,
+html[data-tema="suave"] input[type="text"],html[data-tema="suave"] input[type="email"],html[data-tema="suave"] input[type="password"],html[data-tema="suave"] input[type="search"]{border-radius:12px;border-width:1.5px}
+html[data-tema="suave"] .tabs2 button{border-radius:999px}
+html[data-tema="suave"] .liga-chip{border-radius:999px}
+html[data-tema="suave"] dialog{border-radius:22px;border-width:1.5px}
+html[data-tema="suave"] dialog#dlg:not(:has(.news-modal-form)){border-radius:22px!important}
+html[data-tema="suave"] dialog::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-tema="suave"] .bar,html[data-tema="suave"] .cover .bar{border-radius:999px;overflow:hidden}
+html[data-tema="suave"] .cover .tag{border-radius:999px}
+html[data-tema="suave"] .tbanner{border-radius:22px}
+html[data-tema="suave"] .dstrip-b{border-radius:16px}
+html[data-tema="suave"] #homem .hj-poster{border-radius:22px}
+html[data-tema="suave"] #homem .hj-bar,html[data-tema="suave"] #homem .hj-pl{border-radius:14px}
+html[data-tema="suave"] #srchBtn{border-width:1.5px}
+html[data-tema="suave"] .news-card{border-radius:18px;overflow:hidden}
