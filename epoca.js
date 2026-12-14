@@ -186,4 +186,11 @@
     },0);
     return `<div id="${id}">${base}</div>`;
   };
+  /* quadro de eliminatórias das taças e das fases finais europeias */
+  const prevEx=window.epocaExtra;
+  window.epocaExtra=function(liga){
+    let h="";try{h=prevEx?prevEx(liga):""}catch(e){}
+    try{if(window.TACAS&&TACAS.nomes.indexOf(liga)>=0) h+=tacaQuadro(liga)}catch(e){}
+    return h;
+  };
 })();

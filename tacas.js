@@ -1,0 +1,168 @@
+/* Radar do Golo · Taças nacionais + eliminatórias europeias.
+   1) Vai buscar os calendários/resultados à ESPN (por taça, em blocos de datas) e junta-os aos jogos do site (DATA.X),
+      por isso aparecem em Jogos, Época, Ligas, ficha, etc. como qualquer outra competição.
+   2) Desenha o "quadro" das eliminatórias (oitavos, quartos, meias-finais, final), com jogos de ida e volta agrupados.
+   Se a ESPN falhar, usa a última cópia guardada no telemóvel; se não houver, o quadro usa o que o site já tem (ex.: TheSportsDB). */
+(function () {
+  var CUPS = [
+    { liga: "Taça de Portugal", slugs: ["por.taca.portugal"] },
+    { liga: "Taça da Liga", slugs: ["por.taca.liga", "por.league_cup", "por.allianz_cup"] },
+    { liga: "Taça de Inglaterra", slugs: ["eng.fa"] },
+    { liga: "Taça da Liga Inglesa", slugs: ["eng.league_cup"] },
+    { liga: "Taça de Espanha", slugs: ["esp.copa_del_rey"] },
+    { liga: "Taça de Itália", slugs: ["ita.coppa_italia"] },
+    { liga: "Taça da Alemanha", slugs: ["ger.dfb_pokal"] },
+    { liga: "Taça de França", slugs: ["fra.coupe_de_france"] },
+    { liga: "Liga dos Campeões", slugs: ["uefa.champions"], ko: true },
+    { liga: "Liga Europa", slugs: ["uefa.europa"], ko: true },
+    { liga: "Liga Conferência", slugs: ["uefa.europa.conf"], ko: true }
+  ];
+  var NOMES = {}; CUPS.forEach(function (c) { NOMES[c.liga] = c; });
+  var KEY = "tc_v1_", TTL = 3 * 3600e3;
+
+  function ymd(d) { return d.getUTCFullYear() + ("0" + (d.getUTCMonth() + 1)).slice(-2) + ("0" + d.getUTCDate()).slice(-2); }
+  function epocaAno() { var n = new Date(); return n.getMonth() >= 6 ? n.getFullYear() : n.getFullYear() - 1; }
+  function blocos(ko) {
+    var a = epocaAno(), ini = ko ? new Date(Date.UTC(a + 1, 0, 10)) : new Date(Date.UTC(a, 6, 25)), fim = new Date(Date.UTC(a + 1, 5, 30)), out = [], c = ini;
+    while (c < fim) { var e = new Date(c.getTime() + 100 * 864e5); if (e > fim) e = fim; out.push(ymd(c) + "-" + ymd(e)); c = new Date(e.getTime() + 864e5); }
+    return out;
+  }
+
+  /* ---------- fase (texto da ESPN → português) ---------- */
+  function fasePT(t) {
+    t = String(t || "").toLowerCase();
+    if (!t) return "";
+    if (/third|3rd place|terceiro/.test(t)) return "Disputa do 3.º lugar";
+    if (/semi/.test(t)) return "Meias-finais";
+    if (/quarter|quartos/.test(t)) return "Quartos de final";
+    if (/round of 16|last 16|oitavos|1\/8/.test(t)) return "Oitavos de final";
+    if (/round of 32|last 32|1\/16/.test(t)) return "16-avos de final";
+    if (/play-?off/.test(t)) return "Play-off";
+    if (/^final$|\bfinal\b/.test(t)) return "Final";
+    var m = t.match(/(?:round|ronda|fase|eliminat\w+)\s*(?:of\s*)?(\d+)|(\d+)(?:st|nd|rd|th)\s*round/);
+    if (m) return "Ronda " + (m[1] || m[2]);
+    if (/preliminary|qualif/.test(t)) return "Pré-eliminatória";
+    if (/league phase|group|matchday|jornada/.test(t)) return "";
+    return "";
+  }
+  function faseDoEvento(ev) {
+    var c = (ev.competitions || [])[0] || {}, c1 = [];
+    (c.notes || ev.notes || []).forEach(function (n) { c1.push(n.headline || n.text || ""); });
+    c1.push((c.type && (c.type.text || c.type.abbreviation)) || "", (ev.season && ev.season.slug) || "", ev.shortName && /final|round/i.test(ev.shortName) ? ev.shortName : "");
+    for (var i = 0; i < c1.length; i++) { var f = fasePT(c1[i]); if (f) return f; }
+    return "";
+  }
+
+  function parseEv(ev, cup, slug) {
+    var c = (ev.competitions || [])[0]; if (!c) return null;
+    var H = null, A = null; (c.competitors || []).forEach(function (x) { if (x.homeAway === "home") H = x; else if (x.homeAway === "away") A = x; });
+    if (!H || !A) return null;
+    var st = (ev.status || c.status || {}).type || {}, state = st.state || "pre";
+    var nm = function (x) { return (x.team && (x.team.displayName || x.team.name)) || ""; };
+    var o = { id: String(ev.id), slug: slug, liga: cup.liga, data: ev.date, casa: nm(H), fora: nm(A), jornada: faseDoEvento(ev),
+      estado: state === "post" ? "terminado" : state === "in" ? "ao vivo" : "agendado", golos_casa: "", golos_fora: "" };
+    if (state !== "pre") { o.golos_casa = parseInt(H.score, 10); o.golos_fora = parseInt(A.score, 10); if (isNaN(o.golos_casa)) { o.golos_casa = ""; o.golos_fora = ""; } }
+    if (!o.casa || !o.fora || /winner|loser|vencedor|tbd/i.test(o.casa + o.fora)) return null;
+    return o;
+  }
+
+  async function buscar(cup) {
+    var ck = KEY + cup.liga;
+    try { var c = JSON.parse(localStorage.getItem(ck) || "null"); if (c && Date.now() - c.t < TTL) return c.d; } catch (e) { }
+    var out = [], ok = false;
+    for (var s = 0; s < cup.slugs.length && !out.length; s++) {
+      var slug = cup.slugs[s], bl = blocos(cup.ko);
+      for (var b = 0; b < bl.length; b++) {
+        try {
+          var r = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/soccer/" + slug + "/scoreboard?dates=" + bl[b] + "&limit=400", {}, 9000);
+          if (!r.ok) { if (r.status >= 400 && b === 0) break; continue; }
+          var j = await r.json(); ok = true;
+          (j.events || []).forEach(function (ev) { var o = parseEv(ev, cup, slug); if (o) out.push(o); });
+        } catch (e) { }
+      }
+    }
+    if (out.length) { try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d: out })); } catch (e) { } return out; }
+    try { var old = JSON.parse(localStorage.getItem(ck) || "null"); if (old) return old.d; } catch (e) { }   // última cópia boa
+    return [];
+  }
+
+  async function carregar() {
+    for (var i = 0; i < 60 && !(typeof DATA !== "undefined" && DATA && DATA.G); i++) await new Promise(function (r) { setTimeout(r, 500); });
+    if (typeof DATA === "undefined" || !DATA) return;
+    DATA.X = DATA.X || [];
+    var pend = 0, timer = null;
+    function refresca() { clearTimeout(timer); timer = setTimeout(function () { try { window.__JBRESET && window.__JBRESET(); window.draw && window.draw(); } catch (e) { } }, 400); }
+    CUPS.forEach(function (c) {
+      buscar(c).then(function (lst) {
+        var novos = 0;
+        lst.forEach(function (g) {
+          var dia = String(g.data).slice(0, 10);
+          var dup = DATA.X.some(function (x) { return x.liga === g.liga && String(x.data || x.data_utc || "").slice(0, 10) === dia && mesmo(x.casa, g.casa) && mesmo(x.fora, g.fora); });
+          if (!dup) { DATA.X.push(g); novos++; }
+        });
+        if (novos) refresca();
+      }).catch(function () { });
+    });
+  }
+
+  /* ---------- quadro de eliminatórias ---------- */
+  var ORDEM = ["Pré-eliminatória", "Ronda 1", "Ronda 2", "Ronda 3", "Ronda 4", "Ronda 5", "Ronda 6", "Play-off", "16-avos de final", "Oitavos de final", "Quartos de final", "Meias-finais", "Disputa do 3.º lugar", "Final"];
+  function inferir(jogos) {
+    /* sem fase na fonte: agrupa por blocos de datas e nomeia pelo tamanho (1=final, 2/4=meias, 4/8=quartos, 8/16=oitavos) */
+    var js = jogos.slice().sort(function (a, b) { return new Date(a.inicio_utc) - new Date(b.inicio_utc); }), cl = [], ult = null;
+    js.forEach(function (j) { var t = +new Date(j.inicio_utc); if (ult === null || t - ult > 6 * 864e5) cl.push([]); cl[cl.length - 1].push(j); ult = t; });
+    var nomes = ["Final", "Meias-finais", "Quartos de final", "Oitavos de final", "16-avos de final"];
+    for (var i = cl.length - 1, k = 0; i >= 0; i--, k++) { var f = nomes[k] || ("Ronda " + (i + 1)); cl[i].forEach(function (j) { j._fase = f; }); }
+    return js;
+  }
+  function eliminatorias(liga) {
+    var todos = getJogosBase().filter(function (j) { return j.liga === liga; });
+    var ko = todos.filter(function (j) { return j.jornada && !/^\d+$/.test(String(j.jornada)); });
+    if (!ko.length && !(NOMES[liga] && !NOMES[liga].ko)) return [];   // europa: sem eliminatórias ainda
+    var base = ko.length ? ko : todos;
+    var comFase = base.filter(function (j) { return fasePT(j.jornada) || ORDEM.indexOf(j.jornada) >= 0; });
+    if (comFase.length >= base.length * 0.6) comFase.forEach(function (j) { j._fase = ORDEM.indexOf(j.jornada) >= 0 ? j.jornada : fasePT(j.jornada); });
+    else base = inferir(base);
+    var porFase = {};
+    base.forEach(function (j) { if (!j._fase) return; (porFase[j._fase] = porFase[j._fase] || []).push(j); });
+    return Object.keys(porFase).sort(function (a, b) { var ia = ORDEM.indexOf(a), ib = ORDEM.indexOf(b); return (ia < 0 ? 50 : ia) - (ib < 0 ? 50 : ib); }).map(function (f) {
+      var ties = {};
+      porFase[f].forEach(function (j) { var k = [nr(j.casa), nr(j.fora)].sort().join("|"); (ties[k] = ties[k] || []).push(j); });
+      var arr = Object.keys(ties).map(function (k) { var g = ties[k].sort(function (a, b) { return new Date(a.inicio_utc) - new Date(b.inicio_utc); }); return { jogos: g }; });
+      arr.sort(function (a, b) { return new Date(a.jogos[0].inicio_utc) - new Date(b.jogos[0].inicio_utc); });
+      return { fase: f, ties: arr };
+    });
+  }
+  function agg(t) {
+    var a = t.jogos[0], eqA = a.casa, eqB = a.fora, ga = 0, gb = 0, feitos = 0;
+    t.jogos.forEach(function (j) { if (!temPlacar(j)) return; feitos++; if (sameTeam(j.casa, eqA)) { ga += +j.golos_casa; gb += +j.golos_fora; } else { gb += +j.golos_casa; ga += +j.golos_fora; } });
+    var acabou = feitos === t.jogos.length, venc = acabou && ga !== gb ? (ga > gb ? "A" : "B") : "";
+    return { eqA: eqA, eqB: eqB, ga: ga, gb: gb, feitos: feitos, acabou: acabou, venc: venc };
+  }
+  function tieHtml(t, final) {
+    var g = agg(t), d = new Date(t.jogos[0].inicio_utc), dia = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", timeZone: TZ }).format(d).replace(".", "");
+    var mostra = g.feitos > 0;
+    function lin(eq, gols, w) { return '<div class="tq-l' + (w ? " w" : "") + '"><span class="team-icon">' + clubIconImg(eq, 24) + '</span><span class="tq-n">' + esc(short(eq)) + '</span><b>' + (mostra ? gols : "") + '</b></div>'; }
+    var legs = t.jogos.length > 1 ? '<div class="tq-m">' + t.jogos.map(function (j, i) { return (i + 1) + '.ª mão ' + (temPlacar(j) ? j.golos_casa + "–" + j.golos_fora : fmtHour(new Date(j.inicio_utc))); }).join(" · ") + '</div>' : "";
+    return '<div class="tq' + (final ? " tq-final" : "") + '"><div class="tq-d">' + (final ? "🏆 " : "") + esc(dia) + (g.acabou ? " · Terminado" : "") + '</div>' + lin(g.eqA, g.ga, g.venc === "A") + lin(g.eqB, g.gb, g.venc === "B") + legs + '</div>';
+  }
+  var CSS = ".tq-wrap{margin:6px 0 18px}.tq-fase{display:flex;align-items:center;gap:8px;margin:16px 0 8px}.tq-fase b{font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 12px}.tq-fase i{flex:1;height:1px;background:var(--line)}" +
+    ".tq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.tq{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.tq-final{border:2px solid #d9a300;box-shadow:0 0 0 3px rgba(217,163,0,.15)}" +
+    ".tq-d{font-size:12px;color:var(--ink);opacity:.75;margin-bottom:6px}.tq-l{display:flex;align-items:center;gap:8px;padding:3px 0}.tq-l .team-icon{width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center}.tq-n{flex:1;min-width:0;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tq-l b{font-size:17px;font-variant-numeric:tabular-nums;min-width:18px;text-align:right}.tq-l.w .tq-n,.tq-l.w b{font-weight:800}.tq-l:not(.w) .tq-n{opacity:.9}.tq-m{font-size:12px;color:var(--ink);opacity:.7;margin-top:6px;border-top:1px dashed var(--line);padding-top:5px}" +
+    ".tq-ca{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}.tq-ca span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);opacity:.85}.tq-ca span.on{background:var(--ink);color:var(--bg);opacity:1}";
+  (function () { var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st); })();
+
+  window.tacaQuadro = function (liga) {
+    try {
+      var F = eliminatorias(liga); if (!F.length) return "";
+      var agora = Date.now(), atual = F.findIndex(function (f) { return f.ties.some(function (t) { return !agg(t).acabou; }); });
+      var cam = '<div class="tq-ca">' + F.map(function (f, i) { return '<span class="' + (i === atual ? "on" : "") + '">' + esc(f.fase) + '</span>'; }).join("") + '</div>';
+      return '<div class="tq-wrap"><h2>Eliminatórias</h2>' + cam + F.map(function (f) {
+        var fin = f.fase === "Final";
+        return '<div class="tq-fase"><b>' + esc(f.fase) + '</b><i></i></div><div class="tq-grid">' + f.ties.map(function (t) { return tieHtml(t, fin); }).join("") + '</div>';
+      }).join("") + '</div>';
+    } catch (e) { return ""; }
+  };
+  window.TACAS = { nomes: Object.keys(NOMES), eliminatorias: eliminatorias, parseEv: parseEv, fasePT: fasePT };
+  carregar();
+})();
