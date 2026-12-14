@@ -7,6 +7,7 @@
 
   const css=`
 #srchBtn{position:absolute;right:0;top:0;width:36px;height:34px;border:1.5px solid var(--ink,#111);border-radius:999px;background:transparent;color:var(--ink,#111);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+@media(min-width:561px){#loginBtn,#userAvatar{right:46px!important}}
 @media(max-width:560px){#srchBtn{position:static;margin-left:auto}.mast-top{gap:8px}}
 #srch{position:fixed;inset:0;z-index:9000;background:var(--bg,#f3efe8);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
 #srch.on{display:block}
