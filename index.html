@@ -659,7 +659,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
      NOTA: Google Fonts CSS não usa SRI pois o conteúdo pode mudar.
      ATENÇÃO: hashes abaixo são placeholders - substituir pelos reais em produção. -->
 <script src="config.js"></script>
-<script src="fallbacks.js?v=20261214"></script>
+<script src="fallbacks.js?v=20261216"></script>
 </head>
 <body>
 <div class="wrap">
@@ -2986,7 +2986,7 @@ async function openFicha(slug,id){
     try{
       const r=await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${id}`, {}, 10000);
       if(!r.ok) throw new Error(r.status);
-      const j=await r.json(),b=document.getElementById("fbody");if(b) b.innerHTML=fichaHtml(j);
+      const j=await r.json(),b=document.getElementById("fbody");if(b) b.innerHTML=await fichaHtml(j);
       const live=((j.header||{}).competitions||[{}])[0].status?.type?.state==="in";
       if(!live&&FICHA_T){clearInterval(FICHA_T);FICHA_T=null}
     }catch(e){const b=document.getElementById("fbody");if(b) b.innerHTML=`<p class="muted">Não foi possível obter as estatísticas agora (${esc(e.message||e)}). Tenta daqui a pouco.</p>`}
@@ -3298,7 +3298,8 @@ function renderLigas(){
   const hoje0=new Date();hoje0.setHours(0,0,0,0);
   const futuros=jogosBase.filter(j=>new Date(j.inicio_utc)>=hoje0);
   // só aparecem como botões as competições que têm jogos por vir
-  const ligas=[...new Set(futuros.map(j=>j.liga))].sort(ligaCmp);
+  const TACAS_TODAS=["Taça de Portugal","Taça da Liga","Taça de Inglaterra","Taça da Liga Inglesa","Taça de Espanha","Taça de Itália","Taça da Alemanha","Taça de França"];
+  const ligas=[...new Set([...futuros.map(j=>j.liga),...TACAS_TODAS])].sort(ligaCmp);
   const semCalendario=[];
   if(DATA.J&&DATA.J.competicoes) Object.values(DATA.J.competicoes).forEach(c=>{const n=canon(c.competicao);if(n&&!ligas.includes(n)&&!semCalendario.includes(n)) semCalendario.push(n)});
 
@@ -3354,6 +3355,7 @@ function renderLigas(){
       const ligasOrdenadas = Object.keys(porLiga).sort(ligaCmp);   // por relevância
 
       let h = (ligaSel && window.tacaQuadro) ? tacaQuadro(ligaSel) : "";
+      if(!ligasOrdenadas.length) h += `<div class="card muted" style="margin-top:12px">Ainda sem jogos agendados${ligaSel?" em "+esc(ligaSel):""}. O calendário aparece aqui assim que for divulgado.</div>`;
       ligasOrdenadas.forEach(liga => {
         const jogosLiga = porLiga[liga];
         const isHoje = jogosLiga.some(j => dayKey(new Date(j.inicio_utc)) === dayKey(new Date()));
@@ -4053,7 +4055,7 @@ async function initSupabase() {
     return null;
   }
   try {
-    const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
+    const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm").catch(function(){return import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")});
     supabaseClient = createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
     // Verifica sessão atual
@@ -5730,21 +5732,21 @@ async function amigosOpenTeamEditor() {
   scan();
 })();
 </script>
-<script src="fotos.js?v=20261214"></script>
-<script src="resultados.js?v=20261214"></script>
-<script src="ficha.js?v=20261214"></script>
-<script src="homem.js?v=20261214"></script>
-<script src="fantasy/fantasy.js?v=20261214"></script>
-<script src="tacas.js?v=20261215"></script>
-<script src="emblemas-fix.js?v=20261215"></script>
-<script src="noticias-pt.js?v=20261215"></script>
-<script src="liga23.js?v=20261215"></script>
-<script src="epoca.js?v=20261214"></script>
-<script src="pesquisa.js?v=20261214"></script>
-<script src="perfil.js?v=20261214"></script>
-<script src="ajustes.js?v=20261214"></script>
-<script src="anuncios.js?v=20261214"></script>
-<link rel="stylesheet" href="tema-suave.css?v=20261214">
+<script src="fotos.js?v=20261216"></script>
+<script src="resultados.js?v=20261216"></script>
+<script src="ficha.js?v=20261216"></script>
+<script src="homem.js?v=20261216"></script>
+<script src="fantasy/fantasy.js?v=20261216"></script>
+<script src="tacas.js?v=20261216"></script>
+<script src="emblemas-fix.js?v=20261216"></script>
+<script src="noticias-pt.js?v=20261216"></script>
+<script src="liga23.js?v=20261216"></script>
+<script src="epoca.js?v=20261216"></script>
+<script src="pesquisa.js?v=20261216"></script>
+<script src="perfil.js?v=20261216"></script>
+<script src="ajustes.js?v=20261216"></script>
+<script src="anuncios.js?v=20261216"></script>
+<link rel="stylesheet" href="tema-suave.css?v=20261216">
 
 </body>
 </html>

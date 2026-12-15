@@ -123,8 +123,10 @@
         var novos = 0;
         lst.forEach(function (g) {
           var dia = String(g.data).slice(0, 10);
-          var dup = DATA.X.some(function (x) { return x.liga === g.liga && String(x.data || x.data_utc || "").slice(0, 10) === dia && mesmo(x.casa, g.casa) && mesmo(x.fora, g.fora); });
+          var dup = DATA.X.find(function (x) { return x.liga === g.liga && String(x.data || x.data_utc || "").slice(0, 10) === dia && mesmo(x.casa, g.casa) && mesmo(x.fora, g.fora); });
+          if (!g.inicio_utc) { try { g.inicio_utc = new Date(g.data).toISOString(); } catch (e) { } }
           if (!dup) { DATA.X.push(g); novos++; }
+          else if (g.estado === "terminado" && g.golos_casa !== "" && dup.estado !== "terminado") { dup.estado = "terminado"; dup.golos_casa = g.golos_casa; dup.golos_fora = g.golos_fora; novos++; }
         });
         if (novos) refresca();
       }).catch(function () { });

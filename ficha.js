@@ -61,8 +61,8 @@
   }
 
   window.gameCard = function (r) {
-    var f = fin(r); if (!f) return "";
-    var raw = r.inicio_utc || r.data_utc, k = raw ? new Date(raw) : null;
+    var f = fin(r);
+    var raw = r.inicio_utc || r.data_utc || r.data, k = raw ? new Date(raw) : null;
     if (!k || isNaN(k.getTime())) return "";
     var e = estadoObj(r) || { t: "pre" };
     var conf = { alta: "🟢 confiança alta", "média": "🟡 confiança média", baixa: "🔴 confiança baixa" }[r.confianca] || "";
@@ -73,8 +73,8 @@
       '<div class="mrow"><div class="tm"><span class="team-icon">' + clubIconImg(r.casa, 36) + '</span><span class="tn">' + esc(short(r.casa)) + "</span></div>" +
       '<div class="mid ' + (e.t === "in" ? "live" : "") + '">' + (e.t === "pre" ? '<div class="s" style="margin:0 0 4px">vs</div>' : "") + mid + "</div>" +
       '<div class="tm"><span class="team-icon">' + clubIconImg(r.fora, 36) + '</span><span class="tn">' + esc(short(r.fora)) + "</span></div></div>" +
-      '<div class="bar" role="img" aria-label="probabilidades casa, empate, fora"><i class="h" style="width:' + f[0] * 100 + '%"></i><i class="d" style="width:' + f[1] * 100 + '%"></i><i class="a" style="width:' + f[2] * 100 + '%"></i></div>' +
-      '<div class="probs"><span>🏠 ' + pct(f[0]) + "</span><span>🤝 " + pct(f[1]) + "</span><span>✈️ " + pct(f[2]) + "</span></div>" +
+      (f ? (      '<div class="bar" role="img" aria-label="probabilidades casa, empate, fora"><i class="h" style="width:' + f[0] * 100 + '%"></i><i class="d" style="width:' + f[1] * 100 + '%"></i><i class="a" style="width:' + f[2] * 100 + '%"></i></div>' +
+      '<div class="probs"><span>🏠 ' + pct(f[0]) + "</span><span>🤝 " + pct(f[1]) + "</span><span>✈️ " + pct(f[2]) + "</span></div>" ) : '') +
       '<div class="chips">' + (conf ? '<span class="chip">' + conf + "</span>" : "") +
       (num(r.xg_casa) ? '<span class="chip">⚽ ' + num(r.xg_casa).toFixed(1) + "–" + num(r.xg_fora).toFixed(1) + "</span>" : "") + "</div>" +
       '<div class="more">Ver ficha do jogo ›</div></div>';
@@ -308,8 +308,9 @@
 
   function jogosHoje() {
     var hoje = dayKey(new Date()), out = [];
-    var base = getJogosBase().filter(function (j) { return dayKey(new Date(j.inicio_utc)) === hoje && !["adiado", "cancelado"].includes(j.estado || ""); });
-    var espn = ((DATA.PL && DATA.PL.jogos) || []).filter(function (x) { return dayKey(new Date(x.inicio_utc)) === hoje; });
+    var dkS = function (v) { try { return dayKey(new Date(v)); } catch (e) { return ""; } };
+    var base = getJogosBase().filter(function (j) { return dkS(j.inicio_utc) === hoje && !["adiado", "cancelado"].includes(j.estado || ""); });
+    var espn = ((DATA.PL && DATA.PL.jogos) || []).filter(function (x) { return dkS(x.inicio_utc) === hoje; });
     base.forEach(function (j) {
       var e = espn.find(function (x) { return par(x.casa, j.casa) && par(x.fora, j.fora); });
       out.push({ liga: ligaCanon(j.liga), casa: j.casa, fora: j.fora, inicio_utc: j.inicio_utc, e: e || null, base: j });
