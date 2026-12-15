@@ -16,7 +16,7 @@ concurrency:
 jobs:
   calendarios:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
     steps:
