@@ -55,6 +55,47 @@
   function fechar(){const d=document.getElementById("srch");if(d)d.classList.remove("on");document.body.style.overflow=""}
   window.abrirPesquisa=abrir;
 
+
+  /* ---------- clubes: junta "Man. City" / "Manchester City FC", "Club Brugge" / "Club Brugge KV", etc. ---------- */
+  const EUL=/Liga dos Campe|Liga Europa|Confer/;
+  const FAM_ALIAS={"pro league":"liga belga","brasileirao serie a":"brasileirao","liga profesional de futbol":"liga argentina","liga de primera":"liga chilena"};
+  const fam=l=>{const k=norm(l);return FAM_ALIAS[k]||k};
+  const STOPC=new Set("fc cf ac as ss ssc afc sc rc rcd cd ud sd club calcio de la le the fk sk bv vfl vfb sv tsg fsv us og fcsb ca ao sl vv da do dos del di e and kv ksk krc kaa kvc rsc rcs ogc aj es acf gfc hsc bsc tsv sco osc losc fbpa fbc ec se cr af gd cs fcsb sad cp clube clubes".split(" "));
+  const MARC=new Set("b ii iii u17 u18 u19 u20 u21 u23 women feminino fem reservas".split(" "));
+  const srt=x=>x.split(" ").sort().join(" ");
+  const NUNCA=[["milan","inter milan"],["guangzhou","guangzhou city"],["sydney","western sydney wanderers"],["rangers","queens park rangers"],["racing","racing santander"],["racing","racing club france"],["barcelona","espanyol barcelona"],["brugge","cercle brugge"],["paris","paris saint germain"],["red star","red star belgrade"],["inter","inter d escaldes"],["inter","inter turku"],["inter","inter miami"],["union","union berlin"],["real","real madrid"],["atletico","atletico madrid"],["sporting","sporting braga"],["sporting","sporting charleroi"],["sporting","sporting covilha"]].map(([x,y])=>[srt(x),srt(y)]);
+  const NOMEALIAS={"psg":"paris saint germain","paris sg":"paris saint germain","man city":"manchester city","man united":"manchester united","man utd":"manchester united","inter milan":"inter","internazionale":"inter","internazionale milano":"inter","bayern munique":"bayern munich","bayern munchen":"bayern munich","fc bayern munchen":"bayern munich","sporting cp":"sporting","sporting clube de portugal":"sporting","sporting lisbon":"sporting","wolves":"wolverhampton wanderers","spurs":"tottenham hotspur","sport lisboa e benfica":"benfica","olympique lyonnais":"lyon","atletico de madrid":"atletico madrid","paris saint germain fc":"paris saint germain"};
+  function toks(n){let nn=norm(n);nn=NOMEALIAS[nn]||nn;const t=nn.split(" ").filter(Boolean);const marc=t.filter(w=>MARC.has(w)).sort().join(",");const core=t.filter(w=>!STOPC.has(w)&&!MARC.has(w)&&!/^\\d+$/.test(w));return {core:core.length?core:t.filter(w=>!MARC.has(w)),marc}}
+  const nuncaPar=(a,b)=>NUNCA.some(([x,y])=>(a===x&&b===y)||(a===y&&b===x));
+  function unirClubes(raw){
+    const E=raw.map(r=>{const t=toks(r.nome);return {r,core:t.core,key:t.core.slice().sort().join(" "),marc:t.marc,fams:new Set([...r.ligas].filter(l=>!EUL.test(l)).map(fam)),eu:[...r.ligas].every(l=>EUL.test(l))}});
+    const pai=E.map((_,i)=>i),find=i=>pai[i]===i?i:(pai[i]=find(pai[i]));
+    const uniao=(a,b)=>{a=find(a);b=find(b);if(a!==b)pai[b]=a};
+    const compat=(x,y)=>x.marc===y.marc&&(x.eu||y.eu||!x.fams.size||!y.fams.size||[...x.fams].some(f=>y.fams.has(f)));
+    // 1) mesmo núcleo do nome
+    const porKey=new Map();E.forEach((x,i)=>{if(!x.key)return;(porKey.get(x.key)||porKey.set(x.key,[]).get(x.key)).push(i)});
+    porKey.forEach(L=>{for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(compat(E[L[i]],E[L[j]]))uniao(L[i],L[j])});
+    // 2) um nome é parte do outro (ex.: "Braga" ⊂ "Sporting Clube de Braga") — só se for o único candidato possível
+    const keys=[...porKey.keys()];
+    const cand=new Map();
+    keys.forEach(a=>{const ta=new Set(a.split(" "));keys.forEach(b=>{if(a===b||nuncaPar(a,b))return;const tb=b.split(" ");if(tb.length>ta.size&&[...ta].every(w=>tb.includes(w))){
+      const ok=porKey.get(a).some(i=>porKey.get(b).some(j=>compat(E[i],E[j])));if(ok)(cand.get(a)||cand.set(a,[]).get(a)).push(b)}})});
+    cand.forEach((L,a)=>{
+      const rel=(x,y)=>{const tx=x.split(" "),ty=y.split(" ");return tx.every(w=>ty.includes(w))||ty.every(w=>tx.includes(w))};
+      if(!L.every((x,i)=>L.every((y,j)=>i===j||rel(x,y)))) return;      // vários clubes possíveis → não arriscar
+      L.forEach(b=>porKey.get(a).forEach(i=>porKey.get(b).forEach(j=>{if(compat(E[i],E[j]))uniao(i,j)})));
+    });
+    const G=new Map();E.forEach((x,i)=>{const g=find(i);(G.get(g)||G.set(g,[]).get(g)).push(x)});
+    return [...G.values()].map(L=>{
+      const ord=L.slice().sort((a,b)=>b.r.n-a.r.n||a.r.nome.length-b.r.nome.length);
+      const lig=[...new Set(L.flatMap(x=>[...x.r.ligas]))];
+      const tot={};L.forEach(x=>Object.keys(x.r.cont||{}).forEach(l=>{tot[l]=(tot[l]||0)+x.r.cont[l]}));
+      const dom=lig.filter(l=>!EUL.test(l)).sort((a,b)=>(tot[b]||0)-(tot[a]||0));
+      const nomes=[...new Set(L.map(x=>norm(x.r.nome)))];
+      return {nome:ord[0].r.nome,k:norm(ord[0].r.nome),ks:nomes,liga:dom[0]||lig[0]||"",nomes};
+    });
+  }
+
   /* ---------- catálogo (carrega só quando se abre a lupa) ---------- */
   function carregar(){
     if(CAT) return Promise.resolve(CAT);
@@ -68,14 +109,17 @@
         P.push({nome:p.n,k:norm(p.n),pos:p.pos,eq:p.eq,liga:p.liga,preco:p.pr,forma:p.f,cam:p.cam,espn:p.id})});
       (jj||[]).forEach(p=>{const k=norm(p.nome)+"|"+norm(p.equipa);if(vistos.has(k))return;vistos.add(k);
         P.push({nome:p.nome,k:norm(p.nome),pos:POSN[p.posicao]||POSN[p.posicao_bz]||"",eq:p.equipa,liga:ligaPorId[p.liga_id]||"",bz:p.id_bzzoiro,cam:p.camisola,idade:p.idade,nac:p.nacionalidade,valor:p.valor_mercado,rating:p.rating})});
-      // clubes: os do site (com jogos) + os do catálogo
-      const C=new Map();
-      const addC=(n,l)=>{if(!n)return;const k=norm(n);if(!k)return;const o=C.get(k);const EU=/Liga dos Campe|Liga Europa|Confer/;if(o){if(l&&(!o.liga||(EU.test(o.liga)&&!EU.test(l))))o.liga=l}else C.set(k,{nome:n,k,liga:l||""})};
+      // clubes: os do site (com jogos) + os do catálogo, com as variantes do mesmo clube juntas numa só entrada
+      const RAW=new Map();
+      const addC=(n,l)=>{if(!n)return;const o=RAW.get(n)||{nome:n,ligas:new Set(),cont:{},n:0};o.n++;if(l){o.ligas.add(l);o.cont[l]=(o.cont[l]||0)+1}RAW.set(n,o)};
       getJogosBase().forEach(j=>{addC(j.casa,j.liga);addC(j.fora,j.liga)});
       (eq||[]).forEach(e=>addC(e.nome,ligaPorId[e.liga_id]));
       P.forEach(p=>addC(p.eq,p.liga));
+      const CL=unirClubes([...RAW.values()]);
+      const byNome=new Map();CL.forEach(c=>c.nomes.forEach(n=>byNome.set(n,c)));
       const ligas=new Set(getJogosBase().map(j=>j.liga));(lg||[]).forEach(l=>ligas.add(l.nome));
-      CAT={P,C:[...C.values()],L:[...ligas].filter(Boolean).sort(ligaCmp)};
+      const vistoP=new Set();const P2=P.filter(p=>{const c=byNome.get(norm(p.eq));const k=p.k+"|"+(c?c.k:norm(p.eq));if(vistoP.has(k))return false;vistoP.add(k);return true});
+      CAT={P:P2,C:CL,byNome,L:[...ligas].filter(Boolean).sort(ligaCmp)};window.__CAT=CAT;
       return CAT;
     });
     return loading;
@@ -91,7 +135,7 @@
     if(q.length<2){body.innerHTML=chips+`<div class="muted" style="padding:8px 0">Escreve pelo menos 2 letras. Tens ${CAT.P.length.toLocaleString("pt-PT")} jogadores, ${CAT.C.length.toLocaleString("pt-PT")} clubes e ${CAT.L.length} ligas.</div>`+atalhos();return}
     const ws=q.split(" ");
     const score=(k,nome)=>{if(!ws.every(w=>k.includes(w)))return 0;return k===q?100:k.startsWith(q)?80:k.split(" ").some(w=>w.startsWith(ws[0]))?60:40};
-    const cl=filtro==="tudo"||filtro==="clubes"?CAT.C.map(c=>[score(c.k),c]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,filtro==="clubes"?40:6).map(x=>x[1]):[];
+    const cl=filtro==="tudo"||filtro==="clubes"?CAT.C.map(c=>[Math.max(...c.ks.map(k=>score(k))),c]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,filtro==="clubes"?40:6).map(x=>x[1]):[];
     const lg=filtro==="tudo"||filtro==="ligas"?CAT.L.filter(l=>norm(l).includes(q)).slice(0,10):[];
     const jg=filtro==="tudo"||filtro==="jogadores"?CAT.P.map(p=>{let v=score(p.k);if(!v&&q.length>=3&&ws.every(w=>(p.k+" "+norm(p.eq)).includes(w)))v=20;return [v?v+(p.espn?1:0):0,p]}).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,filtro==="jogadores"?60:12).map(x=>x[1]):[];
     let h=chips;
@@ -120,8 +164,9 @@
   function voltar(){hist.pop();if(hist.length){document.getElementById("srchBody").innerHTML=`<button class="back" data-back="1" type="button">‹ Voltar</button>`+hist[hist.length-1]}else lista();document.getElementById("srch").scrollTop=0}
 
   function clube(nome){
-    const jog=CAT.P.filter(p=>sameTeam(p.eq,nome));
-    let h=`<div class="hd"><span>${clubIconImg(nome,64)}</span><div><div class="nm">${esc(short(nome))}</div><div class="muted">${esc((CAT.C.find(c=>c.k===norm(nome))||{}).liga||"")}</div></div></div>`;
+    const ent=CAT.byNome.get(norm(nome));if(ent)nome=ent.nome;
+    const jog=CAT.P.filter(p=>sameTeam(p.eq,nome)||(ent&&ent.nomes.includes(norm(p.eq))));
+    let h=`<div class="hd"><span>${clubIconImg(nome,64)}</span><div><div class="nm">${esc(short(nome))}</div><div class="muted">${esc((ent||{}).liga||"")}</div></div></div>`;
     h+=`<div class="acts"><button class="btn" data-fav="${esc(nome)}" type="button">⭐ Escolher como a minha equipa</button></div>`;
     try{h+=teamPanel(nome)}catch(e){}
     if(jog.length){

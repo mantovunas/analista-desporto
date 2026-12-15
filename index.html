@@ -2774,15 +2774,19 @@ async function loadLive(){
 }
 /* Fonte "ao segundo": o próprio telemóvel pergunta à ESPN (API pública não oficial, sem chave, com CORS) de 30 em 30 s.
    Dá o minuto do jogo. Se falhar, usa o placar.json que o GitHub grava de 10 em 10 min. */
-const ESPN=[["por.1","Primeira Liga"],["eng.1","Premier League"],["eng.2","Championship"],["esp.1","La Liga"],["ita.1","Serie A"],["ger.1","Bundesliga"],["fra.1","Ligue 1"],["ned.1","Eredivisie"],["bra.1","Brasileirão"],["uefa.champions","Champions League"],["uefa.europa","Liga Europa"],["uefa.europa.conf","Liga Conferência"]];
+const ESPN=[["por.1","Primeira Liga"],["eng.1","Premier League"],["eng.2","Championship"],["esp.1","La Liga"],["ita.1","Serie A"],["ger.1","Bundesliga"],["fra.1","Ligue 1"],["ned.1","Eredivisie"],["bra.1","Brasileirão"],["uefa.champions","Champions League"],["uefa.europa","Liga Europa"],["uefa.europa.conf","Liga Conferência"],
+  ["por.taca.portugal","Taça de Portugal"],["por.taca.liga","Taça da Liga"],["eng.fa","Taça de Inglaterra"],["eng.league_cup","Taça da Liga Inglesa"],["esp.copa_del_rey","Taça de Espanha"],["ita.coppa_italia","Taça de Itália"],["ger.dfb_pokal","Taça da Alemanha"],["fra.coupe_de_france","Taça de França"]];
+const ESPN_TACA=new Set(["por.taca.portugal","por.taca.liga","eng.fa","eng.league_cup","esp.copa_del_rey","ita.coppa_italia","ger.dfb_pokal","fra.coupe_de_france"]);
 let ESPN_CACHE={},ESPN_LAST={},ESPN_LIVE=new Set();
 async function loadEspn(){
   const now=Date.now();
   // ligas com jogos a decorrer: de 8 em 8 s; as outras só de 60 em 60 s (poupa pedidos)
-  const due=ESPN.filter(([slug])=>now-(ESPN_LAST[slug]||0)>=(ESPN_LIVE.has(slug)?7000:55000));
+  // taças: só de 60 em 60 s quando há jogo a decorrer ou a começar em breve; senão de 10 em 10 min
+  const taçaPerto=nome=>{try{return getJogosBase().some(j=>j.liga===nome&&Math.abs(new Date(j.inicio_utc)-now)<3.5*3600e3)}catch(e){return true}};
+  const due=ESPN.filter(([slug,nome])=>now-(ESPN_LAST[slug]||0)>=(ESPN_LIVE.has(slug)?7000:(ESPN_TACA.has(slug)&&!taçaPerto(nome))?600000:55000));
   const out=await Promise.allSettled(due.map(async([slug,nome])=>{
     const r=await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`, {}, 10000);
-    if(!r.ok) throw new Error(r.status);
+    if(!r.ok){ESPN_LAST[slug]=Date.now()+(r.status<500?3600e3:0);throw new Error(r.status)}
     const j=await r.json();
     ESPN_LAST[slug]=Date.now();
     const lista=(j.events||[]).map(ev=>{
@@ -3460,7 +3464,8 @@ function teamIndex(){
     (DATA.P||[]).forEach(r=>{add(r.liga,r.casa);add(r.liga,r.fora)});
     (DATA.S||[]).forEach(r=>add(r.liga,r.equipa));
   }
-  return Object.fromEntries(Object.entries(m).map(([l,v])=>[l,[...v].sort((a,b)=>short(a).localeCompare(short(b),"pt"))]));
+  const dedup=arr=>{const out=[];arr.slice().sort((a,b)=>a.length-b.length).forEach(t=>{if(!out.some(o=>sameTeam(o,t)))out.push(t)});return out};
+  return Object.fromEntries(Object.entries(m).filter(([l])=>!/^Taça|Liga dos Campe|Liga Europa|Confer/.test(l)).map(([l,v])=>[l,dedup([...v]).sort((a,b)=>short(a).localeCompare(short(b),"pt"))]));
 }
 function updateTeamBtn(){
   const b=document.getElementById("teamBtn"),t=getTeam();
