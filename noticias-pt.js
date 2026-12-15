@@ -91,6 +91,8 @@
         if (BR.test(txt) || /brasil/i.test(n.source || "")) return;
       } else if (!linguaPT(txt)) return;
       var m = Object.assign({}, n);
+      if (m.url && !/^https?:\/\//i.test(m.url)) m.url = "#";
+      if (m.image_url && !/^https:\/\//i.test(m.image_url)) m.image_url = "";
       m.summary = limparTexto(n.summary, n.title);
       m.subtitle = subtituloLixo(n.subtitle) ? "" : limparTexto(n.subtitle, n.title);
       if (m.subtitle && m.summary && m.subtitle === m.summary) m.subtitle = "";
