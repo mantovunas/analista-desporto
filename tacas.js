@@ -6,7 +6,7 @@
 (function () {
   var CUPS = [
     { liga: "Taça de Portugal", slugs: ["por.taca.portugal"], tsdb: 4510 },
-    { liga: "Taça da Liga", slugs: ["por.taca.liga", "por.league_cup", "por.allianz_cup"], tsdb: 4509 },
+    { liga: "Taça da Liga", slugs: ["por.taca.portugal"], tsdb: 4509 },
     { liga: "Taça de Inglaterra", slugs: ["eng.fa"] },
     { liga: "Taça da Liga Inglesa", slugs: ["eng.league_cup"] },
     { liga: "Taça de Espanha", slugs: ["esp.copa_del_rey"] },
