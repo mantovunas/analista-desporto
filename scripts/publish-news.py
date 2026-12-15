@@ -339,7 +339,36 @@ def limit_archive_size(news_list: list, max_items: int = MAX_ARCHIVE_ITEMS) -> l
     return sorted_news[:max_items]
 
 
+
+# ---- Só PT-PT: notícias por reescrever que continuem noutra língua não vão para o site ----
+import re as _re
+_ES = set("el los las una unos unas y pero también porque según esta este fue han sus del más su tras está ha ser sobre entre desde donde cuando hasta muy como después año años partido equipo jugador rueda prensa nuevo nueva vuelve puerta dice ante contra en resumen primera segunda final jornada gana pierde".split())
+_EN = set("the and with will has have his her their after against which said says of to in is for on as at by from was were be are it this that how what could would not but about over into up out he she they who more than new before keeping isn't".split())
+_PT = set("de o a os as que não um uma do da dos das para com em na no nos nas foi é se por mais ao à pelo pela são já mas como ter tem após sobre entre até também seu sua seus suas pelos pelas está estão ser será vai vão há muito".split())
+_BR = _re.compile(r"\b(gol|gols|golaço|time|times|torcida|torcedor|técnico|rodada|placar|elenco|goleiro|atacante|zagueiro|fenômeno|equipe|rebaixamento)\b", _re.I)
+_NAOFUT = _re.compile(r"\b(futebol americano|NBA|NFL|NHL|MLB|WNBA|Celtics|Grizzlies|Lakers|Warriors|Knicks|Super Bowl|Fórmula 1|MotoGP|andebol|basquetebol|voleibol|hóquei|ciclismo|G20)\b", _re.I)
+
+def lingua_pt(t: str) -> bool:
+    if _re.search(r"[ñ¿¡]", t): return False
+    w = _re.findall(r"[a-záéíóúâêôãõàç']+", t.lower())
+    if len(w) < 3: return True
+    es = sum(x in _ES for x in w); en = sum(x in _EN for x in w); pt = sum(x in _PT for x in w)
+    if es >= 2 and es >= pt * .7: return False
+    if en >= 2 and en >= pt * .7: return False
+    if len(w) <= 8 and pt == 0 and (en >= 1 or es >= 1): return False
+    return True
+
+def so_pt_pt(n: dict) -> bool:
+    txt = (n.get("title") or "") + ". " + (n.get("summary") or n.get("subtitle") or "")
+    if _NAOFUT.search(n.get("title") or ""): return False
+    if not lingua_pt(txt): return False
+    if n.get("processed_by") in ("fallback", None, "") and (_BR.search(txt) or "brasil" in (n.get("source") or "").lower()): return False
+    return True
+
 def generate_final(archive: list, output_path: str):
+    _antes = len(archive)
+    archive = [n for n in archive if so_pt_pt(n)]
+    logger.info(f"🇵🇹 Filtro PT-PT: {_antes - len(archive)} notícias fora de PT-PT ficaram de fora do site")
     sorted_news = sorted(
         archive,
         key=lambda x: x.get("published_at") or x.get("processed_at", ""),
