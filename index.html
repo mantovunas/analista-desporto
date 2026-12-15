@@ -201,7 +201,9 @@ dialog#dlg article {
 /* Imagem no topo do modal */
 #dlg img[style*="width:100%"] {
   max-width: 100% !important;
-  height: auto !important;
+  height: clamp(150px,26vh,240px) !important;
+  object-fit: cover !important;
+  object-position: center 30% !important;
   display: block !important;
 }
 
@@ -348,6 +350,7 @@ footer a{color:var(--accent)}
 .related-news:hover{background:var(--accent);color:#fff;border-color:var(--accent);text-decoration:none}
 
 .news-card{cursor:pointer}
+@media(min-width:700px){.news-card{max-width:none;width:100%}}
 .news-card:not(.skeleton):hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
 
 @media (max-width: 480px){
@@ -673,6 +676,23 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
     <div><h1>Radar do Golo</h1><div class="sub" id="upd" style="display:none"></div></div>
   </div>
 </header>
+<style id="logosCss">
+/* emblemas: fundo branco desaparece em tema claro (multiplicar com o fundo do cartão) */
+:root:not([data-theme="dark"]) :is(.card,table,.jl,.game,.res,.news-card,.tq,.team-block) .club-icon{mix-blend-mode:multiply}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .club-icon{mix-blend-mode:normal!important}}
+:root[data-theme="dark"] .club-icon{mix-blend-mode:normal!important}
+/* classificação: logo + nome sempre alinhados */
+table .team-block{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+table .team-block .team-icon{display:inline-flex;width:24px;height:24px;flex:none;align-items:center;justify-content:center}
+table .team-block .team-icon .club-icon-wrap{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;line-height:0}
+table .team-block .team-icon .club-icon{width:22px!important;height:22px!important;object-fit:contain}
+table td{vertical-align:middle}
+.ep-t td.eq,.ep-t th.eq{padding-left:6px!important}
+.ep-eq{display:flex;align-items:center;gap:8px}
+.ep-lg{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none}
+.ep-lg .club-icon-wrap{display:inline-flex!important;width:22px;height:22px;align-items:center;justify-content:center;line-height:0}
+.ep-lg .club-icon{width:22px!important;height:22px!important;object-fit:contain;display:block}
+</style>
 <style id="jlCss">.game .top,.jl-top,.eq-t .hr,.eq-m,.dstrip-b i,.news-meta,.card .top span:first-child{color:var(--ink)!important;opacity:.78}.game .top span:last-child,.jl-top span:last-child{font-weight:600}.jl{padding:12px 14px}.jl-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px}.jl-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}.jl-t{display:flex;align-items:center;gap:8px;min-width:0}.jl-t.jl-f{justify-content:flex-end;text-align:right}.jl-n{font-weight:700;font-size:14px;line-height:1.15;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.jl .team-icon{flex:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center}.jl .team-icon img{max-width:26px;max-height:26px;object-fit:contain}.jl-sc{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--bg);border-radius:10px;padding:2px 8px}.jl-sc i{font-style:normal;color:var(--muted);margin:0 2px}.jl-h{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap;background:var(--bg);border-radius:10px;padding:3px 10px}</style>
 <style id="adCss">.ad-slot{display:none;max-width:728px;margin:14px auto;text-align:center;min-height:90px}.ads-on .ad-slot{display:block}.ad-slot::before{content:"Publicidade";display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}.ad-slot .ad-in{min-height:90px;border:1px dashed var(--line,#ccc)}</style>
 <div class="ad-slot" data-slot="topo"><div class="ad-in"></div></div>
@@ -2239,7 +2259,7 @@ function openNewsModal(n){
 
       <!-- Fonte original no rodapé -->
       <div class="news-detail-meta" style="font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;box-sizing:border-box;line-height:1.6">
-        ${n.original?`<span>✍️ Artigo original da redação do Radar do Golo, escrito a partir de resultados reais</span>`:`<span>📰 Artigo escrito pela IA baseado em: <a href="${escHtml(n.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:underline">${escHtml(n.source)}</a></span>`}
+        ${n.original?`<span>✍️ Artigo original da redação do Radar do Golo, escrito a partir de resultados reais</span>`:`<span>${n.processed_by==='fallback'?'📰 Notícia da fonte original:':'📰 Artigo escrito pela IA baseado em:'} <a href="${escHtml(n.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:underline">${escHtml(n.source)}</a></span>`}
         ${n.source_country ? `<span>🌍 ${escHtml(n.source_country)}</span>` : ""}
         <span>📅 Publicado original: ${formatDateFull(n.published_at)}</span>
         <span>⚙️ Processado: ${formatDateFull(n.processed_at)}</span>
@@ -3282,13 +3302,18 @@ function renderLigas(){
 
   if(ligas.length === 0) return h + empty("Sem dados de ligas disponíveis.");
 
-  // Botões de filtro por liga (chips horizontais com scroll)
+  // Dois grupos (Ligas | Taças e Europa) para a lista de botões não ficar enorme
+  const ehTaca=l=>/^Taça/.test(l)||["Liga dos Campeões","Liga Europa","Liga Conferência"].includes(l);
+  const ligasL=ligas.filter(l=>!ehTaca(l)), ligasT=ligas.filter(ehTaca);
+  const chipHtml=(l,g)=>`<button class="liga-chip" data-g="${g}" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">${escHtml(l)}</button>`;
   h += `<div class="card" style="margin-bottom:16px">
+    ${ligasT.length&&ligasL.length?`<div id="ligasGrupos" style="display:flex;gap:8px;margin-bottom:10px"><button class="liga-grupo active" data-g="L" style="flex:1;padding:10px 14px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Ligas <span class="muted">(${ligasL.length})</span></button><button class="liga-grupo" data-g="T" style="flex:1;padding:10px 14px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Taças e Europa <span class="muted">(${ligasT.length})</span></button></div>`:""}
     <div id="ligasFilterChips" style="display:flex;gap:8px;flex-wrap:wrap;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none">
-      <button class="liga-chip active" data-liga="" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">Todas</button>
-      ${ligas.map(l => `<button class="liga-chip" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">${escHtml(l)}</button>`).join("")}
+      <button class="liga-chip active" data-g="*" data-liga="" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">Todas</button>
+      ${ligasL.map(l=>chipHtml(l,"L")).join("")}${ligasT.map(l=>chipHtml(l,"T")).join("")}
     </div>
-  </div>`;
+  </div>
+  <style>.liga-grupo{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.liga-grupo.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}.liga-grupo.active .muted{color:inherit;opacity:.7}</style>`;
 
   // Container para os jogos
   h += `<div id="ligasContainer"></div>`;
@@ -3301,12 +3326,17 @@ function renderLigas(){
 
     const chips = chipsContainer.querySelectorAll(".liga-chip");
     let ligaSel = "";
+    let grupo = ligasL.length ? "L" : "T";
     const POR_PAGINA = 10;
+    function aplicaGrupo(){
+      chips.forEach(c=>{c.style.display=(c.dataset.g==="*"||c.dataset.g===grupo)?"":"none"});
+      document.querySelectorAll("#ligasGrupos .liga-grupo").forEach(b=>b.classList.toggle("active",b.dataset.g===grupo));
+    }
     const porMostrar = new Map();
 
     function prepararTodosJogos() {
       porMostrar.clear();
-      let jogosFiltrados = futuros.filter(j => !ligaSel || j.liga === ligaSel);
+      let jogosFiltrados = futuros.filter(j => ligaSel ? j.liga === ligaSel : (ehTaca(j.liga) === (grupo === "T")));
 
       // Ordenar por data
       jogosFiltrados.sort((a,b) => new Date(a.inicio_utc) - new Date(b.inicio_utc));
@@ -3386,7 +3416,12 @@ function renderLigas(){
     }
 
     // Render inicial
+    aplicaGrupo();
     renderLigasFiltrada();
+    document.querySelectorAll("#ligasGrupos .liga-grupo").forEach(b=>b.addEventListener("click",()=>{
+      grupo=b.dataset.g; ligaSel=""; chips.forEach(c=>c.classList.toggle("active",c.dataset.liga===""));
+      aplicaGrupo(); renderLigasFiltrada();
+    }));
 
     // Event listener para mudança de liga
     chips.forEach(chip => {
@@ -5698,7 +5733,9 @@ async function amigosOpenTeamEditor() {
 <script src="ficha.js?v=20261214"></script>
 <script src="homem.js?v=20261214"></script>
 <script src="fantasy/fantasy.js?v=20261214"></script>
-<script src="tacas.js?v=20261214"></script>
+<script src="tacas.js?v=20261215"></script>
+<script src="noticias-pt.js?v=20261215"></script>
+<script src="liga23.js?v=20261215"></script>
 <script src="epoca.js?v=20261214"></script>
 <script src="pesquisa.js?v=20261214"></script>
 <script src="perfil.js?v=20261214"></script>

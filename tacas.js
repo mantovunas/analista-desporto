@@ -5,8 +5,8 @@
    Se a ESPN falhar, usa a última cópia guardada no telemóvel; se não houver, o quadro usa o que o site já tem (ex.: TheSportsDB). */
 (function () {
   var CUPS = [
-    { liga: "Taça de Portugal", slugs: ["por.taca.portugal"] },
-    { liga: "Taça da Liga", slugs: ["por.taca.liga", "por.league_cup", "por.allianz_cup"] },
+    { liga: "Taça de Portugal", slugs: ["por.taca.portugal"], tsdb: 4510 },
+    { liga: "Taça da Liga", slugs: ["por.taca.liga", "por.league_cup", "por.allianz_cup"], tsdb: 4509 },
     { liga: "Taça de Inglaterra", slugs: ["eng.fa"] },
     { liga: "Taça da Liga Inglesa", slugs: ["eng.league_cup"] },
     { liga: "Taça de Espanha", slugs: ["esp.copa_del_rey"] },
@@ -66,6 +66,31 @@
     return o;
   }
 
+
+  /* plano B (TheSportsDB, chave pública): calendário e resultados da taça se a ESPN não trouxer jogos futuros */
+  async function viaTSDB(cup) {
+    var a = epocaAno(), out = [], base = "https://www.thesportsdb.com/api/v1/json/123/";
+    var urls = ["eventsnextleague.php?id=" + cup.tsdb, "eventspastleague.php?id=" + cup.tsdb, "eventsseason.php?id=" + cup.tsdb + "&s=" + a + "-" + (a + 1)];
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        var r = await fetchWithTimeout(base + urls[i], {}, 9000); if (!r.ok) continue;
+        var j = await r.json();
+        (j.events || []).forEach(function (ev) {
+          if (!ev.strHomeTeam || !ev.strAwayTeam) return;
+          var ts = ev.strTimestamp || (ev.dateEvent ? ev.dateEvent + "T" + (ev.strTime || "12:00:00") : ""); if (!ts) return;
+          if (!/Z|[+-]\d\d:?\d\d$/.test(ts)) ts += "+00:00";
+          var est = String(ev.strStatus || "").toLowerCase(), fim = /finished|^ft$|aet|pen/.test(est);
+          var gc = parseInt(ev.intHomeScore, 10), gf = parseInt(ev.intAwayScore, 10);
+          var o = { id: "ts" + ev.idEvent, liga: cup.liga, data: ts, casa: ev.strHomeTeam, fora: ev.strAwayTeam, jornada: "",
+            estado: fim ? "terminado" : "agendado", golos_casa: "", golos_fora: "" };
+          if (fim && !isNaN(gc) && !isNaN(gf)) { o.golos_casa = gc; o.golos_fora = gf; }
+          if (!out.some(function (x) { return x.id === o.id; })) out.push(o);
+        });
+      } catch (e) { }
+    }
+    return out;
+  }
+
   async function buscar(cup) {
     var ck = KEY + cup.liga;
     try { var c = JSON.parse(localStorage.getItem(ck) || "null"); if (c && Date.now() - c.t < TTL) return c.d; } catch (e) { }
@@ -81,6 +106,7 @@
         } catch (e) { }
       }
     }
+    if (cup.tsdb && !out.some(function (x) { return new Date(x.data) > Date.now(); })) { var ex = await viaTSDB(cup); ex.forEach(function (g) { if (!out.some(function (x) { return x.data.slice(0, 10) === g.data.slice(0, 10) && mesmo(x.casa, g.casa) && mesmo(x.fora, g.fora); })) out.push(g); }); }
     if (out.length) { try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d: out })); } catch (e) { } return out; }
     try { var old = JSON.parse(localStorage.getItem(ck) || "null"); if (old) return old.d; } catch (e) { }   // última cópia boa
     return [];
