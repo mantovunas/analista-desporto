@@ -1874,7 +1874,7 @@ function normalizaEquipa(equipa) {
   return String(equipa || "")
     .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and|fc|cf|sc|cd)\b\.?/g, " ")
+    .replace(/\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and)\b\.?/g, " ")
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

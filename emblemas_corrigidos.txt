@@ -1,0 +1,64 @@
+ajax.png (AFC Ajax) from ESPN
+alaves.png (Deportivo Alavés) from ESPN
+asteras_tripolis.png (Asteras Tripolis) from ESPN
+athletic_bilbao.png (Athletic Bilbao) from ESPN
+atlanta united.png (Atlanta United FC) from ESPN
+az_alkmaar.png (AZ Alkmaar) from ESPN
+benfica.png (SL Benfica) from ESPN
+birmingham.png (Birmingham City) from ESPN
+blackburn.png (Blackburn Rovers) from ESPN
+bologna.png (Bologna FC 1909) from ESPN
+brest.png (Stade Brestois 29) from ESPN
+celta.png (Celta de Vigo) from ESPN
+cf montreal.png (CF Montréal) from ESPN
+chicago fire.png (Chicago Fire FC) from ESPN
+derby.png (Derby County) from ESPN
+dynamo kyiv.png (Dynamo Kyiv) from TheSportsDB
+espanol.png (RCD Espanyol) from ESPN
+espanyol barcelona.png (RCD Espanyol) from ESPN
+farul constanta.png (Farul Constanța) from TheSportsDB
+fc cincinnati.png (FC Cincinnati) from ESPN
+fc_barcelona.png (FC Barcelona) from ESPN
+feyenoord_rotterdam.png (Feyenoord Rotterdam) from ESPN
+fiorentina.png (ACF Fiorentina) from ESPN
+getafe_cf.png (Getafe CF) from ESPN
+hoffenheim.png (TSG Hoffenheim) from ESPN
+inter milan.png (Inter Milan) from ESPN
+inter.png (Inter Milan) from ESPN
+jagiellonia_bialystok.png (Jagiellonia Białystok) from TheSportsDB
+lask linz.png (LASK Linz) from ESPN
+lausanne.png (FC Lausanne-Sport) from ESPN
+lazio.png (SS Lazio) from ESPN
+leixoes.png (Leixões SC) from TheSportsDB
+leverkusen.png (Bayer Leverkusen) from ESPN
+levski sofia.png (Levski Sofia) from TheSportsDB
+lyon.png (Olympique Lyonnais) from ESPN
+m'gladbach.png (Borussia Mönchengladbach) from ESPN
+mainz.png (1. FSV Mainz 05) from ESPN
+marseille.png (Olympique de Marseille) from ESPN
+nacional.png (CD Nacional) from ESPN
+norwich.png (Norwich City) from ESPN
+ofi_crete.png (OFI Crete) from ESPN
+olympique marseille.png (Olympique de Marseille) from ESPN
+oud heverlee leuven.png (Oud-Heverlee Leuven) from ESPN
+preston.png (Preston North End) from ESPN
+real salt lake.png (Real Salt Lake) from ESPN
+real_sociedad.png (Real Sociedad) from ESPN
+rennes.png (Stade Rennais FC) from ESPN
+sevilla_fc.png (Sevilla FC) from ESPN
+sheffield weds.png (Sheffield Wednesday) from TheSportsDB
+slavia_prague.png (SK Slavia Prague) from TheSportsDB
+sp braga.png (SC Braga) from ESPN
+sporting kansas city.png (Sporting Kansas City) from ESPN
+st_gallen.png (FC St. Gallen) from ESPN
+stoke.png (Stoke City) from ESPN
+swansea.png (Swansea City) from ESPN
+union berlin.png (1. FC Union Berlin) from ESPN
+union saint gilloise.png (Union Saint-Gilloise) from ESPN
+valencia_cf.png (Valencia CF) from ESPN
+vancouver whitecaps.png (Vancouver Whitecaps FC) from ESPN
+vitoria_guimaraes.png (Vitória de Guimarães) from ESPN
+voluntari.png (FC Voluntari) from TheSportsDB
+west brom.png (West Bromwich Albion) from ESPN
+young_boys.png (BSC Young Boys) from ESPN
+zenit.png (Zenit Saint Petersburg) from ESPN
