@@ -1,0 +1,571 @@
+[
+  {
+    "equipa": "AEK Athens",
+    "ficheiro": "aek athens.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Ajax Amsterdam",
+    "ficheiro": "ajax amsterdam.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Amed SFK",
+    "ficheiro": "amed sfk.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Arminia Bielefeld",
+    "ficheiro": "arminia bielefeld.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Athletico Paranaense",
+    "ficheiro": "athletico paranaense.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Atlético CP",
+    "ficheiro": "atletico.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Atlético-MG",
+    "ficheiro": "atletico mg.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Bahia",
+    "ficheiro": "bahia.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Bodo/Glimt",
+    "ficheiro": "bodoglimt.png",
+    "status": "nao_encontrado"
+  },
+  {
+    "equipa": "Botafogo",
+    "ficheiro": "botafogo.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "C.D. Nacional",
+    "ficheiro": "c d nacional.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Caykur Rizespor",
+    "ficheiro": "caykur rizespor.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Cercle Brugge KSV",
+    "ficheiro": "cercle brugge ksv.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Chapecoense",
+    "ficheiro": "chapecoense.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Corinthians",
+    "ficheiro": "corinthians.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Coritiba",
+    "ficheiro": "coritiba.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Cruzeiro",
+    "ficheiro": "cruzeiro.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Deportivo",
+    "ficheiro": "deportivo.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Erzurum BB",
+    "ficheiro": "erzurum bb.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "FC Cologne",
+    "ficheiro": "cologne.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "FC Twente",
+    "ficheiro": "twente.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Flamengo",
+    "ficheiro": "flamengo.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Frosinone",
+    "ficheiro": "frosinone.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Grêmio",
+    "ficheiro": "gremio.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Hapoel Be'er",
+    "ficheiro": "hapoel be'er.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Hertha Berlin",
+    "ficheiro": "hertha berlin.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Internazionale",
+    "ficheiro": "internazionale.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "KV Kortrijk",
+    "ficheiro": "kv kortrijk.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "KV Mechelen",
+    "ficheiro": "kv mechelen.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "KVC Westerlo",
+    "ficheiro": "kvc westerlo.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Kaiserslautern",
+    "ficheiro": "kaiserslautern.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Kasimpasa",
+    "ficheiro": "kasimpasa.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Lillestrom",
+    "ficheiro": "lillestrom.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Maritimo",
+    "ficheiro": "maritimo.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "NEC Nijmegen",
+    "ficheiro": "nec nijmegen.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "NK Celje",
+    "ficheiro": "nk celje.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Palmeiras",
+    "ficheiro": "palmeiras.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Parma",
+    "ficheiro": "parma.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "RB Salzburg",
+    "ficheiro": "salzburg.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Racing Genk",
+    "ficheiro": "racing genk.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Racing Santander",
+    "ficheiro": "racing santander.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Red Bull Bragantino",
+    "ficheiro": "red bull bragantino.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Remo",
+    "ficheiro": "remo.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Royal Charleroi SC",
+    "ficheiro": "royal charleroi.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "SC Cambuur",
+    "ficheiro": "cambuur.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "SV Elversberg",
+    "ficheiro": "elversberg.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Sassuolo",
+    "ficheiro": "sassuolo.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Stade Rennais",
+    "ficheiro": "stade rennais.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "TSV Eintracht Braunschweig",
+    "ficheiro": "tsv eintracht braunschweig.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Troyes",
+    "ficheiro": "troyes.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Twente",
+    "ficheiro": "twente.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Udinese",
+    "ficheiro": "udinese.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Union St.-Gilloise",
+    "ficheiro": "union st gilloise.png",
+    "status": "nao_encontrado"
+  },
+  {
+    "equipa": "Vasco da Gama",
+    "ficheiro": "vasco da gama.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Waasland-Beveren",
+    "ficheiro": "waasland beveren.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Willem II",
+    "ficheiro": "willem ii.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Real Sociedad Futbol",
+    "ficheiro": "real sociedad futbol.png",
+    "fonte": "existente",
+    "status": "ok"
+  },
+  {
+    "equipa": "Vitoria Guimaraes",
+    "ficheiro": "vitoria guimaraes.png",
+    "fonte": "ESPN (Brasileirão)",
+    "nome_encontrado": "Vitória",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/3457.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Oxford United",
+    "ficheiro": "oxford united.png",
+    "fonte": "ESPN (FA Cup)",
+    "nome_encontrado": "Oxford United",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/311.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Plymouth Argyle",
+    "ficheiro": "plymouth argyle.png",
+    "fonte": "ESPN (FA Cup)",
+    "nome_encontrado": "Plymouth Argyle",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/307.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Cartagena",
+    "ficheiro": "cartagena.png",
+    "fonte": "ESPN (Copa del Rey)",
+    "nome_encontrado": "FC Cartagena",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/5419.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Bradford City",
+    "ficheiro": "bradford city.png",
+    "fonte": "ESPN (FA Cup)",
+    "nome_encontrado": "Bradford City",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/387.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Antequera",
+    "ficheiro": "antequera.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Antequera",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/f7brqy1721094011.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Real Zaragoza",
+    "ficheiro": "real zaragoza.png",
+    "fonte": "ESPN (Copa del Rey)",
+    "nome_encontrado": "Real Zaragoza",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/91.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Palermo",
+    "ficheiro": "palermo.png",
+    "fonte": "ESPN (Serie B)",
+    "nome_encontrado": "Palermo",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/2923.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Benfica e Castelo Branco",
+    "ficheiro": "benfica e castelo branco.png",
+    "fonte": "ESPN (Liga Portugal)",
+    "nome_encontrado": "Benfica",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/1929.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Alcains",
+    "ficheiro": "alcains.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Alcains",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/k9yb781732595711.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Aljustrelense",
+    "ficheiro": "aljustrelense.png",
+    "fonte": "ESPN (Ligue 1)",
+    "nome_encontrado": "Lens",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/175.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Mortagua",
+    "ficheiro": "mortagua.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Mortágua",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/123ga71732596888.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Penalva do Castelo",
+    "ficheiro": "penalva do castelo.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Penalva do Castelo",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/pfubod1786515926.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Serpa",
+    "ficheiro": "serpa.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Serpa",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/v5jhof1640272391.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Sertanense",
+    "ficheiro": "sertanense.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Sertanense",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/vkceje1732597996.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Fatima",
+    "ficheiro": "fatima.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Fátima",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/wecj641724862890.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Machico",
+    "ficheiro": "machico.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Machico",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/wd0e6x1732593860.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "O Grandolense",
+    "ficheiro": "o grandolense.png",
+    "fonte": "ESPN (Ligue 1)",
+    "nome_encontrado": "Lens",
+    "url_origem": "https://a.espncdn.com/i/teamlogos/soccer/500/175.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Ferreiras",
+    "ficheiro": "ferreiras.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Ferreiras",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/jzlksq1732659111.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Beira Mar",
+    "ficheiro": "beira mar.png",
+    "status": "nao_encontrado"
+  },
+  {
+    "equipa": "Naval 1893",
+    "ficheiro": "naval 1893.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Naval 1893",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/l3lkz51759209432.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Malveira",
+    "ficheiro": "malveira.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Malveira",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/dxb01n1756792305.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Espinho",
+    "ficheiro": "espinho.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Espinho",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/feb6ku1756940353.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Olimpico Montijo",
+    "ficheiro": "olimpico montijo.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Olímpico Montijo",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/ljr3ez1740458478.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Sintrense",
+    "ficheiro": "sintrense.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Sintrense",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/vsgc0v1732658206.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Nogueirense",
+    "ficheiro": "nogueirense.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Nogueirense",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/1en0001785384683.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Cinfaes",
+    "ficheiro": "cinfaes.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Cinfães",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/52o7qf1732592355.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Camacha",
+    "ficheiro": "camacha.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "Camacha",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/l1xtoi1732591919.png",
+    "status": "ok"
+  },
+  {
+    "equipa": "Uniao Lamas",
+    "ficheiro": "uniao lamas.png",
+    "fonte": "TheSportsDB",
+    "nome_encontrado": "União de Lamas",
+    "url_origem": "https://r2.thesportsdb.com/images/media/team/badge/mbicwe1732595263.png",
+    "status": "ok"
+  }
+]

@@ -1,398 +1,574 @@
-liga,equipa,ficheiro_esperado,estado
-desconhecida,1. FC Heidenheim 1846,1 heidenheim 1846.png,ok
-desconhecida,1. FC Kaiserslautern,1 kaiserslautern.png,ok
-Bundesliga,1. FC Köln,1 koln.png,ok
-desconhecida,1. FC Magdeburg,1 magdeburg.png,ok
-desconhecida,1. FC Nürnberg,1 nurnberg.png,ok
-desconhecida,1. FC Phönix Lübeck,1 phonix lubeck.png,ok
-desconhecida,1. FC Saarbrücken,1 saarbrucken.png,ok
-Bundesliga,1. FC Union Berlin,1 union berlin.png,ok
-Bundesliga,1. FSV Mainz 05,1 fsv mainz 05.png,ok
-Serie A,AC Milan,milan.png,ok
-Serie A,AC Monza,monza.png,ok
-Serie A,ACF Fiorentina,acf fiorentina.png,ok
-Eredivisie,ADO Den Haag,ado den haag.png,ok
-Eredivisie,AFC Ajax,ajax.png,ok
-Premier League,AFC Bournemouth,bournemouth.png,ok
-desconhecida,AGF,agf.png,ok
-Ligue 1,AJ Auxerre,aj auxerre.png,ok
-desconhecida,AS Monaco,as monaco.png,ok
-Ligue 1,AS Monaco FC,as monaco.png,ok
-Serie A,AS Roma,as roma.png,ok
-Liga Portugal,AVS,avs.png,ok
-Eredivisie,AZ,az.png,ok
-Eredivisie,AZ Alkmaar,az alkmaar.png,ok
-desconhecida,Académica de Coimbra,academica coimbra.png,ok
-Liga Portugal,Académico de Viseu FC,academico viseu.png,ok
-desconhecida,Ajax Amsterdam,ajax.png,ok
-desconhecida,Alanyaspor,alanyaspor.png,ok
-desconhecida,Aluminij,aluminij.png,ok
-desconhecida,Amarante,amarante.png,ok
-desconhecida,Amed,amed.png,ok
-desconhecida,Anderlecht,anderlecht.png,ok
-Ligue 1,Angers SCO,angers sco.png,ok
-desconhecida,Antwerp,antwerp.png,ok
-desconhecida,Ararat-Armenia,ararat armenia.png,ok
-Premier League,Arsenal FC,arsenal.png,ok
-Premier League,Aston Villa FC,aston villa.png,ok
-desconhecida,Atalanta,atalanta bc.png,ok
-Serie A,Atalanta BC,atalanta bc.png,ok
-La Liga,Athletic Club,athletic.png,ok
-desconhecida,Atlético CP,atletico madrid.png,ok
-desconhecida,Bahlinger SC,bahlinger.png,ok
-Bundesliga,Bayer 04 Leverkusen,bayer 04 leverkusen.png,ok
-desconhecida,Bayer Leverkusen,bayer 04 leverkusen.png,ok
-desconhecida,Benfica,sport lisboa e benfica.png,ok
-desconhecida,Benfica B,benfica b.png,ok
-desconhecida,Beveren,beveren.png,ok
-desconhecida,Beşiktaş,besiktas.png,ok
-Championship,Birmingham City FC,birmingham city.png,ok
-Championship,Blackburn Rovers FC,blackburn rovers.png,ok
-Serie A,Bologna FC 1909,bologna 1909.png,ok
-Championship,Bolton Wanderers FC,bolton wanderers.png,ok
-desconhecida,Borac Banja Luka,borac banja luka.png,ok
-Bundesliga,Borussia Dortmund,borussia dortmund.png,ok
-Bundesliga,Borussia Mönchengladbach,borussia monchengladbach.png,ok
-Brasileirão,Botafogo FR,botafogo fr.png,ok
-desconhecida,Bournemouth,bournemouth.png,ok
-desconhecida,Braga,sporting braga.png,ok
-Premier League,Brentford FC,brentford.png,ok
-desconhecida,Brighton & Hove Albion,brighton & hove albion.png,ok
-Premier League,Brighton & Hove Albion FC,brighton & hove albion.png,ok
-Championship,Bristol City FC,bristol city.png,ok
-Championship,Burnley FC,burnley.png,ok
-Brasileirão,CA Mineiro,mineiro.png,ok
-La Liga,CA Osasuna,osasuna.png,ok
-Brasileirão,CA Paranaense,paranaense.png,ok
-Liga Portugal,CD Nacional,nacional.png,ok
-Liga Portugal,CD Santa Clara,santa clara.png,ok
-Liga Portugal,CF Estrela da Amadora,estrela da amadora.png,ok
-Brasileirão,CR Flamengo,cr flamengo.png,ok
-Brasileirão,CR Vasco da Gama,cr vasco da gama.png,ok
-Liga Portugal,CS Marítimo,cs maritimo.png,ok
-desconhecida,CSKA Sofia,cska sofia.png,ok
-Serie A,Cagliari Calcio,cagliari calcio.png,ok
-desconhecida,Caldas,caldas.png,ok
-Championship,Cardiff City FC,cardiff city.png,ok
-Liga Portugal,Casa Pia AC,casa pia.png,ok
-desconhecida,Celje,celje.png,ok
-desconhecida,Celta Vigo,celta vigo.png,ok
-desconhecida,Celtic,celtic.png,ok
-desconhecida,Cercle Brugge,cercle brugge.png,ok
-Brasileirão,Chapecoense AF,chapecoense af.png,ok
-desconhecida,Charleroi,charleroi.png,ok
-Championship,Charlton Athletic FC,charlton athletic.png,ok
-desconhecida,Chaves,chaves.png,ok
-Premier League,Chelsea FC,chelsea.png,ok
-La Liga,Club Atlético de Madrid,atletico madrid.png,ok
-desconhecida,Club Brugge,brugge.png,ok
-desconhecida,Club Brugge KV,brugge kv.png,ok
-Brasileirão,Clube do Remo,do remo.png,ok
-Serie A,Como 1907,como 1907.png,ok
-Brasileirão,Coritiba FBC,coritiba fbc.png,ok
-Premier League,Coventry City FC,coventry city.png,ok
-Brasileirão,Cruzeiro EC,cruzeiro ec.png,ok
-desconhecida,Crystal Palace,crystal palace.png,ok
-Premier League,Crystal Palace FC,crystal palace.png,ok
-desconhecida,DSC Arminia Bielefeld,dsc arminia bielefeld.png,ok
-La Liga,Deportivo Alavés,deportivo alaves.png,ok
-Championship,Derby County FC,derby county.png,ok
-desconhecida,Derry City,derry city.png,ok
-desconhecida,Dinamo Zagreb,dinamo zagreb.png,ok
-desconhecida,Dynamo Dresden,dynamo dresden.png,ok
-desconhecida,Dynamo Kyiv,dynamo kyiv.png,ok
-Brasileirão,EC Bahia,ec bahia.png,ok
-Brasileirão,EC Vitória,ec vitoria.png,ok
-Ligue 1,ES Troyes AC,es troyes.png,ok
-desconhecida,Egnatia,egnatia.png,ok
-desconhecida,Eintracht Braunschweig,eintracht braunschweig.png,ok
-Bundesliga,Eintracht Frankfurt,eintracht frankfurt.png,ok
-desconhecida,Eintracht Trier,eintracht trier.png,ok
-La Liga,Elche CF,elche.png,ok
-desconhecida,Energie Cottbus,energie cottbus.png,ok
-desconhecida,Erzgebirge Aue,erzgebirge aue.png,ok
-desconhecida,Erzurumspor,erzurumspor.png,ok
-Premier League,Everton FC,everton.png,ok
-desconhecida,Eyüpspor,eyupspor.png,ok
-desconhecida,F.C. København,f c københavn.png,ok
-Liga Portugal,FC Alverca,alverca.png,ok
-Liga Portugal,FC Arouca,arouca.png,ok
-Bundesliga,FC Augsburg,augsburg.png,ok
-La Liga,FC Barcelona,barcelona.png,ok
-Bundesliga,FC Bayern München,bayern munchen.png,ok
-desconhecida,FC Carl Zeiss Jena,carl zeiss jena.png,ok
-Liga Portugal,FC Famalicão,famalicao.png,ok
-Eredivisie,FC Groningen,groningen.png,ok
-Serie A,FC Internazionale Milano,internazionale milano.png,ok
-Ligue 1,FC Lorient,lorient.png,ok
-desconhecida,FC Lugano,lugano.png,ok
-desconhecida,FC Midtjylland,midtjylland.png,ok
-desconhecida,FC Nordsjælland,nordsjælland.png,ok
-Liga Portugal,FC Porto,fc porto.png,ok
-Bundesliga,FC Schalke 04,schalke 04.png,ok
-desconhecida,FC St. Pauli,st pauli.png,ok
-desconhecida,FC Thun,thun.png,ok
-desconhecida,FC Twente,twente '65.png,ok
-Eredivisie,FC Twente '65,twente '65.png,ok
-Eredivisie,FC Utrecht,utrecht.png,ok
-desconhecida,FK Bodø/Glimt,bodøglimt.png,ok
-desconhecida,FK Shakhtar Donetsk,shakhtar donetsk.png,ok
-desconhecida,Fafe,fafe.png,ok
-Liga Portugal,Farense,farense.png,ok
-desconhecida,Feirense,feirense.png,ok
-desconhecida,Felgueiras,felgueiras.png,ok
-desconhecida,Fenerbahçe,fenerbahce.png,ok
-desconhecida,Fenerbahçe SK,fenerbahce.png,ok
-desconhecida,Ferencváros,ferencvaros.png,ok
-Eredivisie,Feyenoord Rotterdam,feyenoord rotterdam.png,ok
-Brasileirão,Fluminense FC,fluminense.png,ok
-desconhecida,Fortuna Düsseldorf,fortuna dusseldorf.png,ok
-Eredivisie,Fortuna Sittard,fortuna sittard.png,ok
-Serie A,Frosinone Calcio,frosinone calcio.png,ok
-Premier League,Fulham FC,fulham.png,ok
-Liga Portugal,GD Estoril Praia,estoril praia.png,ok
-desconhecida,Galatasaray,galatasaray.png,ok
-desconhecida,Galatasaray SK,galatasaray.png,ok
-desconhecida,Gaziantep,gaziantep.png,ok
-desconhecida,Genk,genk.png,ok
-Serie A,Genoa CFC,genoa cfc.png,ok
-desconhecida,Gent,gent.png,ok
-desconhecida,Gençlerbirliği,genclerbirligi.png,ok
-desconhecida,Getafe,getafe.png,ok
-La Liga,Getafe CF,getafe.png,ok
-Liga Portugal,Gil Vicente FC,gil vicente.png,ok
-Eredivisie,Go Ahead Eagles,go ahead eagles.png,ok
-Brasileirão,Grêmio FBPA,gremio fbpa.png,ok
-desconhecida,Górnik Zabrze,gornik zabrze.png,ok
-desconhecida,Göztepe,goztepe.png,ok
-desconhecida,Hajduk Split,hajduk split.png,ok
-desconhecida,Hallescher FC,hallescher.png,ok
-desconhecida,Hamburg Eimsbütteler BC,hamburg eimsbutteler bc.png,ok
-Bundesliga,Hamburger SV,hamburger.png,ok
-desconhecida,Hammarby,hammarby.png,ok
-desconhecida,Hannover 96,hannover 96.png,ok
-desconhecida,Hansa Rostock,hansa rostock.png,ok
-desconhecida,Hapoel Be'er Sheva,hapoel be'er sheva.png,ok
-desconhecida,Heart of Midlothian,heart of midlothian.png,ok
-desconhecida,Hertha BSC,hertha bsc.png,ok
-desconhecida,Hoffenheim,1899 hoffenheim.png,ok
-Bundesliga,Holstein Kiel,holstein kiel.png,ok
-desconhecida,Hradec Králové,hradec kralove.png,ok
-Premier League,Hull City AFC,hull city.png,ok
-desconhecida,Iberia 1999,iberia 1999.png,ok
-desconhecida,Inter D'Escaldes,inter d'escaldes.png,ok
-Premier League,Ipswich Town FC,ipswich town.png,ok
-desconhecida,Jablonec,jablonec.png,ok
-desconhecida,Jagiellonia Białystok,jagiellonia białystok.png,ok
-desconhecida,Juventus,juventus.png,ok
-Serie A,Juventus FC,juventus.png,ok
-desconhecida,KAA Gent,kaa gent.png,ok
-desconhecida,Kairat Almaty,kairat almaty.png,ok
-desconhecida,Karlsruher SC,karlsruher.png,ok
-desconhecida,Kasımpaşa,kasımpasa.png,ok
-desconhecida,Kauno Zalgiris,kauno zalgiris.png,ok
-desconhecida,Kocaelispor,kocaelispor.png,ok
-desconhecida,Konyaspor,konyaspor.png,ok
-desconhecida,Kortrijk,kortrijk.png,ok
-desconhecida,KuPS,kups.png,ok
-desconhecida,KuPS Kuopio,kups kuopio.png,ok
-desconhecida,KÍ Klaksvík,ki klaksvik.png,ok
-desconhecida,LASK Linz,lask linz.png,ok
-desconhecida,Larne,larne.png,ok
-Ligue 1,Le Havre AC,le havre.png,ok
-Ligue 1,Le Mans FC,le mans.png,ok
-desconhecida,Lech Poznań,lech poznan.png,ok
-Premier League,Leeds United FC,leeds united.png,ok
-desconhecida,Leixões,leixoes.png,ok
-La Liga,Levante UD,levante.png,ok
-desconhecida,Levski Sofia,levski sofia.png,ok
-desconhecida,Leça,leca.png,ok
-Ligue 1,Lille OSC,lille osc.png,ok
-desconhecida,Lillestrøm,lillestrøm.png,ok
-Championship,Lincoln City FC,lincoln city.png,ok
-desconhecida,Lincoln Red Imps,lincoln red imps.png,ok
-Premier League,Liverpool FC,liverpool.png,ok
-desconhecida,Lommel,lommel.png,ok
-desconhecida,Louletano,louletano.png,ok
-desconhecida,Lusitano de Évora,lusitano evora.png,ok
-desconhecida,Lusitânia Lourosa,lusitania lourosa.png,ok
-desconhecida,Lyon,olympique lyonnais.png,ok
-desconhecida,Lüneburger SK Hansa,luneburger hansa.png,ok
-desconhecida,MSV Duisburg,msv duisburg.png,ok
-desconhecida,Maccabi Tel Aviv,maccabi tel aviv.png,ok
-desconhecida,Mafra,mafra.png,ok
-Premier League,Manchester City FC,manchester city.png,ok
-Premier League,Manchester United FC,manchester united.png,ok
-desconhecida,Marco 09,marco 09.png,ok
-desconhecida,Marseille,olympique marseille.png,ok
-desconhecida,Mechelen,mechelen.png,ok
-Championship,Middlesbrough FC,middlesbrough.png,ok
-Championship,Millwall FC,millwall.png,ok
-Brasileirão,Mirassol FC,mirassol.png,ok
-desconhecida,Mjällby AIF,mjallby aif.png,ok
-Liga Portugal,Moreirense FC,moreirense.png,ok
-La Liga,Málaga CF,malaga.png,ok
-Eredivisie,NEC,nec.png,ok
-desconhecida,NEC Nijmegen,nec.png,ok
-Premier League,Newcastle United FC,newcastle united.png,ok
-Championship,Norwich City FC,norwich city.png,ok
-Premier League,Nottingham Forest FC,nottingham forest.png,ok
-desconhecida,OFI,ofi.png,ok
-Ligue 1,OGC Nice,ogc nice.png,ok
-desconhecida,Oliveirense,oliveirense.png,ok
-desconhecida,Olympiacos,olympiacos.png,ok
-Ligue 1,Olympique Lyonnais,olympique lyonnais.png,ok
-Ligue 1,Olympique de Marseille,olympique marseille.png,ok
-desconhecida,Omonia Nicosia,omonia nicosia.png,ok
-desconhecida,Os Belenenses,os belenenses.png,ok
-desconhecida,Oud-Heverlee Leuven,oud heverlee leuven.png,ok
-desconhecida,PAE AEK,pae aek.png,ok
-desconhecida,PAOK,paok.png,ok
-Eredivisie,PEC Zwolle,pec zwolle.png,ok
-Eredivisie,PSV,psv.png,ok
-desconhecida,Pafos,pafos.png,ok
-desconhecida,Panathinaikos,panathinaikos.png,ok
-desconhecida,Paredes,paredes.png,ok
-Ligue 1,Paris FC,paris.png,ok
-Ligue 1,Paris Saint-Germain FC,paris saint germain.png,ok
-Serie A,Parma Calcio 1913,parma calcio 1913.png,ok
-desconhecida,Paços de Ferreira,pacos ferreira.png,ok
-desconhecida,Penafiel,penafiel.png,ok
-desconhecida,Portimonense,portimonense.png,ok
-desconhecida,Porto B,porto b.png,ok
-Championship,Portsmouth FC,portsmouth.png,ok
-Championship,Preston North End FC,preston north end.png,ok
-desconhecida,Preußen Münster,preußen munster.png,ok
-desconhecida,Qarabağ,qarabag.png,ok
-Championship,Queens Park Rangers FC,queens park rangers.png,ok
-desconhecida,RAAL La Louvière,raal la louviere.png,ok
-Brasileirão,RB Bragantino,bragantino.png,ok
-Bundesliga,RB Leipzig,rb leipzig.png,ok
-La Liga,RC Celta de Vigo,celta vigo.png,ok
-La Liga,RC Deportivo La Coruña,deportivo la coruna.png,ok
-Ligue 1,RC Strasbourg Alsace,strasbourg alsace.png,ok
-La Liga,RCD Espanyol de Barcelona,espanyol barcelona.png,ok
-Ligue 1,Racing Club de Lens,racing lens.png,ok
-desconhecida,Rangers,rangers.png,ok
-La Liga,Rayo Vallecano de Madrid,rayo vallecano madrid.png,ok
-La Liga,Real Betis Balompié,real betis balompie.png,ok
-La Liga,Real Madrid CF,real madrid cf.png,ok
-La Liga,Real Racing Club de Santander,real racing santander.png,ok
-desconhecida,Real Sociedad,real sociedad futbol.png,ok
-La Liga,Real Sociedad de Fútbol,real sociedad futbol.png,ok
-desconhecida,Red Bull Salzburg,red bull salzburg.png,ok
-desconhecida,Red Star Belgrade,red star belgrade.png,ok
-desconhecida,Rennes,stade rennais 1901.png,ok
-desconhecida,Riga FC,riga.png,ok
-Liga Portugal,Rio Ave FC,rio ave.png,ok
-desconhecida,Rizespor,rizespor.png,ok
-desconhecida,Rot-Weiss Essen,rot weiss essen.png,ok
-Eredivisie,SBV Excelsior,sbv excelsior.png,ok
-Eredivisie,SC Cambuur-Leeuwarden,cambuur leeuwarden.png,ok
-Brasileirão,SC Corinthians Paulista,corinthians paulista.png,ok
-Bundesliga,SC Freiburg,freiburg.png,ok
-Eredivisie,SC Heerenveen,heerenveen.png,ok
-Brasileirão,SC Internacional,internacional.png,ok
-Bundesliga,SC Paderborn 07,paderborn 07.png,ok
-desconhecida,SC St. Tönis,st tonis.png,ok
-desconhecida,SC Verl,verl.png,ok
-Brasileirão,SE Palmeiras,se palmeiras.png,ok
-desconhecida,SG Sonnenhof Großaspach,sg sonnenhof großaspach.png,ok
-desconhecida,SK Brann,brann.png,ok
-desconhecida,SK Slavia Praha,slavia praha.png,ok
-Serie A,SS Lazio,ss lazio.png,ok
-Serie A,SSC Napoli,ssc napoli.png,ok
-desconhecida,SSV Jeddeloh II,ssv jeddeloh ii.png,ok
-Bundesliga,SV 07 Elversberg,07 elversberg.png,ok
-desconhecida,SV Darmstadt 98,darmstadt 98.png,ok
-desconhecida,SV Hemelingen,hemelingen.png,ok
-desconhecida,SV Waldhof Mannheim,waldhof mannheim.png,ok
-desconhecida,SV Wehen Wiesbaden,wehen wiesbaden.png,ok
-Bundesliga,SV Werder Bremen,werder bremen.png,ok
-desconhecida,SV Westfalia Rhynern,westfalia rhynern.png,ok
-desconhecida,Sabah FK,sabah.png,ok
-desconhecida,Samsunspor,samsunspor.png,ok
-Brasileirão,Santos FC,santos.png,ok
-La Liga,Sevilla FC,sevilla.png,ok
-desconhecida,Shamrock Rovers,shamrock rovers.png,ok
-Championship,Sheffield United FC,sheffield united.png,ok
-desconhecida,Sheriff Tiraspol,sheriff tiraspol.png,ok
-desconhecida,Sint-Truiden,sint truiden.png,ok
-desconhecida,Sint-Truidense,sint truidense.png,ok
-Championship,Southampton FC,southampton.png,ok
-desconhecida,SpVgg Greuther Fürth,spvgg greuther furth.png,ok
-desconhecida,Sparta Prague,sparta prague.png,ok
-Eredivisie,Sparta Rotterdam,sparta rotterdam.png,ok
-Liga Portugal,Sport Lisboa e Benfica,sport lisboa e benfica.png,ok
-desconhecida,Sporting CP B,sporting b.png,ok
-Liga Portugal,Sporting Clube de Braga,sporting braga.png,ok
-Liga Portugal,Sporting Clube de Portugal,sporting.png,ok
-desconhecida,Sporting da Covilhã,sporting da covilha.png,ok
-desconhecida,St. Gallen,st gallen.png,ok
-Ligue 1,Stade Brestois 29,stade brestois 29.png,ok
-Ligue 1,Stade Rennais FC 1901,stade rennais 1901.png,ok
-desconhecida,Standard Liège,standard liege.png,ok
-Championship,Stoke City FC,stoke city.png,ok
-desconhecida,Sturm Graz,sturm graz.png,ok
-Championship,Sunderland,sunderland.png,ok
-Premier League,Sunderland AFC,sunderland.png,ok
-Championship,Swansea City AFC,swansea city.png,ok
-desconhecida,São João de Ver,sao joao ver.png,ok
-Brasileirão,São Paulo FC,sao paulo.png,ok
-Bundesliga,TSG 1899 Hoffenheim,1899 hoffenheim.png,ok
-desconhecida,TSG Hoffenheim,1899 hoffenheim.png,ok
-desconhecida,TSV 1860 München,tsv 1860 munchen.png,ok
-desconhecida,TSV Schott Mainz,tsv schott mainz.png,ok
-Eredivisie,Telstar 1963,telstar 1963.png,ok
-desconhecida,Thun,thun.png,ok
-Liga Portugal,Tondela,tondela.png,ok
-Serie A,Torino FC,torino.png,ok
-desconhecida,Torreense,torreense.png,ok
-Premier League,Tottenham Hotspur FC,tottenham hotspur.png,ok
-Ligue 1,Toulouse FC,toulouse.png,ok
-desconhecida,Trabzonspor,trabzonspor.png,ok
-desconhecida,Trofense,trofense.png,ok
-desconhecida,Tromsø,tromsø.png,ok
-desconhecida,Twente,twente '65.png,ok
-Serie A,US Lecce,us lecce.png,ok
-Serie A,US Sassuolo Calcio,us sassuolo calcio.png,ok
-Serie A,Udinese Calcio,udinese calcio.png,ok
-desconhecida,Union Saint-Gilloise,union saint gilloise.png,ok
-desconhecida,Universitatea Cluj,universitatea cluj.png,ok
-desconhecida,Universitatea Craiova,universitatea craiova.png,ok
-desconhecida,União de Leiria,uniao leiria.png,ok
-desconhecida,União de Santarém,uniao santarem.png,ok
-desconhecida,VSG Altglienicke Berlin,vsg altglienicke berlin.png,ok
-La Liga,Valencia CF,valencia cf.png,ok
-desconhecida,Varzim,varzim.png,ok
-Serie A,Venezia FC,venezia.png,ok
-desconhecida,Vestri,vestri.png,ok
-desconhecida,VfB 1921 Krieschow,1921 krieschow.png,ok
-Bundesliga,VfB Stuttgart,vfb stuttgart.png,ok
-desconhecida,VfL Bochum,bochum.png,ok
-desconhecida,VfL Osnabrück,osnabruck.png,ok
-desconhecida,VfL Wolfsburg,wolfsburg.png,ok
-desconhecida,Vianense,vianense.png,ok
-desconhecida,Viking FK,viking.png,ok
-desconhecida,Viktoria Köln,viktoria koln.png,ok
-desconhecida,Viktoria Plzeň,viktoria plzen.png,ok
-La Liga,Villarreal CF,villarreal cf.png,ok
-Liga Portugal,Vitória SC,vitoria.png,ok
-desconhecida,Vitória de Guimarães B,vitoria guimaraes b.png,ok
-desconhecida,Vitória de Sernache,vitoria sernache.png,ok
-desconhecida,Vizela,vizela.png,ok
-desconhecida,Vojvodina,vojvodina.png,ok
-desconhecida,Víkingur Reykjavík,vikingur reykjavik.png,ok
-Championship,Watford FC,watford.png,ok
-Championship,West Bromwich Albion FC,west bromwich albion.png,ok
-Championship,West Ham United FC,west ham united fc.png,ok
-desconhecida,Westerlo,westerlo.png,ok
-Eredivisie,Willem II Tilburg,willem ii tilburg.png,ok
-Championship,Wolverhampton Wanderers FC,wolverhampton wanderers.png,ok
-Championship,Wrexham AFC,wrexham.png,ok
-desconhecida,Würzburger Kickers,wurzburger kickers.png,ok
-desconhecida,Zulte Waregem,zulte waregem.png,ok
-desconhecida,Çorum,corum.png,ok
-desconhecida,İstanbul Başakşehir,istanbul basaksehir.png,ok
-desconhecida,ŠK Slovan Bratislava,slovan bratislava.png,ok
-desconhecida,Žilina,zilina.png,ok
+equipa,ficheiro_esperado,ficheiro_existe,estado,url
+1. FC Heidenheim 1846,1 heidenheim 1846.png,True,ok,icons/clubs/1 heidenheim 1846.png
+1. FC Kaiserslautern,1 kaiserslautern.png,True,ok,icons/clubs/1 kaiserslautern.png
+1. FC Köln,1 koln.png,True,ok,icons/clubs/1 koln.png
+1. FC Magdeburg,1 magdeburg.png,True,ok,icons/clubs/1 magdeburg.png
+1. FC Nürnberg,1 nurnberg.png,True,ok,icons/clubs/1 nurnberg.png
+1. FC Phönix Lübeck,1 phonix lubeck.png,True,ok,icons/clubs/1 phonix lubeck.png
+1. FC Saarbrücken,1 saarbrucken.png,True,ok,icons/clubs/1 saarbrucken.png
+1. FC Union Berlin,1 union berlin.png,True,ok,icons/clubs/1 union berlin.png
+1. FSV Mainz 05,1 fsv mainz 05.png,True,ok,icons/clubs/1 fsv mainz 05.png
+AC Milan,milan.png,True,ok,icons/clubs/milan.png
+AC Monza,monza.png,True,ok,icons/clubs/monza.png
+ACF Fiorentina,acf fiorentina.png,True,ok,icons/clubs/acf fiorentina.png
+ADO Den Haag,ado den haag.png,True,ok,icons/clubs/ado den haag.png
+AEK Athens,aek athens.png,False,em_falta,icons/clubs/aek athens.png
+AFC Ajax,ajax.png,True,ok,icons/clubs/ajax.png
+AFC Bournemouth,bournemouth.png,True,ok,icons/clubs/bournemouth.png
+AGF,agf.png,True,ok,icons/clubs/agf.png
+AJ Auxerre,aj auxerre.png,True,ok,icons/clubs/aj auxerre.png
+AS Monaco,as monaco.png,True,ok,icons/clubs/as monaco.png
+AS Monaco FC,as monaco.png,True,ok,icons/clubs/as monaco.png
+AS Roma,as roma.png,True,ok,icons/clubs/as roma.png
+AVS,avs.png,True,ok,icons/clubs/avs.png
+AZ,az.png,True,ok,icons/clubs/az.png
+AZ Alkmaar,az alkmaar.png,True,ok,icons/clubs/az alkmaar.png
+Académica de Coimbra,academica coimbra.png,True,ok,icons/clubs/academica coimbra.png
+Académico de Viseu,academico viseu.png,True,ok,icons/clubs/academico viseu.png
+Académico de Viseu FC,academico viseu.png,True,ok,icons/clubs/academico viseu.png
+Ajax Amsterdam,ajax amsterdam.png,False,em_falta,icons/clubs/ajax amsterdam.png
+Alanyaspor,alanyaspor.png,True,ok,icons/clubs/alanyaspor.png
+Alavés,alaves.png,True,ok,icons/clubs/alaves.png
+Aluminij,aluminij.png,True,ok,icons/clubs/aluminij.png
+Alverca,alverca.png,True,ok,icons/clubs/alverca.png
+Amarante,amarante.png,True,ok,icons/clubs/amarante.png
+Amed,amed.png,True,ok,icons/clubs/amed.png
+Amed SFK,amed sfk.png,False,em_falta,icons/clubs/amed sfk.png
+Anderlecht,anderlecht.png,True,ok,icons/clubs/anderlecht.png
+Angers,angers.png,True,ok,icons/clubs/angers.png
+Angers SCO,angers sco.png,True,ok,icons/clubs/angers sco.png
+Antwerp,antwerp.png,True,ok,icons/clubs/antwerp.png
+Ararat-Armenia,ararat armenia.png,True,ok,icons/clubs/ararat armenia.png
+Arminia Bielefeld,arminia bielefeld.png,False,em_falta,icons/clubs/arminia bielefeld.png
+Arouca,arouca.png,True,ok,icons/clubs/arouca.png
+Arsenal,arsenal.png,True,ok,icons/clubs/arsenal.png
+Arsenal FC,arsenal.png,True,ok,icons/clubs/arsenal.png
+Aston Villa,aston villa.png,True,ok,icons/clubs/aston villa.png
+Aston Villa FC,aston villa.png,True,ok,icons/clubs/aston villa.png
+Atalanta,atalanta.png,True,ok,icons/clubs/atalanta.png
+Atalanta BC,atalanta bc.png,True,ok,icons/clubs/atalanta bc.png
+Athletic Club,athletic.png,True,ok,icons/clubs/athletic.png
+Athletico Paranaense,athletico paranaense.png,False,em_falta,icons/clubs/athletico paranaense.png
+Atlético CP,atletico.png,False,em_falta,icons/clubs/atletico.png
+Atlético Madrid,atletico madrid.png,True,ok,icons/clubs/atletico madrid.png
+Atlético-MG,atletico mg.png,False,em_falta,icons/clubs/atletico mg.png
+Bahia,bahia.png,False,em_falta,icons/clubs/bahia.png
+Bahlinger SC,bahlinger.png,True,ok,icons/clubs/bahlinger.png
+Barcelona,barcelona.png,True,ok,icons/clubs/barcelona.png
+Bayer 04 Leverkusen,bayer 04 leverkusen.png,True,ok,icons/clubs/bayer 04 leverkusen.png
+Bayer Leverkusen,bayer leverkusen.png,True,ok,icons/clubs/bayer leverkusen.png
+Bayern Munich,bayern munich.png,True,ok,icons/clubs/bayern munich.png
+Benfica,benfica.png,True,ok,icons/clubs/benfica.png
+Benfica B,benfica b.png,True,ok,icons/clubs/benfica b.png
+Besiktas,besiktas.png,True,ok,icons/clubs/besiktas.png
+Beveren,beveren.png,True,ok,icons/clubs/beveren.png
+Beşiktaş,besiktas.png,True,ok,icons/clubs/besiktas.png
+Birmingham City,birmingham city.png,True,ok,icons/clubs/birmingham city.png
+Birmingham City FC,birmingham city.png,True,ok,icons/clubs/birmingham city.png
+Blackburn Rovers,blackburn rovers.png,True,ok,icons/clubs/blackburn rovers.png
+Blackburn Rovers FC,blackburn rovers.png,True,ok,icons/clubs/blackburn rovers.png
+Bodo/Glimt,bodoglimt.png,False,em_falta,icons/clubs/bodoglimt.png
+Bologna,bologna.png,True,ok,icons/clubs/bologna.png
+Bologna FC 1909,bologna 1909.png,True,ok,icons/clubs/bologna 1909.png
+Bolton Wanderers,bolton wanderers.png,True,ok,icons/clubs/bolton wanderers.png
+Bolton Wanderers FC,bolton wanderers.png,True,ok,icons/clubs/bolton wanderers.png
+Borac Banja Luka,borac banja luka.png,True,ok,icons/clubs/borac banja luka.png
+Borussia Dortmund,borussia dortmund.png,True,ok,icons/clubs/borussia dortmund.png
+Borussia Mönchengladbach,borussia monchengladbach.png,True,ok,icons/clubs/borussia monchengladbach.png
+Botafogo,botafogo.png,False,em_falta,icons/clubs/botafogo.png
+Botafogo FR,botafogo fr.png,True,ok,icons/clubs/botafogo fr.png
+Bournemouth,bournemouth.png,True,ok,icons/clubs/bournemouth.png
+Braga,braga.png,True,ok,icons/clubs/braga.png
+Brentford,brentford.png,True,ok,icons/clubs/brentford.png
+Brentford FC,brentford.png,True,ok,icons/clubs/brentford.png
+Brest,brest.png,True,ok,icons/clubs/brest.png
+Brighton & Hove Albion,brighton & hove albion.png,True,ok,icons/clubs/brighton & hove albion.png
+Brighton & Hove Albion FC,brighton & hove albion.png,True,ok,icons/clubs/brighton & hove albion.png
+Bristol City,bristol city.png,True,ok,icons/clubs/bristol city.png
+Bristol City FC,bristol city.png,True,ok,icons/clubs/bristol city.png
+Burnley,burnley.png,True,ok,icons/clubs/burnley.png
+Burnley FC,burnley.png,True,ok,icons/clubs/burnley.png
+C.D. Nacional,c d nacional.png,False,em_falta,icons/clubs/c d nacional.png
+CA Mineiro,mineiro.png,True,ok,icons/clubs/mineiro.png
+CA Osasuna,osasuna.png,True,ok,icons/clubs/osasuna.png
+CA Paranaense,paranaense.png,True,ok,icons/clubs/paranaense.png
+CD Nacional,nacional.png,True,ok,icons/clubs/nacional.png
+CD Santa Clara,santa clara.png,True,ok,icons/clubs/santa clara.png
+CF Estrela da Amadora,estrela da amadora.png,True,ok,icons/clubs/estrela da amadora.png
+CR Flamengo,cr flamengo.png,True,ok,icons/clubs/cr flamengo.png
+CR Vasco da Gama,cr vasco da gama.png,True,ok,icons/clubs/cr vasco da gama.png
+CS Marítimo,cs maritimo.png,True,ok,icons/clubs/cs maritimo.png
+CSKA Sofia,cska sofia.png,True,ok,icons/clubs/cska sofia.png
+Cagliari,cagliari.png,True,ok,icons/clubs/cagliari.png
+Cagliari Calcio,cagliari calcio.png,True,ok,icons/clubs/cagliari calcio.png
+Caldas,caldas.png,True,ok,icons/clubs/caldas.png
+Cardiff City,cardiff city.png,True,ok,icons/clubs/cardiff city.png
+Cardiff City FC,cardiff city.png,True,ok,icons/clubs/cardiff city.png
+Casa Pia,casa pia.png,True,ok,icons/clubs/casa pia.png
+Casa Pia AC,casa pia.png,True,ok,icons/clubs/casa pia.png
+Caykur Rizespor,caykur rizespor.png,False,em_falta,icons/clubs/caykur rizespor.png
+Celje,celje.png,True,ok,icons/clubs/celje.png
+Celta Vigo,celta vigo.png,True,ok,icons/clubs/celta vigo.png
+Celtic,celtic.png,True,ok,icons/clubs/celtic.png
+Cercle Brugge,cercle brugge.png,True,ok,icons/clubs/cercle brugge.png
+Cercle Brugge KSV,cercle brugge ksv.png,False,em_falta,icons/clubs/cercle brugge ksv.png
+Chapecoense,chapecoense.png,False,em_falta,icons/clubs/chapecoense.png
+Chapecoense AF,chapecoense af.png,True,ok,icons/clubs/chapecoense af.png
+Charleroi,charleroi.png,True,ok,icons/clubs/charleroi.png
+Charlton Athletic,charlton athletic.png,True,ok,icons/clubs/charlton athletic.png
+Charlton Athletic FC,charlton athletic.png,True,ok,icons/clubs/charlton athletic.png
+Chaves,chaves.png,True,ok,icons/clubs/chaves.png
+Chelsea,chelsea.png,True,ok,icons/clubs/chelsea.png
+Chelsea FC,chelsea.png,True,ok,icons/clubs/chelsea.png
+Club Atlético de Madrid,atletico madrid.png,True,ok,icons/clubs/atletico madrid.png
+Club Brugge,brugge.png,True,ok,icons/clubs/brugge.png
+Club Brugge KV,brugge kv.png,True,ok,icons/clubs/brugge kv.png
+Clube do Remo,do remo.png,True,ok,icons/clubs/do remo.png
+Como,como.png,True,ok,icons/clubs/como.png
+Como 1907,como 1907.png,True,ok,icons/clubs/como 1907.png
+Corinthians,corinthians.png,False,em_falta,icons/clubs/corinthians.png
+Coritiba,coritiba.png,False,em_falta,icons/clubs/coritiba.png
+Coritiba FBC,coritiba fbc.png,True,ok,icons/clubs/coritiba fbc.png
+Coventry City,coventry city.png,True,ok,icons/clubs/coventry city.png
+Coventry City FC,coventry city.png,True,ok,icons/clubs/coventry city.png
+Cruzeiro,cruzeiro.png,False,em_falta,icons/clubs/cruzeiro.png
+Cruzeiro EC,cruzeiro ec.png,True,ok,icons/clubs/cruzeiro ec.png
+Crystal Palace,crystal palace.png,True,ok,icons/clubs/crystal palace.png
+Crystal Palace FC,crystal palace.png,True,ok,icons/clubs/crystal palace.png
+DSC Arminia Bielefeld,dsc arminia bielefeld.png,True,ok,icons/clubs/dsc arminia bielefeld.png
+Deportivo,deportivo.png,False,em_falta,icons/clubs/deportivo.png
+Deportivo Alavés,deportivo alaves.png,True,ok,icons/clubs/deportivo alaves.png
+Derby County,derby county.png,True,ok,icons/clubs/derby county.png
+Derby County FC,derby county.png,True,ok,icons/clubs/derby county.png
+Derry City,derry city.png,True,ok,icons/clubs/derry city.png
+Dinamo Zagreb,dinamo zagreb.png,True,ok,icons/clubs/dinamo zagreb.png
+Dynamo Dresden,dynamo dresden.png,True,ok,icons/clubs/dynamo dresden.png
+Dynamo Kyiv,dynamo kyiv.png,True,ok,icons/clubs/dynamo kyiv.png
+EC Bahia,ec bahia.png,True,ok,icons/clubs/ec bahia.png
+EC Vitória,ec vitoria.png,True,ok,icons/clubs/ec vitoria.png
+ES Troyes AC,es troyes.png,True,ok,icons/clubs/es troyes.png
+Egnatia,egnatia.png,True,ok,icons/clubs/egnatia.png
+Eintracht Braunschweig,eintracht braunschweig.png,True,ok,icons/clubs/eintracht braunschweig.png
+Eintracht Frankfurt,eintracht frankfurt.png,True,ok,icons/clubs/eintracht frankfurt.png
+Eintracht Trier,eintracht trier.png,True,ok,icons/clubs/eintracht trier.png
+Elche,elche.png,True,ok,icons/clubs/elche.png
+Elche CF,elche.png,True,ok,icons/clubs/elche.png
+Energie Cottbus,energie cottbus.png,True,ok,icons/clubs/energie cottbus.png
+Erzgebirge Aue,erzgebirge aue.png,True,ok,icons/clubs/erzgebirge aue.png
+Erzurum BB,erzurum bb.png,False,em_falta,icons/clubs/erzurum bb.png
+Erzurumspor,erzurumspor.png,True,ok,icons/clubs/erzurumspor.png
+Espanyol,espanyol.png,True,ok,icons/clubs/espanyol.png
+Estoril,estoril.png,True,ok,icons/clubs/estoril.png
+Estrela,estrela.png,True,ok,icons/clubs/estrela.png
+Everton,everton.png,True,ok,icons/clubs/everton.png
+Everton FC,everton.png,True,ok,icons/clubs/everton.png
+Excelsior,excelsior.png,True,ok,icons/clubs/excelsior.png
+Eyupspor,eyupspor.png,True,ok,icons/clubs/eyupspor.png
+Eyüpspor,eyupspor.png,True,ok,icons/clubs/eyupspor.png
+F.C. København,f c københavn.png,True,ok,icons/clubs/f c københavn.png
+FC Alverca,alverca.png,True,ok,icons/clubs/alverca.png
+FC Arouca,arouca.png,True,ok,icons/clubs/arouca.png
+FC Augsburg,augsburg.png,True,ok,icons/clubs/augsburg.png
+FC Barcelona,barcelona.png,True,ok,icons/clubs/barcelona.png
+FC Bayern München,bayern munchen.png,True,ok,icons/clubs/bayern munchen.png
+FC Carl Zeiss Jena,carl zeiss jena.png,True,ok,icons/clubs/carl zeiss jena.png
+FC Cologne,cologne.png,False,em_falta,icons/clubs/cologne.png
+FC Famalicao,famalicao.png,True,ok,icons/clubs/famalicao.png
+FC Famalicão,famalicao.png,True,ok,icons/clubs/famalicao.png
+FC Groningen,groningen.png,True,ok,icons/clubs/groningen.png
+FC Internazionale Milano,fc_internazionale_milano.png,True,ok,icons/clubs/fc_internazionale_milano.png
+FC Lorient,lorient.png,True,ok,icons/clubs/lorient.png
+FC Lugano,lugano.png,True,ok,icons/clubs/lugano.png
+FC Midtjylland,midtjylland.png,True,ok,icons/clubs/midtjylland.png
+FC Nordsjælland,nordsjælland.png,True,ok,icons/clubs/nordsjælland.png
+FC Porto,fc porto.png,True,ok,icons/clubs/fc porto.png
+FC Schalke 04,schalke 04.png,True,ok,icons/clubs/schalke 04.png
+FC St. Pauli,st pauli.png,True,ok,icons/clubs/st pauli.png
+FC Thun,thun.png,True,ok,icons/clubs/thun.png
+FC Twente,twente.png,False,em_falta,icons/clubs/twente.png
+FC Twente '65,twente '65.png,True,ok,icons/clubs/twente '65.png
+FC Utrecht,utrecht.png,True,ok,icons/clubs/utrecht.png
+FK Bodø/Glimt,bodøglimt.png,True,ok,icons/clubs/bodøglimt.png
+FK Shakhtar Donetsk,fk_shakhtar_donetsk.png,True,ok,icons/clubs/fk_shakhtar_donetsk.png
+Fafe,fafe.png,True,ok,icons/clubs/fafe.png
+Farense,farense.png,True,ok,icons/clubs/farense.png
+Feirense,feirense.png,True,ok,icons/clubs/feirense.png
+Felgueiras,felgueiras.png,True,ok,icons/clubs/felgueiras.png
+Fenerbahce,fenerbahce.png,True,ok,icons/clubs/fenerbahce.png
+Fenerbahçe,fenerbahce.png,True,ok,icons/clubs/fenerbahce.png
+Fenerbahçe SK,fenerbahce_sk.png,True,ok,icons/clubs/fenerbahce_sk.png
+Ferencvaros,ferencvaros.png,True,ok,icons/clubs/ferencvaros.png
+Ferencváros,ferencvaros.png,True,ok,icons/clubs/ferencvaros.png
+Feyenoord Rotterdam,feyenoord rotterdam.png,True,ok,icons/clubs/feyenoord rotterdam.png
+Fiorentina,fiorentina.png,True,ok,icons/clubs/fiorentina.png
+Flamengo,flamengo.png,False,em_falta,icons/clubs/flamengo.png
+Fluminense,fluminense.png,True,ok,icons/clubs/fluminense.png
+Fluminense FC,fluminense.png,True,ok,icons/clubs/fluminense.png
+Fortuna Düsseldorf,fortuna dusseldorf.png,True,ok,icons/clubs/fortuna dusseldorf.png
+Fortuna Sittard,fortuna sittard.png,True,ok,icons/clubs/fortuna sittard.png
+Frosinone,frosinone.png,False,em_falta,icons/clubs/frosinone.png
+Frosinone Calcio,frosinone calcio.png,True,ok,icons/clubs/frosinone calcio.png
+Fulham,fulham.png,True,ok,icons/clubs/fulham.png
+Fulham FC,fulham.png,True,ok,icons/clubs/fulham.png
+GD Estoril Praia,estoril praia.png,True,ok,icons/clubs/estoril praia.png
+Galatasaray,galatasaray.png,True,ok,icons/clubs/galatasaray.png
+Galatasaray SK,galatasaray_sk.png,True,ok,icons/clubs/galatasaray_sk.png
+Gaziantep,gaziantep.png,True,ok,icons/clubs/gaziantep.png
+Gaziantep FK,gaziantep.png,True,ok,icons/clubs/gaziantep.png
+Genclerbirligi,genclerbirligi.png,True,ok,icons/clubs/genclerbirligi.png
+Genk,genk.png,True,ok,icons/clubs/genk.png
+Genoa,genoa.png,True,ok,icons/clubs/genoa.png
+Genoa CFC,genoa cfc.png,True,ok,icons/clubs/genoa cfc.png
+Gent,gent.png,True,ok,icons/clubs/gent.png
+Gençlerbirliği,genclerbirligi.png,True,ok,icons/clubs/genclerbirligi.png
+Getafe,getafe.png,True,ok,icons/clubs/getafe.png
+Getafe CF,getafe.png,True,ok,icons/clubs/getafe.png
+Gil Vicente,gil vicente.png,True,ok,icons/clubs/gil vicente.png
+Gil Vicente FC,gil vicente.png,True,ok,icons/clubs/gil vicente.png
+Go Ahead Eagles,go ahead eagles.png,True,ok,icons/clubs/go ahead eagles.png
+Goztepe,goztepe.png,True,ok,icons/clubs/goztepe.png
+Grêmio,gremio.png,False,em_falta,icons/clubs/gremio.png
+Grêmio FBPA,gremio fbpa.png,True,ok,icons/clubs/gremio fbpa.png
+Górnik Zabrze,gornik zabrze.png,True,ok,icons/clubs/gornik zabrze.png
+Göztepe,goztepe.png,True,ok,icons/clubs/goztepe.png
+Hajduk Split,hajduk split.png,True,ok,icons/clubs/hajduk split.png
+Hallescher FC,hallescher.png,True,ok,icons/clubs/hallescher.png
+Hamburg Eimsbütteler BC,hamburg eimsbutteler bc.png,True,ok,icons/clubs/hamburg eimsbutteler bc.png
+Hamburg SV,hamburg.png,True,ok,icons/clubs/hamburg.png
+Hamburger SV,hamburger.png,True,ok,icons/clubs/hamburger.png
+Hammarby,hammarby.png,True,ok,icons/clubs/hammarby.png
+Hannover 96,hannover 96.png,True,ok,icons/clubs/hannover 96.png
+Hansa Rostock,hansa rostock.png,True,ok,icons/clubs/hansa rostock.png
+Hapoel Be'er,hapoel be'er.png,False,em_falta,icons/clubs/hapoel be'er.png
+Hapoel Be'er Sheva,hapoel be'er sheva.png,True,ok,icons/clubs/hapoel be'er sheva.png
+Heart of Midlothian,heart of midlothian.png,True,ok,icons/clubs/heart of midlothian.png
+Heerenveen,heerenveen.png,True,ok,icons/clubs/heerenveen.png
+Hertha BSC,hertha bsc.png,True,ok,icons/clubs/hertha bsc.png
+Hertha Berlin,hertha berlin.png,False,em_falta,icons/clubs/hertha berlin.png
+Hoffenheim,hoffenheim.png,True,ok,icons/clubs/hoffenheim.png
+Holstein Kiel,holstein kiel.png,True,ok,icons/clubs/holstein kiel.png
+Hradec Králové,hradec kralove.png,True,ok,icons/clubs/hradec kralove.png
+Hull City,hull city.png,True,ok,icons/clubs/hull city.png
+Hull City AFC,hull city.png,True,ok,icons/clubs/hull city.png
+Iberia 1999,iberia 1999.png,True,ok,icons/clubs/iberia 1999.png
+Inter D'Escaldes,inter d'escaldes.png,True,ok,icons/clubs/inter d'escaldes.png
+Internacional,internacional.png,True,ok,icons/clubs/internacional.png
+Internazionale,internazionale.png,False,em_falta,icons/clubs/internazionale.png
+Ipswich Town,ipswich town.png,True,ok,icons/clubs/ipswich town.png
+Ipswich Town FC,ipswich town.png,True,ok,icons/clubs/ipswich town.png
+Istanbul Basaksehir,istanbul basaksehir.png,True,ok,icons/clubs/istanbul basaksehir.png
+Jablonec,jablonec.png,True,ok,icons/clubs/jablonec.png
+Jagiellonia Bialystok,jagiellonia_bialystok.png,True,ok,icons/clubs/jagiellonia_bialystok.png
+Jagiellonia Białystok,jagiellonia białystok.png,True,ok,icons/clubs/jagiellonia białystok.png
+Juventus,juventus.png,True,ok,icons/clubs/juventus.png
+Juventus FC,juventus.png,True,ok,icons/clubs/juventus.png
+KAA Gent,kaa gent.png,True,ok,icons/clubs/kaa gent.png
+KV Kortrijk,kv kortrijk.png,False,em_falta,icons/clubs/kv kortrijk.png
+KV Mechelen,kv mechelen.png,False,em_falta,icons/clubs/kv mechelen.png
+KVC Westerlo,kvc westerlo.png,False,em_falta,icons/clubs/kvc westerlo.png
+Kairat Almaty,kairat almaty.png,True,ok,icons/clubs/kairat almaty.png
+Kaiserslautern,kaiserslautern.png,False,em_falta,icons/clubs/kaiserslautern.png
+Karlsruher SC,karlsruher.png,True,ok,icons/clubs/karlsruher.png
+Kasimpasa,kasimpasa.png,False,em_falta,icons/clubs/kasimpasa.png
+Kasımpaşa,kasımpasa.png,True,ok,icons/clubs/kasımpasa.png
+Kauno Zalgiris,kauno zalgiris.png,True,ok,icons/clubs/kauno zalgiris.png
+Kocaelispor,kocaelispor.png,True,ok,icons/clubs/kocaelispor.png
+Konyaspor,konyaspor.png,True,ok,icons/clubs/konyaspor.png
+Kortrijk,kortrijk.png,True,ok,icons/clubs/kortrijk.png
+KuPS,kups.png,True,ok,icons/clubs/kups.png
+KuPS Kuopio,kups kuopio.png,True,ok,icons/clubs/kups kuopio.png
+KÍ Klaksvík,ki klaksvik.png,True,ok,icons/clubs/ki klaksvik.png
+LASK Linz,lask linz.png,True,ok,icons/clubs/lask linz.png
+Larne,larne.png,True,ok,icons/clubs/larne.png
+Lazio,lazio.png,True,ok,icons/clubs/lazio.png
+Le Havre AC,le havre.png,True,ok,icons/clubs/le havre.png
+Le Mans,le mans.png,True,ok,icons/clubs/le mans.png
+Le Mans FC,le mans.png,True,ok,icons/clubs/le mans.png
+Lecce,lecce.png,True,ok,icons/clubs/lecce.png
+Lech Poznan,lech poznan.png,True,ok,icons/clubs/lech poznan.png
+Lech Poznań,lech poznan.png,True,ok,icons/clubs/lech poznan.png
+Leeds United,leeds united.png,True,ok,icons/clubs/leeds united.png
+Leeds United FC,leeds united.png,True,ok,icons/clubs/leeds united.png
+Leixões,leixoes.png,True,ok,icons/clubs/leixoes.png
+Lens,lens.png,True,ok,icons/clubs/lens.png
+Levante,levante.png,True,ok,icons/clubs/levante.png
+Levante UD,levante.png,True,ok,icons/clubs/levante.png
+Levski Sofia,levski sofia.png,True,ok,icons/clubs/levski sofia.png
+Leça,leca.png,True,ok,icons/clubs/leca.png
+Lille,lille.png,True,ok,icons/clubs/lille.png
+Lille OSC,lille osc.png,True,ok,icons/clubs/lille osc.png
+Lillestrom,lillestrom.png,False,em_falta,icons/clubs/lillestrom.png
+Lillestrøm,lillestrøm.png,True,ok,icons/clubs/lillestrøm.png
+Lincoln City,lincoln city.png,True,ok,icons/clubs/lincoln city.png
+Lincoln City FC,lincoln city.png,True,ok,icons/clubs/lincoln city.png
+Lincoln Red Imps,lincoln red imps.png,True,ok,icons/clubs/lincoln red imps.png
+Liverpool,liverpool.png,True,ok,icons/clubs/liverpool.png
+Liverpool FC,liverpool.png,True,ok,icons/clubs/liverpool.png
+Lommel,lommel.png,True,ok,icons/clubs/lommel.png
+Lommel SK,lommel.png,True,ok,icons/clubs/lommel.png
+Lorient,lorient.png,True,ok,icons/clubs/lorient.png
+Louletano,louletano.png,True,ok,icons/clubs/louletano.png
+Lusitano de Évora,lusitano evora.png,True,ok,icons/clubs/lusitano evora.png
+Lusitânia Lourosa,lusitania lourosa.png,True,ok,icons/clubs/lusitania lourosa.png
+Lyon,lyon.png,True,ok,icons/clubs/lyon.png
+Lüneburger SK Hansa,luneburger hansa.png,True,ok,icons/clubs/luneburger hansa.png
+MSV Duisburg,msv duisburg.png,True,ok,icons/clubs/msv duisburg.png
+Maccabi Tel Aviv,maccabi tel aviv.png,True,ok,icons/clubs/maccabi tel aviv.png
+Mafra,mafra.png,True,ok,icons/clubs/mafra.png
+Mainz,mainz.png,True,ok,icons/clubs/mainz.png
+Manchester City,manchester city.png,True,ok,icons/clubs/manchester city.png
+Manchester City FC,manchester city.png,True,ok,icons/clubs/manchester city.png
+Manchester United,manchester united.png,True,ok,icons/clubs/manchester united.png
+Manchester United FC,manchester united.png,True,ok,icons/clubs/manchester united.png
+Marco 09,marco 09.png,True,ok,icons/clubs/marco 09.png
+Maritimo,maritimo.png,False,em_falta,icons/clubs/maritimo.png
+Marseille,marseille.png,True,ok,icons/clubs/marseille.png
+Mechelen,mechelen.png,True,ok,icons/clubs/mechelen.png
+Middlesbrough,middlesbrough.png,True,ok,icons/clubs/middlesbrough.png
+Middlesbrough FC,middlesbrough.png,True,ok,icons/clubs/middlesbrough.png
+Millwall,millwall.png,True,ok,icons/clubs/millwall.png
+Millwall FC,millwall.png,True,ok,icons/clubs/millwall.png
+Mirassol,mirassol.png,True,ok,icons/clubs/mirassol.png
+Mirassol FC,mirassol.png,True,ok,icons/clubs/mirassol.png
+Mjällby AIF,mjallby aif.png,True,ok,icons/clubs/mjallby aif.png
+Monza,monza.png,True,ok,icons/clubs/monza.png
+Moreirense,moreirense.png,True,ok,icons/clubs/moreirense.png
+Moreirense FC,moreirense.png,True,ok,icons/clubs/moreirense.png
+Málaga,malaga.png,True,ok,icons/clubs/malaga.png
+Málaga CF,malaga.png,True,ok,icons/clubs/malaga.png
+NEC,nec.png,True,ok,icons/clubs/nec.png
+NEC Nijmegen,nec nijmegen.png,False,em_falta,icons/clubs/nec nijmegen.png
+NK Celje,nk celje.png,False,em_falta,icons/clubs/nk celje.png
+Napoli,napoli.png,True,ok,icons/clubs/napoli.png
+Newcastle United,newcastle united.png,True,ok,icons/clubs/newcastle united.png
+Newcastle United FC,newcastle united.png,True,ok,icons/clubs/newcastle united.png
+Nice,nice.png,True,ok,icons/clubs/nice.png
+Norwich City,norwich city.png,True,ok,icons/clubs/norwich city.png
+Norwich City FC,norwich city.png,True,ok,icons/clubs/norwich city.png
+Nottingham Forest,nottingham forest.png,True,ok,icons/clubs/nottingham forest.png
+Nottingham Forest FC,nottingham forest.png,True,ok,icons/clubs/nottingham forest.png
+OFI,ofi.png,True,ok,icons/clubs/ofi.png
+OFI Crete,ofi_crete.png,True,ok,icons/clubs/ofi_crete.png
+OGC Nice,ogc nice.png,True,ok,icons/clubs/ogc nice.png
+Oliveirense,oliveirense.png,True,ok,icons/clubs/oliveirense.png
+Olympiacos,olympiacos.png,True,ok,icons/clubs/olympiacos.png
+Olympique Lyonnais,olympique lyonnais.png,True,ok,icons/clubs/olympique lyonnais.png
+Olympique de Marseille,olympique marseille.png,True,ok,icons/clubs/olympique marseille.png
+Omonia Nicosia,omonia nicosia.png,True,ok,icons/clubs/omonia nicosia.png
+Os Belenenses,os belenenses.png,True,ok,icons/clubs/os belenenses.png
+Osasuna,osasuna.png,True,ok,icons/clubs/osasuna.png
+Oud-Heverlee Leuven,oud heverlee leuven.png,True,ok,icons/clubs/oud heverlee leuven.png
+PAE AEK,pae aek.png,True,ok,icons/clubs/pae aek.png
+PAOK,paok.png,True,ok,icons/clubs/paok.png
+PEC Zwolle,pec zwolle.png,True,ok,icons/clubs/pec zwolle.png
+PSV,psv.png,True,ok,icons/clubs/psv.png
+PSV Eindhoven,psv eindhoven.png,True,ok,icons/clubs/psv eindhoven.png
+Pafos,pafos.png,True,ok,icons/clubs/pafos.png
+Palmeiras,palmeiras.png,False,em_falta,icons/clubs/palmeiras.png
+Panathinaikos,panathinaikos.png,True,ok,icons/clubs/panathinaikos.png
+Paredes,paredes.png,True,ok,icons/clubs/paredes.png
+Paris FC,paris.png,True,ok,icons/clubs/paris.png
+Paris Saint-Germain,paris saint germain.png,True,ok,icons/clubs/paris saint germain.png
+Paris Saint-Germain FC,paris saint germain.png,True,ok,icons/clubs/paris saint germain.png
+Parma,parma.png,False,em_falta,icons/clubs/parma.png
+Parma Calcio 1913,parma calcio 1913.png,True,ok,icons/clubs/parma calcio 1913.png
+Paços de Ferreira,pacos ferreira.png,True,ok,icons/clubs/pacos ferreira.png
+Penafiel,penafiel.png,True,ok,icons/clubs/penafiel.png
+Portimonense,portimonense.png,True,ok,icons/clubs/portimonense.png
+Porto B,porto b.png,True,ok,icons/clubs/porto b.png
+Portsmouth,portsmouth.png,True,ok,icons/clubs/portsmouth.png
+Portsmouth FC,portsmouth.png,True,ok,icons/clubs/portsmouth.png
+Preston North End,preston north end.png,True,ok,icons/clubs/preston north end.png
+Preston North End FC,preston north end.png,True,ok,icons/clubs/preston north end.png
+Preußen Münster,preußen munster.png,True,ok,icons/clubs/preußen munster.png
+Qarabağ,qarabag.png,True,ok,icons/clubs/qarabag.png
+Queens Park Rangers,queens park rangers.png,True,ok,icons/clubs/queens park rangers.png
+Queens Park Rangers FC,queens park rangers.png,True,ok,icons/clubs/queens park rangers.png
+RAAL La Louvière,raal la louviere.png,True,ok,icons/clubs/raal la louviere.png
+RB Bragantino,bragantino.png,True,ok,icons/clubs/bragantino.png
+RB Leipzig,rb leipzig.png,True,ok,icons/clubs/rb leipzig.png
+RB Salzburg,salzburg.png,False,em_falta,icons/clubs/salzburg.png
+RC Celta de Vigo,celta vigo.png,True,ok,icons/clubs/celta vigo.png
+RC Deportivo La Coruña,deportivo la coruna.png,True,ok,icons/clubs/deportivo la coruna.png
+RC Strasbourg Alsace,strasbourg alsace.png,True,ok,icons/clubs/strasbourg alsace.png
+RCD Espanyol de Barcelona,espanyol barcelona.png,True,ok,icons/clubs/espanyol barcelona.png
+Racing Club de Lens,racing lens.png,True,ok,icons/clubs/racing lens.png
+Racing Genk,racing genk.png,False,em_falta,icons/clubs/racing genk.png
+Racing Santander,racing santander.png,False,em_falta,icons/clubs/racing santander.png
+Rangers,rangers.png,True,ok,icons/clubs/rangers.png
+Rayo Vallecano,rayo vallecano.png,True,ok,icons/clubs/rayo vallecano.png
+Rayo Vallecano de Madrid,rayo vallecano madrid.png,True,ok,icons/clubs/rayo vallecano madrid.png
+Real Betis,real betis.png,True,ok,icons/clubs/real betis.png
+Real Betis Balompié,real betis balompie.png,True,ok,icons/clubs/real betis balompie.png
+Real Madrid,real madrid cf.png,True,ok,icons/clubs/real madrid cf.png
+Real Madrid CF,real madrid cf.png,True,ok,icons/clubs/real madrid cf.png
+Real Racing Club de Santander,real racing santander.png,True,ok,icons/clubs/real racing santander.png
+Real Sociedad,real sociedad.png,True,ok,icons/clubs/real sociedad.png
+Real Sociedad de Fútbol,real sociedad futbol.png,True,ok,icons/clubs/real sociedad futbol.png
+Red Bull Bragantino,red bull bragantino.png,False,em_falta,icons/clubs/red bull bragantino.png
+Red Bull Salzburg,red bull salzburg.png,True,ok,icons/clubs/red bull salzburg.png
+Red Star Belgrade,red star belgrade.png,True,ok,icons/clubs/red star belgrade.png
+Remo,remo.png,False,em_falta,icons/clubs/remo.png
+Rennes,rennes.png,True,ok,icons/clubs/rennes.png
+Riga FC,riga.png,True,ok,icons/clubs/riga.png
+Rio Ave,rio ave.png,True,ok,icons/clubs/rio ave.png
+Rio Ave FC,rio ave.png,True,ok,icons/clubs/rio ave.png
+Rizespor,rizespor.png,True,ok,icons/clubs/rizespor.png
+Rot-Weiss Essen,rot weiss essen.png,True,ok,icons/clubs/rot weiss essen.png
+Royal Charleroi SC,royal charleroi.png,False,em_falta,icons/clubs/royal charleroi.png
+SBV Excelsior,sbv excelsior.png,True,ok,icons/clubs/sbv excelsior.png
+SC Cambuur,cambuur.png,False,em_falta,icons/clubs/cambuur.png
+SC Cambuur-Leeuwarden,cambuur leeuwarden.png,True,ok,icons/clubs/cambuur leeuwarden.png
+SC Corinthians Paulista,corinthians paulista.png,True,ok,icons/clubs/corinthians paulista.png
+SC Freiburg,freiburg.png,True,ok,icons/clubs/freiburg.png
+SC Heerenveen,heerenveen.png,True,ok,icons/clubs/heerenveen.png
+SC Internacional,internacional.png,True,ok,icons/clubs/internacional.png
+SC Paderborn 07,paderborn 07.png,True,ok,icons/clubs/paderborn 07.png
+SC St. Tönis,st tonis.png,True,ok,icons/clubs/st tonis.png
+SC Verl,verl.png,True,ok,icons/clubs/verl.png
+SE Palmeiras,se palmeiras.png,True,ok,icons/clubs/se palmeiras.png
+SG Sonnenhof Großaspach,sg sonnenhof großaspach.png,True,ok,icons/clubs/sg sonnenhof großaspach.png
+SK Brann,brann.png,True,ok,icons/clubs/brann.png
+SK Slavia Praha,sk_slavia_praha.png,True,ok,icons/clubs/sk_slavia_praha.png
+SK Sturm Graz,sturm graz.png,True,ok,icons/clubs/sturm graz.png
+SS Lazio,ss lazio.png,True,ok,icons/clubs/ss lazio.png
+SSC Napoli,ssc napoli.png,True,ok,icons/clubs/ssc napoli.png
+SSV Jeddeloh II,ssv jeddeloh ii.png,True,ok,icons/clubs/ssv jeddeloh ii.png
+SV 07 Elversberg,07 elversberg.png,True,ok,icons/clubs/07 elversberg.png
+SV Darmstadt 98,darmstadt 98.png,True,ok,icons/clubs/darmstadt 98.png
+SV Elversberg,elversberg.png,False,em_falta,icons/clubs/elversberg.png
+SV Hemelingen,hemelingen.png,True,ok,icons/clubs/hemelingen.png
+SV Waldhof Mannheim,waldhof mannheim.png,True,ok,icons/clubs/waldhof mannheim.png
+SV Wehen Wiesbaden,wehen wiesbaden.png,True,ok,icons/clubs/wehen wiesbaden.png
+SV Werder Bremen,werder bremen.png,True,ok,icons/clubs/werder bremen.png
+SV Westfalia Rhynern,westfalia rhynern.png,True,ok,icons/clubs/westfalia rhynern.png
+Sabah FK,sabah_fk.png,True,ok,icons/clubs/sabah_fk.png
+Samsunspor,samsunspor.png,True,ok,icons/clubs/samsunspor.png
+Santa Clara,santa clara.png,True,ok,icons/clubs/santa clara.png
+Santos,santos.png,True,ok,icons/clubs/santos.png
+Santos FC,santos.png,True,ok,icons/clubs/santos.png
+Sassuolo,sassuolo.png,False,em_falta,icons/clubs/sassuolo.png
+Schalke 04,schalke 04.png,True,ok,icons/clubs/schalke 04.png
+Sevilla,sevilla.png,True,ok,icons/clubs/sevilla.png
+Sevilla FC,sevilla.png,True,ok,icons/clubs/sevilla.png
+Shakhtar Donetsk,shakhtar donetsk.png,True,ok,icons/clubs/shakhtar donetsk.png
+Shamrock Rovers,shamrock rovers.png,True,ok,icons/clubs/shamrock rovers.png
+Sheffield United,sheffield united.png,True,ok,icons/clubs/sheffield united.png
+Sheffield United FC,sheffield united.png,True,ok,icons/clubs/sheffield united.png
+Sheriff Tiraspol,sheriff tiraspol.png,True,ok,icons/clubs/sheriff tiraspol.png
+Sint-Truiden,sint truiden.png,True,ok,icons/clubs/sint truiden.png
+Sint-Truidense,sint truidense.png,True,ok,icons/clubs/sint truidense.png
+Slavia Prague,slavia_prague.png,True,ok,icons/clubs/slavia_prague.png
+Slovan Bratislava,slovan bratislava.png,True,ok,icons/clubs/slovan bratislava.png
+Southampton,southampton.png,True,ok,icons/clubs/southampton.png
+Southampton FC,southampton.png,True,ok,icons/clubs/southampton.png
+SpVgg Greuther Fürth,spvgg greuther furth.png,True,ok,icons/clubs/spvgg greuther furth.png
+Sparta Prague,sparta prague.png,True,ok,icons/clubs/sparta prague.png
+Sparta Rotterdam,sparta rotterdam.png,True,ok,icons/clubs/sparta rotterdam.png
+Sport Lisboa e Benfica,sport lisboa e benfica.png,True,ok,icons/clubs/sport lisboa e benfica.png
+Sporting CP,sporting.png,True,ok,icons/clubs/sporting.png
+Sporting CP B,sporting b.png,True,ok,icons/clubs/sporting b.png
+Sporting Clube de Braga,sporting braga.png,True,ok,icons/clubs/sporting braga.png
+Sporting Clube de Portugal,sporting portugal.png,True,ok,icons/clubs/sporting portugal.png
+Sporting da Covilhã,sporting da covilha.png,True,ok,icons/clubs/sporting da covilha.png
+St. Gallen,st gallen.png,True,ok,icons/clubs/st gallen.png
+St. Pauli,st pauli.png,True,ok,icons/clubs/st pauli.png
+Stade Brestois 29,stade brestois 29.png,True,ok,icons/clubs/stade brestois 29.png
+Stade Rennais,stade rennais.png,False,em_falta,icons/clubs/stade rennais.png
+Stade Rennais FC 1901,stade rennais 1901.png,True,ok,icons/clubs/stade rennais 1901.png
+Standard Liege,standard liege.png,True,ok,icons/clubs/standard liege.png
+Standard Liège,standard liege.png,True,ok,icons/clubs/standard liege.png
+Stoke City,stoke city.png,True,ok,icons/clubs/stoke city.png
+Stoke City FC,stoke city.png,True,ok,icons/clubs/stoke city.png
+Strasbourg,strasbourg.png,True,ok,icons/clubs/strasbourg.png
+Sturm Graz,sturm graz.png,True,ok,icons/clubs/sturm graz.png
+Sunderland,sunderland.png,True,ok,icons/clubs/sunderland.png
+Sunderland AFC,sunderland.png,True,ok,icons/clubs/sunderland.png
+Swansea City,swansea city.png,True,ok,icons/clubs/swansea city.png
+Swansea City AFC,swansea city.png,True,ok,icons/clubs/swansea city.png
+São João de Ver,sao joao ver.png,True,ok,icons/clubs/sao joao ver.png
+São Paulo,sao paulo.png,True,ok,icons/clubs/sao paulo.png
+São Paulo FC,sao paulo.png,True,ok,icons/clubs/sao paulo.png
+TSG 1899 Hoffenheim,1899 hoffenheim.png,True,ok,icons/clubs/1899 hoffenheim.png
+TSG Hoffenheim,hoffenheim.png,True,ok,icons/clubs/hoffenheim.png
+TSV 1860 München,tsv 1860 munchen.png,True,ok,icons/clubs/tsv 1860 munchen.png
+TSV Eintracht Braunschweig,tsv eintracht braunschweig.png,False,em_falta,icons/clubs/tsv eintracht braunschweig.png
+TSV Schott Mainz,tsv schott mainz.png,True,ok,icons/clubs/tsv schott mainz.png
+Telstar,telstar.png,True,ok,icons/clubs/telstar.png
+Telstar 1963,telstar 1963.png,True,ok,icons/clubs/telstar 1963.png
+Thun,thun.png,True,ok,icons/clubs/thun.png
+Tondela,tondela.png,True,ok,icons/clubs/tondela.png
+Torino,torino.png,True,ok,icons/clubs/torino.png
+Torino FC,torino.png,True,ok,icons/clubs/torino.png
+Torreense,torreense.png,True,ok,icons/clubs/torreense.png
+Tottenham Hotspur,tottenham hotspur.png,True,ok,icons/clubs/tottenham hotspur.png
+Tottenham Hotspur FC,tottenham hotspur.png,True,ok,icons/clubs/tottenham hotspur.png
+Toulouse,toulouse.png,True,ok,icons/clubs/toulouse.png
+Toulouse FC,toulouse.png,True,ok,icons/clubs/toulouse.png
+Trabzonspor,trabzonspor.png,True,ok,icons/clubs/trabzonspor.png
+Trofense,trofense.png,True,ok,icons/clubs/trofense.png
+Tromsø,tromsø.png,True,ok,icons/clubs/tromsø.png
+Troyes,troyes.png,False,em_falta,icons/clubs/troyes.png
+Twente,twente.png,False,em_falta,icons/clubs/twente.png
+US Lecce,us lecce.png,True,ok,icons/clubs/us lecce.png
+US Sassuolo Calcio,us sassuolo calcio.png,True,ok,icons/clubs/us sassuolo calcio.png
+Udinese,udinese.png,False,em_falta,icons/clubs/udinese.png
+Udinese Calcio,udinese calcio.png,True,ok,icons/clubs/udinese calcio.png
+Union Saint-Gilloise,union saint gilloise.png,True,ok,icons/clubs/union saint gilloise.png
+Union St.-Gilloise,union st gilloise.png,False,em_falta,icons/clubs/union st gilloise.png
+Universitatea Cluj,universitatea cluj.png,True,ok,icons/clubs/universitatea cluj.png
+Universitatea Craiova,universitatea craiova.png,True,ok,icons/clubs/universitatea craiova.png
+União de Leiria,uniao leiria.png,True,ok,icons/clubs/uniao leiria.png
+União de Santarém,uniao santarem.png,True,ok,icons/clubs/uniao santarem.png
+VSG Altglienicke Berlin,vsg altglienicke berlin.png,True,ok,icons/clubs/vsg altglienicke berlin.png
+Valencia,valencia cf.png,True,ok,icons/clubs/valencia cf.png
+Valencia CF,valencia cf.png,True,ok,icons/clubs/valencia cf.png
+Varzim,varzim.png,True,ok,icons/clubs/varzim.png
+Vasco da Gama,vasco da gama.png,False,em_falta,icons/clubs/vasco da gama.png
+Venezia,venezia.png,True,ok,icons/clubs/venezia.png
+Venezia FC,venezia.png,True,ok,icons/clubs/venezia.png
+Vestri,vestri.png,True,ok,icons/clubs/vestri.png
+VfB 1921 Krieschow,1921 krieschow.png,True,ok,icons/clubs/1921 krieschow.png
+VfB Stuttgart,vfb stuttgart.png,True,ok,icons/clubs/vfb stuttgart.png
+VfL Bochum,bochum.png,True,ok,icons/clubs/bochum.png
+VfL Osnabruck,osnabruck.png,True,ok,icons/clubs/osnabruck.png
+VfL Osnabrück,osnabruck.png,True,ok,icons/clubs/osnabruck.png
+VfL Wolfsburg,wolfsburg.png,True,ok,icons/clubs/wolfsburg.png
+Vianense,vianense.png,True,ok,icons/clubs/vianense.png
+Viking FK,viking_fk.png,True,ok,icons/clubs/viking_fk.png
+Viktoria Köln,viktoria koln.png,True,ok,icons/clubs/viktoria koln.png
+Viktoria Plzen,viktoria plzen.png,True,ok,icons/clubs/viktoria plzen.png
+Viktoria Plzeň,viktoria plzen.png,True,ok,icons/clubs/viktoria plzen.png
+Villarreal,villarreal cf.png,True,ok,icons/clubs/villarreal cf.png
+Villarreal CF,villarreal cf.png,True,ok,icons/clubs/villarreal cf.png
+Vitória,vitoria.png,True,ok,icons/clubs/vitoria.png
+Vitória SC,vitoria.png,True,ok,icons/clubs/vitoria.png
+Vitória de Guimaraes,vitoria_guimaraes.png,True,ok,icons/clubs/vitoria_guimaraes.png
+Vitória de Guimarães B,vitoria guimaraes b.png,True,ok,icons/clubs/vitoria guimaraes b.png
+Vitória de Sernache,vitoria sernache.png,True,ok,icons/clubs/vitoria sernache.png
+Vizela,vizela.png,True,ok,icons/clubs/vizela.png
+Vojvodina,vojvodina.png,True,ok,icons/clubs/vojvodina.png
+Víkingur Reykjavík,vikingur reykjavik.png,True,ok,icons/clubs/vikingur reykjavik.png
+Waasland-Beveren,waasland beveren.png,False,em_falta,icons/clubs/waasland beveren.png
+Watford,watford.png,True,ok,icons/clubs/watford.png
+Watford FC,watford.png,True,ok,icons/clubs/watford.png
+Werder Bremen,werder bremen.png,True,ok,icons/clubs/werder bremen.png
+West Bromwich Albion,west bromwich albion.png,True,ok,icons/clubs/west bromwich albion.png
+West Bromwich Albion FC,west bromwich albion.png,True,ok,icons/clubs/west bromwich albion.png
+West Ham United,west ham united fc.png,True,ok,icons/clubs/west ham united fc.png
+West Ham United FC,west ham united fc.png,True,ok,icons/clubs/west ham united fc.png
+Westerlo,westerlo.png,True,ok,icons/clubs/westerlo.png
+Willem II,willem ii.png,False,em_falta,icons/clubs/willem ii.png
+Willem II Tilburg,willem ii tilburg.png,True,ok,icons/clubs/willem ii tilburg.png
+Wolverhampton Wanderers,wolverhampton wanderers.png,True,ok,icons/clubs/wolverhampton wanderers.png
+Wolverhampton Wanderers FC,wolverhampton wanderers.png,True,ok,icons/clubs/wolverhampton wanderers.png
+Wrexham,wrexham.png,True,ok,icons/clubs/wrexham.png
+Wrexham AFC,wrexham.png,True,ok,icons/clubs/wrexham.png
+Würzburger Kickers,wurzburger kickers.png,True,ok,icons/clubs/wurzburger kickers.png
+Zulte Waregem,zulte waregem.png,True,ok,icons/clubs/zulte waregem.png
+Zulte-Waregem,zulte waregem.png,True,ok,icons/clubs/zulte waregem.png
+Çorum,corum.png,True,ok,icons/clubs/corum.png
+Çorum FK,corum.png,True,ok,icons/clubs/corum.png
+İstanbul Başakşehir,istanbul basaksehir.png,True,ok,icons/clubs/istanbul basaksehir.png
+ŠK Slovan Bratislava,šk_slovan_bratislava.png,True,ok,icons/clubs/šk_slovan_bratislava.png
+Žilina,zilina.png,True,ok,icons/clubs/zilina.png
