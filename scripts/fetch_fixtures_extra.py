@@ -437,7 +437,11 @@ def decidir(novos, antigos):
     return novos, "atualizado"
 
 
+LIMITE_S = 27 * 60          # a action nunca passa dos ~30 min: o que faltar fica com os dados anteriores
+
+
 def main():
+    T0 = time.time()
     antigo = ler_existente(OUT_CSV)
     resultado, estado = {}, {}
     agora = datetime.now(timezone.utc)
@@ -445,6 +449,11 @@ def main():
     for cfg in LIGAS:
         nome = cfg["nome"]
         print(f"\n== {nome}")
+        if time.time() - T0 > LIMITE_S:
+            print("    ⏱ tempo esgotado: mantém os dados anteriores")
+            resultado[nome] = antigo.get(nome, [])
+            estado[nome] = dict(jogos=len(resultado[nome]), futuros=n_futuros(resultado[nome], agora_iso), ultimo_jogo=max((j["data_utc"][:10] for j in resultado[nome]), default=""), fonte="anterior", acao="tempo esgotado", tentativas=["tempo esgotado"])
+            continue
         try:
             jogos, fonte, tent = buscar_liga(cfg)
         except Exception as e:
@@ -460,7 +469,7 @@ def main():
         print(f"    -> {acao}: {len(final)} jogos, {fut} futuros, até {ultimo or '—'}")
     # 2.ª passagem: ligas sem jogos por causa do limite de pedidos (429) tentam de novo
     pendentes = [c for c in LIGAS if not resultado[c["nome"]] and any("429" in t for t in estado[c["nome"]]["tentativas"])]
-    if pendentes:
+    if pendentes and time.time() - T0 < LIMITE_S - 240:
         print("\n⏳ A esperar 70 s e a repetir:", ", ".join(c["nome"] for c in pendentes))
         time.sleep(70)
         for cfg in pendentes:
