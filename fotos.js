@@ -4,7 +4,9 @@
   var IDX=null,TS=null,P=null;
   function norm(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
   function fl(n){var t=norm(n).split(" ");return t.length>1?t[0]+" "+t[t.length-1]:""}
-  function J(u){return fetch(u).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+  // Cache-busting: timestamp muda a cada minuto (igual ao index.html)
+  function cacheBust(u){return u+"?t="+Math.floor(Date.now()/60000)}
+  function J(u){return fetch(cacheBust(u)).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
   function carregar(){
     if(P) return P;
     P=Promise.all([J("jogadores/fotos.json"),J("jogadores/fotos_tsdb.json")]).then(function(r){IDX=r[0]||{};TS=r[1]||{};return true});
