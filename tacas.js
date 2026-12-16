@@ -118,29 +118,39 @@
     DATA.X = DATA.X || [];
     var pend = 0, timer = null;
     function refresca() { clearTimeout(timer); timer = setTimeout(function () { try { window.__JBRESET && window.__JBRESET(); window.draw && window.draw(); } catch (e) { } }, 400); }
+    function junta(g) {
+      var dia = String(g.data).slice(0, 10);
+      var dup = DATA.X.find(function (x) { return x.liga === g.liga && String(x.data || x.data_utc || "").slice(0, 10) === dia && mesmo(x.casa, g.casa) && mesmo(x.fora, g.fora); });
+      if (!g.inicio_utc) { try { g.inicio_utc = new Date(g.data).toISOString(); } catch (e) { } }
+      if (!dup) { DATA.X.push(g); return 1; }
+      var mud = 0;
+      if (g.jornada && !/^\d*$/.test(String(g.jornada)) && (!dup.jornada || /^\d+$/.test(String(dup.jornada)))) { dup.jornada = g.jornada; mud = 1; }
+      if (g.estado === "terminado" && g.golos_casa !== "" && dup.estado !== "terminado") { dup.estado = "terminado"; dup.golos_casa = g.golos_casa; dup.golos_fora = g.golos_fora; mud = 1; }
+      return mud;
+    }
     CUPS.forEach(function (c) {
       buscar(c).then(function (lst) {
         var novos = 0;
-        lst.forEach(function (g) {
-          var dia = String(g.data).slice(0, 10);
-          var dup = DATA.X.find(function (x) { return x.liga === g.liga && String(x.data || x.data_utc || "").slice(0, 10) === dia && mesmo(x.casa, g.casa) && mesmo(x.fora, g.fora); });
-          if (!g.inicio_utc) { try { g.inicio_utc = new Date(g.data).toISOString(); } catch (e) { } }
-          if (!dup) { DATA.X.push(g); novos++; }
-          else if (g.estado === "terminado" && g.golos_casa !== "" && dup.estado !== "terminado") { dup.estado = "terminado"; dup.golos_casa = g.golos_casa; dup.golos_fora = g.golos_fora; novos++; }
-        });
+        lst.forEach(function (g) { novos += junta(g); });
         if (novos) refresca();
       }).catch(function () { });
     });
+    /* calendário de reforço (site/data/tacas_calendario.json): garante todos os jogos e a fase certa */
+    fetchWithTimeout("site/data/tacas_calendario.json?v=" + Date.now(), {}, 8000).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.jogos) return;
+      var n = 0; j.jogos.forEach(function (g) { g.estado = g.estado || "agendado"; g.golos_casa = g.golos_casa == null ? "" : g.golos_casa; g.golos_fora = g.golos_fora == null ? "" : g.golos_fora; n += junta(Object.assign({}, g)); });
+      if (n) refresca();
+    }).catch(function () { });
   }
 
   /* ---------- quadro de eliminatórias ---------- */
   var ORDEM = ["Pré-eliminatória", "Ronda 1", "Ronda 2", "Ronda 3", "Ronda 4", "Ronda 5", "Ronda 6", "Play-off", "16-avos de final", "Oitavos de final", "Quartos de final", "Meias-finais", "Disputa do 3.º lugar", "Final"];
   function inferir(jogos) {
-    /* sem fase na fonte: agrupa por blocos de datas e nomeia pelo tamanho (1=final, 2/4=meias, 4/8=quartos, 8/16=oitavos) */
+    /* sem fase na fonte: NÃO adivinha "Final"/"Meias-finais". Agrupa por blocos de datas e usa o mês como título */
+    var MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
     var js = jogos.slice().sort(function (a, b) { return new Date(a.inicio_utc) - new Date(b.inicio_utc); }), cl = [], ult = null;
     js.forEach(function (j) { var t = +new Date(j.inicio_utc); if (ult === null || t - ult > 6 * 864e5) cl.push([]); cl[cl.length - 1].push(j); ult = t; });
-    var nomes = ["Final", "Meias-finais", "Quartos de final", "Oitavos de final", "16-avos de final"];
-    for (var i = cl.length - 1, k = 0; i >= 0; i--, k++) { var f = nomes[k] || ("Ronda " + (i + 1)); cl[i].forEach(function (j) { j._fase = f; }); }
+    cl.forEach(function (g) { var d = new Date(g[0].inicio_utc), f = "Jogos de " + MES[d.getMonth()] + " " + d.getFullYear(); g.forEach(function (j) { if (!j._fase) j._fase = f; }); });
     return js;
   }
   function eliminatorias(liga) {
@@ -149,11 +159,11 @@
     if (!ko.length && !(NOMES[liga] && !NOMES[liga].ko)) return [];   // europa: sem eliminatórias ainda
     var base = ko.length ? ko : todos;
     var comFase = base.filter(function (j) { return fasePT(j.jornada) || ORDEM.indexOf(j.jornada) >= 0; });
-    if (comFase.length >= base.length * 0.6) comFase.forEach(function (j) { j._fase = ORDEM.indexOf(j.jornada) >= 0 ? j.jornada : fasePT(j.jornada); });
-    else base = inferir(base);
+    comFase.forEach(function (j) { j._fase = ORDEM.indexOf(j.jornada) >= 0 ? j.jornada : fasePT(j.jornada); });
+    if (comFase.length < base.length) base = inferir(base);
     var porFase = {};
     base.forEach(function (j) { if (!j._fase) return; (porFase[j._fase] = porFase[j._fase] || []).push(j); });
-    return Object.keys(porFase).sort(function (a, b) { var ia = ORDEM.indexOf(a), ib = ORDEM.indexOf(b); return (ia < 0 ? 50 : ia) - (ib < 0 ? 50 : ib); }).map(function (f) {
+    return Object.keys(porFase).sort(function (a, b) { var ia = ORDEM.indexOf(a), ib = ORDEM.indexOf(b); if (ia < 0 && ib < 0) return 0; return (ia < 0 ? -1 : ia) - (ib < 0 ? -1 : ib); }).map(function (f) {
       var ties = {};
       porFase[f].forEach(function (j) { var k = [nr(j.casa), nr(j.fora)].sort().join("|"); (ties[k] = ties[k] || []).push(j); });
       var arr = Object.keys(ties).map(function (k) { var g = ties[k].sort(function (a, b) { return new Date(a.inicio_utc) - new Date(b.inicio_utc); }); return { jogos: g }; });

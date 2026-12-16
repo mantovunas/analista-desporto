@@ -2758,7 +2758,7 @@ function renderHoje(P){
     // agrupado por competição, da mais relevante para a menos; dentro de cada uma, por hora
     const porLigaHoje=new Map();
     todosComPrevisao.forEach(r=>{const l=ligaCanon(r.liga);(porLigaHoje.get(l)||porLigaHoje.set(l,[]).get(l)).push(r)});
-    h+=`<h2>Jogos de ${esc(nomeDia)} (${todosComPrevisao.length} jogos)</h2>`+[...porLigaHoje.keys()].sort(ligaCmp).map(l=>
+    h+=`<h2>Jogos de ${esc(nomeDia)} (${todosComPrevisao.length} ${todosComPrevisao.length===1?"jogo":"jogos"})</h2>`+[...porLigaHoje.keys()].sort(ligaCmp).map(l=>
       `<h3 class="liga-h">${esc(l||"Outros jogos")}</h3>`+porLigaHoje.get(l).map(gameCard).join("")).join("");
   } else {
     h+=empty("Não há jogos agendados em "+nomeDia+" nas competições que seguimos (pausa de calendário ou jogos ainda por marcar).");
