@@ -14,20 +14,34 @@
   var EXATOS = {};
   var SEM = (typeof ICON_BASE === "string" ? ICON_BASE : "icons/clubs/") + "_sem_emblema.png";
   function k0(n) { return String(n || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
-  var cache = new Map();
+  var cache = new Map(), cacheSet = null;
+  var BASE = typeof ICON_BASE === "string" ? ICON_BASE : "icons/clubs/";
+  /* usa a versão .webp (3x mais leve) quando existe no índice */
+  function leve(u) {
+    try {
+      if (!u || u.indexOf(BASE) !== 0 || typeof ICON_SET === "undefined" || !ICON_SET) return u;
+      var f = decodeURIComponent(u.slice(BASE.length));
+      if (/\.png$/i.test(f)) { var w = f.replace(/\.png$/i, ".webp"); if (ICON_SET.has(w)) return BASE + encodeURIComponent(w); }
+    } catch (e) { }
+    return u;
+  }
   window.clubIconUrl = function (name) {
-    var t = String(name || "").trim();
+    var t = String(name || "").trim(), S = (typeof ICON_SET !== "undefined") ? ICON_SET : null;
+    if (S !== cacheSet) { cache.clear(); cacheSet = S; }      // o índice chegou: recomeça
     if (cache.has(t)) return cache.get(t);
     var k = k0(t), toks = k.split(" ").filter(Boolean), core = toks.filter(function (w) { return !STOP.has(w); });
     var u;
-    if (EXATOS[k]) u = (typeof ICON_BASE === "string" ? ICON_BASE : "icons/clubs/") + encodeURIComponent(EXATOS[k] + ".png");
+    if (EXATOS[k]) u = BASE + encodeURIComponent(EXATOS[k] + ".png");
+    else if (S && S.has(k + ".png")) u = BASE + encodeURIComponent(k + ".png");      // ficheiro com o nome exato do clube: é esse
     else {
       var exato = false;
-      try { exato = !!((typeof ICON_ALIASES !== "undefined" && ICON_ALIASES[k]) || (typeof ICON_SET !== "undefined" && ICON_SET && ICON_SET.has(k + ".png"))); } catch (e) { }
+      try { exato = !!(typeof ICON_ALIASES !== "undefined" && ICON_ALIASES[k]); } catch (e) { }
       if (!exato && !OK.has(k) && core.length === 1 && AMBIG.has(core[0]) && toks.length > 1) u = SEM;
       else u = orig(t);
     }
-    cache.set(t, u); return u;
+    u = leve(u);
+    if (S) cache.set(t, u);
+    return u;
   };
   window.__emblemasSeguro = { k0: k0 };
 })();
