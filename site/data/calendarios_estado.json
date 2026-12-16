@@ -1,6 +1,6 @@
 {
-  "atualizado": "2026-12-16T01:25:49+00:00",
-  "pedidos": 313,
+  "atualizado": "2026-12-16T16:11:24+00:00",
+  "pedidos": 315,
   "ligas": {
     "Liga Portugal 2": {
       "jogos": 306,
@@ -37,7 +37,7 @@
     "Taça da Alemanha": {
       "jogos": 60,
       "futuros": 4,
-      "ultimo_jogo": "2027-02-02",
+      "ultimo_jogo": "2027-02-10",
       "fonte": "OpenLigaDB",
       "acao": "atualizado",
       "tentativas": [

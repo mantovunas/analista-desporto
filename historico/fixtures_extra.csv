@@ -1201,16 +1201,14 @@ Liga Portugal 2,2027-01-31T16:00:00+00:00,Porto B,Feirense,20,CTFD Porto-Gaia,,a
 Liga Portugal 2,2027-01-31T16:00:00+00:00,Sporting CP B,Penafiel,20,Estádio Aurélio Pereira,,agendado,,,TheSportsDB
 Liga Portugal 2,2027-01-31T16:00:00+00:00,Torreense,Lusitânia Lourosa,20,Estádio Manuel Marques,,agendado,,,TheSportsDB
 Liga Portugal 2,2027-01-31T16:00:00+00:00,União de Leiria,Leixões,20,Estádio Dr. Magalhães Pessoa,,agendado,,,TheSportsDB
-Taça da Alemanha,2027-02-02T14:30:00+00:00,Eintracht Frankfurt,SC Freiburg,Quartos de final,,,agendado,,,OpenLigaDB
-Taça da Alemanha,2027-02-02T14:30:00+00:00,FC Augsburg,FC Bayern München,Quartos de final,,,agendado,,,OpenLigaDB
-Taça da Alemanha,2027-02-02T14:30:00+00:00,Holstein Kiel,VfB Stuttgart,Quartos de final,,,agendado,,,OpenLigaDB
-Taça da Alemanha,2027-02-02T14:30:00+00:00,SV Darmstadt 98,RB Leipzig,Quartos de final,,,agendado,,,OpenLigaDB
+Taça da Alemanha,2027-02-02T19:45:00+00:00,Eintracht Frankfurt,SC Freiburg,Quartos de final,,,agendado,,,OpenLigaDB
 Liga Escocesa,2027-02-03T19:45:00+00:00,Aberdeen,Falkirk,26,Pittodrie Stadium,,agendado,,,TheSportsDB
 Liga Escocesa,2027-02-03T19:45:00+00:00,Dundee United,Hibernian,26,Tannadice Park,,agendado,,,TheSportsDB
 Liga Escocesa,2027-02-03T19:45:00+00:00,Heart of Midlothian,Dundee,26,Tynecastle Park,,agendado,,,TheSportsDB
 Liga Escocesa,2027-02-03T19:45:00+00:00,Motherwell,Celtic,26,Fir Park,,agendado,,,TheSportsDB
 Liga Escocesa,2027-02-03T19:45:00+00:00,Rangers,Kilmarnock,26,Ibrox Stadium,,agendado,,,TheSportsDB
 Liga Escocesa,2027-02-03T19:45:00+00:00,St Mirren,St Johnstone,26,St Mirren Park Paisley,,agendado,,,TheSportsDB
+Taça da Alemanha,2027-02-03T19:45:00+00:00,FC Augsburg,FC Bayern München,Quartos de final,,,agendado,,,OpenLigaDB
 Liga Belga,2027-02-06T16:00:00+00:00,Charleroi,Westerlo,20,Stade du Pays de Charleroi,,agendado,,,TheSportsDB
 Liga Belga,2027-02-06T16:00:00+00:00,Club Brugge,Standard Liège,20,Jan Breydel Stadium,,agendado,,,TheSportsDB
 Liga Belga,2027-02-06T16:00:00+00:00,Genk,Antwerp,20,Cegeka Arena,,agendado,,,TheSportsDB
@@ -1247,6 +1245,8 @@ Liga Portugal 2,2027-02-07T16:00:00+00:00,Lusitânia Lourosa,Académica de Coimb
 Liga Portugal 2,2027-02-07T16:00:00+00:00,Penafiel,Porto B,21,Estádio Municipal 25 de Abril,,agendado,,,TheSportsDB
 Liga Portugal 2,2027-02-07T16:00:00+00:00,Tondela,União de Leiria,21,Estádio João Cardoso,,agendado,,,TheSportsDB
 Liga Portugal 2,2027-02-07T16:00:00+00:00,Vizela,Torreense,21,Estádio do FC Vizela,,agendado,,,TheSportsDB
+Taça da Alemanha,2027-02-09T19:45:00+00:00,Holstein Kiel,VfB Stuttgart,Quartos de final,,,agendado,,,OpenLigaDB
+Taça da Alemanha,2027-02-10T19:45:00+00:00,SV Darmstadt 98,RB Leipzig,Quartos de final,,,agendado,,,OpenLigaDB
 Liga Escocesa,2027-02-13T15:00:00+00:00,Celtic,Heart of Midlothian,27,Celtic Park,,agendado,,,TheSportsDB
 Liga Escocesa,2027-02-13T15:00:00+00:00,Dundee,St Johnstone,27,Dens Park,,agendado,,,TheSportsDB
 Liga Escocesa,2027-02-13T15:00:00+00:00,Falkirk,Rangers,27,Falkirk Community Stadium,,agendado,,,TheSportsDB
