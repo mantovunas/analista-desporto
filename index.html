@@ -1773,6 +1773,11 @@ function clubIconUrlLegacy(teamName) {
   // Tentativa 1: match exato
   let actualFile = ICON_ALIASES[normalized];
 
+  // Check if WebP version exists in ICON_SET (WebP preferred)
+  if (actualFile && ICON_SET && ICON_SET.has(actualFile.replace(/\.png$/, '.webp'))) {
+    actualFile = actualFile.replace(/\.png$/, '.webp');
+  }
+
   // Tentativa 2: match com variações comuns de nomes de notícias
   if (!actualFile) {
     const variations = [
