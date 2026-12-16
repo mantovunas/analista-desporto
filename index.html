@@ -659,7 +659,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
      NOTA: Google Fonts CSS não usa SRI pois o conteúdo pode mudar.
      ATENÇÃO: hashes abaixo são placeholders - substituir pelos reais em produção. -->
 <script src="config.js"></script>
-<script src="fallbacks.js?v=20261216"></script>
+<script src="fallbacks.js?v=20261217"></script>
 </head>
 <body>
 <div class="wrap">
@@ -2563,13 +2563,14 @@ function generatePredictionsForGame(casa, fora, liga) {
 
   // Get team strength from simulacao.csv (season probabilities as quality proxy)
   const getTeamStrength = (teamName, league) => {
-    if(!DATA.S || !DATA.S.length) return {attack: 1.0, defense: 1.0, homeAdv: 1.0};
-    const rows = DATA.S.filter(r => sameTeam(r.equipa, teamName) && r.liga === league);
-    if(!rows.length) return {attack: 1.0, defense: 1.0, homeAdv: 1.0};
+    if(!DATA.S || !DATA.S.length) return {attack: 1.0, defense: 1.0, homeAdv: 1.0, def: true};
+    const igual = (a, b) => nrm(a) === nrm(b) || short(a) === short(b);   // taças: só nomes iguais (evita "Atlético CP" = "Atlético de Madrid")
+    const rows = DATA.S.filter(r => r.liga === league ? sameTeam(r.equipa, teamName) : igual(r.equipa, teamName));
+    if(!rows.length) return {attack: 1.0, defense: 1.0, homeAdv: 1.0, def: true};
     const dates = [...new Set(rows.map(r => r.data))].sort();
     const lastDate = dates[dates.length - 1];
     const teamRow = rows.find(r => r.data === lastDate);
-    if(!teamRow) return {attack: 1.0, defense: 1.0, homeAdv: 1.0};
+    if(!teamRow) return {attack: 1.0, defense: 1.0, homeAdv: 1.0, def: true};
 
     const topStrength = (num(teamRow.p_titulo) || 0) + (num(teamRow.p_champions) || 0);
     const bottomWeak = (num(teamRow.p_descida) || 0);
@@ -2580,18 +2581,17 @@ function generatePredictionsForGame(casa, fora, liga) {
 
   // Get recent form from previsoes.csv (last 5 games)
   const getForm = (teamName, league) => {
-    if(!DATA.P || !DATA.P.length) return {gf: 1.2, ga: 1.2, pts: 1.5};
+    if(!DATA.P || !DATA.P.length) return {gf: 1.2, ga: 1.2, pts: 1.5, def: true};
     const teamGames = DATA.P.filter(r =>
-      (sameTeam(r.casa, teamName) || sameTeam(r.fora, teamName)) &&
-      r.liga === league &&
+      (r.liga === league ? (sameTeam(r.casa, teamName) || sameTeam(r.fora, teamName)) : ((nrm(r.casa) === nrm(teamName) || short(r.casa) === short(teamName)) || (nrm(r.fora) === nrm(teamName) || short(r.fora) === short(teamName)))) &&
       r.estado === "resolvida"
     ).sort((a,b) => new Date(b.inicio_utc) - new Date(a.inicio_utc)).slice(0, 5);
 
-    if(!teamGames.length) return {gf: 1.2, ga: 1.2, pts: 1.5};
+    if(!teamGames.length) return {gf: 1.2, ga: 1.2, pts: 1.5, def: true};
 
     let gf = 0, ga = 0, pts = 0;
     for(const g of teamGames) {
-      const isHome = sameTeam(g.casa, teamName);
+      const isHome = (nrm(g.casa) === nrm(teamName) || short(g.casa) === short(teamName) || sameTeam(g.casa, teamName) && g.liga === league);
       gf += isHome ? (num(g.golos_casa) || 0) : (num(g.golos_fora) || 0);
       ga += isHome ? (num(g.golos_fora) || 0) : (num(g.golos_casa) || 0);
       const res = isHome ? (num(g.golos_casa) > num(g.golos_fora) ? 3 : (num(g.golos_casa) === num(g.golos_fora) ? 1 : 0))
@@ -2655,7 +2655,10 @@ function generatePredictionsForGame(casa, fora, liga) {
   const total = pHome + pDraw + pAway;
   pHome /= total; pDraw /= total; pAway /= total;
 
+  /* sem dados reais de nenhuma das equipas (força ou forma): não inventa percentagens */
+  const semInfo = (homeStrength.def && homeForm.def) || (awayStrength.def && awayForm.def);
   const result = {
+    semInfo: !!semInfo,
     fH: pHome, fD: pDraw, fA: pAway,
     xg_casa: xGH.toFixed(2), xg_fora: xGA.toFixed(2),
     confianca: "baixa", // mark as statistical estimate
@@ -2671,6 +2674,7 @@ function applyStatisticalPredictions(games) {
   return games.map(g => {
     if(!fin(g) && g.casa && g.fora && g.liga) {
       const pred = generatePredictionsForGame(g.casa, g.fora, g.liga);
+      if(pred.semInfo) return g;   // sem dados das equipas: o cartão fica sem percentagens em vez de números genéricos
       // Add prediction fields to the game object
       return {...g, fH: pred.fH, fD: pred.fD, fA: pred.fA,
               xg_casa: pred.xg_casa, xg_fora: pred.xg_fora,
@@ -3280,7 +3284,7 @@ function teamResumo(team){
     const tb=calcTabela(l); if(!tb||!tb.L) continue;
     const i=tb.L.findIndex(e=>sameTeam(e.nome,team)); if(i<0) continue;
     const e=tb.L[i];
-    h+=`<div class="kpis"><div class="kpi"><div class="v">${i+1}.º</div><div class="l">${esc(l)}</div></div><div class="kpi"><div class="v">${e.p}</div><div class="l">pontos em ${e.j} jogos</div></div><div class="kpi"><div class="v">${e.v}-${e.e}-${e.d}</div><div class="l">V-E-D</div></div><div class="kpi"><div class="v">${e.gm-e.gs>0?"+":""}${e.gm-e.gs}</div><div class="l">diferença de golos</div></div></div>`;
+    h+=`<div class="kpis"><div class="kpi"><div class="v">${i+1}.º</div><div class="l">${esc(l)}</div></div><div class="kpi"><div class="v">${e.p}</div><div class="l">pontos em ${e.j} ${e.j===1?"jogo":"jogos"}</div></div><div class="kpi"><div class="v">${e.v}-${e.e}-${e.d}</div><div class="l">V-E-D</div></div><div class="kpi"><div class="v">${e.gm-e.gs>0?"+":""}${e.gm-e.gs}</div><div class="l">diferença de golos</div></div></div>`;
     break;
   }
   h+=`<div style="margin-top:10px;font-weight:600">Forma (últimos ${ult.length})</div><div style="display:flex;gap:6px;margin:6px 0">`+
@@ -5427,7 +5431,7 @@ function drawTicker(){ const b=document.getElementById("ticker"); if(b) b.remove
     if(cur>=3) items.push(`Sequência de <b>${cur}</b> acertos`);
     const L=DATA.L; if(L&&!L.terminado&&(Date.now()-new Date(L.atualizado))<20*60e3) items.push(`<b>Ao vivo</b> ${esc(short(L.casa))} ${L.golos_casa}–${L.golos_fora} ${esc(short(L.fora))}`);
     const up=P.filter(r=>r.estado==="pendente"&&new Date(r.inicio_utc)>new Date()).length;
-    if(up) items.push(`${up} jogos analisados à frente`);
+    if(up) items.push(`${up} ${up===1?"jogo analisado":"jogos analisados"} à frente`);
   }catch(e){}
   const box=document.getElementById("ticker"),inn=document.getElementById("tickIn");
   if(!box||!inn) return;
@@ -5732,22 +5736,22 @@ async function amigosOpenTeamEditor() {
   scan();
 })();
 </script>
-<script src="fotos.js?v=20261216"></script>
-<script src="resultados.js?v=20261216"></script>
-<script src="ficha.js?v=20261216"></script>
-<script src="homem.js?v=20261216"></script>
-<script src="fantasy/fantasy.js?v=20261216"></script>
-<script src="tacas.js?v=20261216"></script>
-<script src="emblemas-fix.js?v=20261216"></script>
-<script src="noticias-pt.js?v=20261216"></script>
-<script src="liga23.js?v=20261216"></script>
-<script src="equipa.js?v=20261216"></script>
-<script src="epoca.js?v=20261216"></script>
-<script src="pesquisa.js?v=20261216"></script>
-<script src="perfil.js?v=20261216"></script>
-<script src="ajustes.js?v=20261216"></script>
-<script src="anuncios.js?v=20261216"></script>
-<link rel="stylesheet" href="tema-suave.css?v=20261216">
+<script src="fotos.js?v=20261217"></script>
+<script src="resultados.js?v=20261217"></script>
+<script src="ficha.js?v=20261217"></script>
+<script src="homem.js?v=20261217"></script>
+<script src="fantasy/fantasy.js?v=20261217"></script>
+<script src="tacas.js?v=20261217"></script>
+<script src="emblemas-fix.js?v=20261217"></script>
+<script src="noticias-pt.js?v=20261217"></script>
+<script src="liga23.js?v=20261217"></script>
+<script src="equipa.js?v=20261217"></script>
+<script src="epoca.js?v=20261217"></script>
+<script src="pesquisa.js?v=20261217"></script>
+<script src="perfil.js?v=20261217"></script>
+<script src="ajustes.js?v=20261217"></script>
+<script src="anuncios.js?v=20261217"></script>
+<link rel="stylesheet" href="tema-suave.css?v=20261217">
 
 </body>
 </html>
