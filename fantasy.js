@@ -36,9 +36,13 @@
       return new Date(iso).toLocaleString("pt-PT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" });
     } catch (e) { return iso; }
   }
-  function sb() { return (typeof supabaseClient !== "undefined") ? supabaseClient : null; }
-  function user() { return (typeof currentUser !== "undefined") ? currentUser : null; }
-  function setUser(u) { try { currentUser = u; } catch (e) { } }
+  /* global supabaseClient, currentUser */
+  var supabaseClient = null;
+  var currentUser = null;
+
+  function sb() { return supabaseClient; }
+  function user() { return currentUser; }
+  function setUser(u) { currentUser = u; }
 
   /* ---------- estilos ---------- */
   var css = [
