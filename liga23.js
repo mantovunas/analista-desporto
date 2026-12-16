@@ -60,6 +60,7 @@
             var gc = parseInt(ev.intHomeScore, 10), gf = parseInt(ev.intAwayScore, 10), tem = !isNaN(gc) && !isNaN(gf);
             var row = procurar(nome, ev); if (row && ev.idEvent) row.tsid = ev.idEvent;
             if (fim && tem) {
+              if (ts && /pen|aet/.test(st)) { try { window.__regPen && window.__regPen(ev.strHomeTeam, ev.strAwayTeam, ts.getTime(), { tipo: /pen/.test(st) ? "pen" : "aet" }); mudou = true; } catch (e) { } }
               if (row && (row.estado !== "terminado" || +row.golos_casa !== gc || +row.golos_fora !== gf)) { row.estado = "terminado"; row.golos_casa = gc; row.golos_fora = gf; mudou = true; }
               return;
             }

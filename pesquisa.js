@@ -137,32 +137,8 @@
     const chips=`<div class="chips">${[["tudo","Tudo"],["clubes","Clubes"],["jogadores","Jogadores"],["ligas","Ligas"]].map(([k,t])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}" type="button">${t}</button>`).join("")}</div>`;
     if(!CAT){body.innerHTML=chips+`<div class="muted" style="padding:16px 0">A carregar a base de dados…</div>`;return}
     if(q.length<2){body.innerHTML=chips+`<div class="muted" style="padding:8px 0">Escreve pelo menos 2 letras. Tens ${CAT.P.length.toLocaleString("pt-PT")} jogadores, ${CAT.C.length.toLocaleString("pt-PT")} clubes e ${CAT.L.length} ligas.</div>`+atalhos();return}
-
-    // Garantir que o índice de fotos está carregado antes de mostrar jogadores
-    if (window.FOTOS && window.FOTOS.pronto) {
-        window.FOTOS.pronto().then(() => renderResults(q, chips)).catch(() => renderResults(q, chips));
-    } else {
-        renderResults(q, chips);
-    }
-}
-
-function renderResults(q, chips){
-    const body=document.getElementById("srchBody");if(!body)return;
-    const ws=q.split(" ");
-    const score=(k,nome)=>{if(!ws.every(w=>k.includes(w)))return 0;return k===q?100:k.startsWith(q)?80:k.split(" ").some(w=>w.startsWith(ws[0]))?60:40};
-    const cl=filtro==="tudo"||filtro==="clubes"?CAT.C.map(c=>[Math.max(...c.ks.map(k=>score(k))),c]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,filtro==="clubes"?40:6).map(x=>x[1]):[];
-    const lg=filtro==="tudo"||filtro==="ligas"?CAT.L.filter(l=>norm(l).includes(q)).slice(0,10):[];
-    const jg=filtro==="tudo"||filtro==="jogadores"?CAT.P.map(p=>{let v=score(p.k);if(!v&&q.length>=3&&ws.every(w=>(p.k+" "+norm(p.eq)).includes(w)))v=20;return [v?v+(p.espn?1:0):0,p]}).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,filtro==="jogadores"?60:12).map(x=>x[1]):[];
-    let h=chips;
-    if(lg.length) h+=`<div class="sh">Ligas</div>`+lg.map(l=>`<div class="sr" data-liga="${esc(l)}"><span class="ic">🏆</span><div class="tx"><div class="a">${esc(l)}</div><div class="b">Ver classificação e chances</div></div></div>`).join("");
-    if(cl.length) h+=`<div class="sh">Clubes</div>`+cl.map(c=>`<div class="sr" data-clube="${esc(c.nome)}"><span class="ic">${clubIconImg(c.nome,28)}</span><div class="tx"><div class="a">${esc(short(c.nome))}</div><div class="b">${esc(c.liga||c.pais||"")}</div></div></div>`).join("");
-    if(jg.length) h+=`<div class="sh">Jogadores</div>`+jg.map(p=>`<div class="sr" data-jog="${CAT.P.indexOf(p)}"><span class="ic">${foto(p,30)}</span><div class="tx"><div class="a">${esc(p.nome)}</div><div class="b">${esc(POS[p.pos]||"")}${p.pos?" · ":""}${esc(short(p.eq||""))}${p.liga?" · "+esc(p.liga):""}</div></div></div>`).join("");
-    if(!lg.length&&!cl.length&&!jg.length) h+=`<div class="muted" style="padding:16px 0">Nada encontrado para “${esc(document.getElementById("srchQ").value)}”.</div>`;
-    body.innerHTML=h;
-  }
-
-  function renderResults(q, chips){
-    const body=document.getElementById("srchBody");if(!body)return;
+    /* espera pelo índice de fotos (uma só vez) para os jogadores aparecerem com a foto certa */
+    if(window.FOTOS&&FOTOS.pronto&&!window.__fotosOk){const ok=()=>{window.__fotosOk=1;lista()};FOTOS.pronto().then(ok).catch(ok);return}
     const ws=q.split(" ");
     const score=(k,nome)=>{if(!ws.every(w=>k.includes(w)))return 0;return k===q?100:k.startsWith(q)?80:k.split(" ").some(w=>w.startsWith(ws[0]))?60:40};
     const cl=filtro==="tudo"||filtro==="clubes"?CAT.C.map(c=>[Math.max(...c.ks.map(k=>score(k))),c]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,filtro==="clubes"?40:6).map(x=>x[1]):[];
@@ -193,11 +169,7 @@ function renderResults(q, chips){
   function ver(html){hist.push(html);document.getElementById("srchBody").innerHTML=`<button class="back" data-back="1" type="button">‹ Voltar</button>`+html;document.getElementById("srch").scrollTop=0}
   function voltar(){hist.pop();if(hist.length){document.getElementById("srchBody").innerHTML=`<button class="back" data-back="1" type="button">‹ Voltar</button>`+hist[hist.length-1]}else lista();document.getElementById("srch").scrollTop=0}
 
-  async function clube(nome){
-    // Aguardar índice de fotos carregar para garantir fotos corretas
-    if (window.FOTOS && window.FOTOS.pronto) {
-        await window.FOTOS.pronto();
-    }
+  function clube(nome){
     const ent=CAT.byNome.get(norm(nome));if(ent)nome=ent.nome;
     const jog=CAT.P.filter(p=>sameTeam(p.eq,nome)||(ent&&ent.nomes.includes(norm(p.eq))));
     let h=`<div class="hd"><span>${clubIconImg(nome,64)}</span><div><div class="nm">${esc(short(nome))}</div><div class="muted">${esc((ent||{}).liga||(ent||{}).pais||"")}</div></div></div>`;
@@ -224,11 +196,7 @@ function renderResults(q, chips){
       const b=document.getElementById("pjEspn");if(b)b.innerHTML=`<div class="sh">Estatísticas da época</div><div class="kp">${cells.join("")}</div><div class="muted" style="font-size:12px;margin-top:4px">Fonte: ESPN.</div>`;
     }catch(e){}
   }
-  async function jogador(p){
-    // Aguardar índice de fotos carregar para garantir fotos corretas
-    if (window.FOTOS && window.FOTOS.pronto) {
-        await window.FOTOS.pronto();
-    }
+  function jogador(p){
     const club=p.eq,tb=p.liga?calcTabela(p.liga):null;
     let pos="";if(tb&&tb.L){const i=tb.L.findIndex(e=>sameTeam(e.nome,club));if(i>=0)pos=`${i+1}.º · ${tb.L[i].p} pts`}
     const prox=getJogosBase().filter(j=>!temPlacar(j)&&new Date(j.inicio_utc)>Date.now()-3*3600e3&&(sameTeam(j.casa,club)||sameTeam(j.fora,club))).sort((a,b)=>new Date(a.inicio_utc)-new Date(b.inicio_utc))[0];

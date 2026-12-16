@@ -50,8 +50,8 @@
     var dk = dayKey(k);
     var j = ((DATA.PL && DATA.PL.jogos) || []).find(function (x) { return dayKey(new Date(x.inicio_utc)) === dk && par(x.casa, r.casa) && par(x.fora, r.fora); });
     if (j && j.estado === "in") return { t: "in", placar: j.golos_casa + "–" + j.golos_fora, rel: j.ht ? "Intervalo" : (j.relogio || "Em jogo"), j: j };
-    if (j && j.estado === "post") return { t: "post", placar: j.golos_casa + "–" + j.golos_fora, rel: "Terminado", j: j };
-    if (temPlacar(r) || (r.estado === "resolvida" && r.golos_casa !== "" && r.golos_casa != null)) return { t: "post", placar: r.golos_casa + "–" + r.golos_fora, rel: "Terminado", j: j };
+    if (j && j.estado === "post") return { t: "post", placar: j.golos_casa + "–" + j.golos_fora + (window.PST ? PST(j) : ""), rel: "Terminado", j: j };
+    if (temPlacar(r) || (r.estado === "resolvida" && r.golos_casa !== "" && r.golos_casa != null)) return { t: "post", placar: r.golos_casa + "–" + r.golos_fora + (window.PST ? PST(r) : ""), rel: "Terminado", j: j };
     return { t: "pre", placar: null, rel: "", j: j, k: k };
   }
 
@@ -179,7 +179,7 @@
     if (H.length) {
       var v = 0, e = 0, d = 0; H.forEach(function (x) { var q = resDe(x, casa).r; if (q === "V") v++; else if (q === "E") e++; else d++; });
       h += '<div class="card"><div class="h2h"><div><b>' + v + "</b><span class=\"muted\">" + esc(short(casa)) + '</span></div><div><b>' + e + '</b><span class="muted">Empates</span></div><div><b>' + d + "</b><span class=\"muted\">" + esc(short(fora)) + "</span></div></div>" +
-        H.slice(0, 5).map(function (x) { return '<div class="res"><div class="m"><b>' + esc(short(x.casa)) + "</b> " + x.golos_casa + "–" + x.golos_fora + " <b>" + esc(short(x.fora)) + '</b><div class="muted">' + esc(x.liga) + " · " + new Date(x.inicio_utc).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }) + "</div></div></div>"; }).join("") + "</div>";
+        H.slice(0, 5).map(function (x) { return '<div class="res"><div class="m"><b>' + esc(short(x.casa)) + "</b> " + x.golos_casa + "–" + x.golos_fora + (window.PST ? PST(x) : "") + " <b>" + esc(short(x.fora)) + '</b><div class="muted">' + esc(x.liga) + " · " + new Date(x.inicio_utc).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }) + "</div></div></div>"; }).join("") + "</div>";
     } else h += '<div class="card muted">Sem confrontos diretos registados nos dados desta época.</div>';
 
     h += "<h2>Classificação · " + esc(lg) + '</h2><div class="card" style="overflow-x:auto">' + tabelaHtml(tb, casa, fora) + "</div>";
@@ -190,8 +190,10 @@
     // ESPN: onzes + (se o jogo já começou) lances e estatísticas, a atualizar sozinhos enquanto decorre
     var ev = es.j;
     if (!ev) ev = ((DATA.PL && DATA.PL.jogos) || []).find(function (x) { return par(x.casa, casa) && par(x.fora, fora); });
+    if (!ev && g && g.id && g.slug && !/^ts/.test(String(g.id))) ev = { id: g.id, slug: g.slug };
     var vezes = 0;
     async function lerEspn() {
+      if (!ev && !(g && g.tsid) && window.__acharEventoEspn && g) { var ach = await window.__acharEventoEspn(g); if (ach) ev = ach; }
       var box = document.getElementById("fjOnze"); if (!box) { clearInterval(FICHA_T); return; }
       var tsid = (ev && ev.tsid) || (g && g.tsid);
       if (tsid && !(ev && ev.id) && window.__tsdbFicha) {
@@ -209,7 +211,7 @@
         var js = await r.json(), R = js.rosters || [];
         var rh = R.find(function (x) { return x.homeAway === "home"; }), ra = R.find(function (x) { return x.homeAway === "away"; });
         var lv = document.getElementById("fjLive");
-        if (lv) { var lh = liveHtml(js, casa, fora); lv.innerHTML = lh || '<div class="card muted" style="margin-top:12px">As estatísticas ainda não estão disponíveis. Voltam a aparecer em poucos minutos.</div>'; }
+        if (lv) { var lh = liveHtml(js, casa, fora); lv.innerHTML = lh || '<div class="card muted" style="margin-top:12px">' + (es.t === "post" ? "A fonte (ESPN) não tem estatísticas detalhadas para este jogo." : "As estatísticas ainda não estão disponíveis. Voltam a aparecer em poucos minutos.") + '</div>'; }
         var px = await pitchHtml(rh, ra, short(casa), short(fora), js);
         box = document.getElementById("fjOnze"); if (!box) return;
         box.classList.remove("muted");
@@ -332,8 +334,8 @@
   }
   function estadoDe(o) {
     if (o.e && o.e.estado === "in") return { t: "in", placar: o.e.golos_casa + "–" + o.e.golos_fora, rel: o.e.ht ? "Intervalo" : (o.e.relogio || "Em jogo") };
-    if (o.e && o.e.estado === "post") return { t: "post", placar: o.e.golos_casa + "–" + o.e.golos_fora, rel: "Terminado" };
-    if (o.base && temPlacar(o.base)) return { t: "post", placar: o.base.golos_casa + "–" + o.base.golos_fora, rel: "Terminado" };
+    if (o.e && o.e.estado === "post") return { t: "post", placar: o.e.golos_casa + "–" + o.e.golos_fora + (window.PST ? PST(o.e) : ""), rel: "Terminado" };
+    if (o.base && temPlacar(o.base)) return { t: "post", placar: o.base.golos_casa + "–" + o.base.golos_fora + (window.PST ? PST(o.base) : ""), rel: "Terminado" };
     return { t: "pre", rel: fmtHour(new Date(o.inicio_utc)) };
   }
   function linhaViva(o, st) {

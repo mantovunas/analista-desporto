@@ -63,6 +63,7 @@
       estado: state === "post" ? "terminado" : state === "in" ? "ao vivo" : "agendado", golos_casa: "", golos_fora: "" };
     if (state !== "pre") { o.golos_casa = parseInt(H.score, 10); o.golos_fora = parseInt(A.score, 10); if (isNaN(o.golos_casa)) { o.golos_casa = ""; o.golos_fora = ""; } }
     if (!o.casa || !o.fora || /winner|loser|vencedor|tbd/i.test(o.casa + o.fora)) return null;
+    if (state === "post") { try { window.__penDeEvento && window.__penDeEvento(ev, o.casa, o.fora); } catch (e) { } }
     return o;
   }
 
@@ -84,6 +85,7 @@
           var o = { id: "ts" + ev.idEvent, liga: cup.liga, data: ts, casa: ev.strHomeTeam, fora: ev.strAwayTeam, jornada: "",
             estado: fim ? "terminado" : "agendado", golos_casa: "", golos_fora: "" };
           if (fim && !isNaN(gc) && !isNaN(gf)) { o.golos_casa = gc; o.golos_fora = gf; }
+          if (fim && /pen/.test(est)) { try { window.__regPen && window.__regPen(o.casa, o.fora, ts, { tipo: "pen" }); } catch (e) { } } else if (fim && /aet/.test(est)) { try { window.__regPen && window.__regPen(o.casa, o.fora, ts, { tipo: "aet" }); } catch (e) { } }
           if (!out.some(function (x) { return x.id === o.id; })) out.push(o);
         });
       } catch (e) { }
@@ -175,13 +177,14 @@
     var a = t.jogos[0], eqA = a.casa, eqB = a.fora, ga = 0, gb = 0, feitos = 0;
     t.jogos.forEach(function (j) { if (!temPlacar(j)) return; feitos++; if (sameTeam(j.casa, eqA)) { ga += +j.golos_casa; gb += +j.golos_fora; } else { gb += +j.golos_casa; ga += +j.golos_fora; } });
     var acabou = feitos === t.jogos.length, venc = acabou && ga !== gb ? (ga > gb ? "A" : "B") : "";
+    if (acabou && ga === gb && window.PENVENC) { var u = t.jogos[t.jogos.length - 1], pv = window.PENVENC(u); if (pv) { var casaA = sameTeam(u.casa, eqA); venc = (pv === "casa") === casaA ? "A" : "B"; } }
     return { eqA: eqA, eqB: eqB, ga: ga, gb: gb, feitos: feitos, acabou: acabou, venc: venc };
   }
   function tieHtml(t, final) {
     var g = agg(t), d = new Date(t.jogos[0].inicio_utc), dia = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", timeZone: TZ }).format(d).replace(".", "");
     var mostra = g.feitos > 0;
     function lin(eq, gols, w) { return '<div class="tq-l' + (w ? " w" : "") + '"><span class="team-icon">' + clubIconImg(eq, 24) + '</span><span class="tq-n">' + esc(short(eq)) + '</span><b>' + (mostra ? gols : "") + '</b></div>'; }
-    var legs = t.jogos.length > 1 ? '<div class="tq-m">' + t.jogos.map(function (j, i) { return (i + 1) + '.ª mão ' + (temPlacar(j) ? j.golos_casa + "–" + j.golos_fora : fmtHour(new Date(j.inicio_utc))); }).join(" · ") + '</div>' : "";
+    var legs = t.jogos.length > 1 ? '<div class="tq-m">' + t.jogos.map(function (j, i) { return (i + 1) + '.ª mão ' + (temPlacar(j) ? j.golos_casa + "–" + j.golos_fora + (window.PST ? PST(j) : "") : fmtHour(new Date(j.inicio_utc))); }).join(" · ") + '</div>' : "";
     return '<div class="tq' + (final ? " tq-final" : "") + '"><div class="tq-d">' + (final ? "🏆 " : "") + esc(dia) + (g.acabou ? " · Terminado" : "") + '</div>' + lin(g.eqA, g.ga, g.venc === "A") + lin(g.eqB, g.gb, g.venc === "B") + legs + '</div>';
   }
   var CSS = ".tq-wrap{margin:6px 0 18px}.tq-fase{display:flex;align-items:center;gap:8px;margin:16px 0 8px}.tq-fase b{font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 12px}.tq-fase i{flex:1;height:1px;background:var(--line)}" +

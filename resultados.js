@@ -11,6 +11,28 @@
     "Liga dos Campeões": "uefa.champions", "Liga Europa": "uefa.europa", "Liga Conferência": "uefa.europa.conf"
   };
   var SLUG_COMP = { champions: "uefa.champions", europa: "uefa.europa", conference: "uefa.europa.conf" };
+  /* procura na ESPN o jogo (id) de um jogo antigo, para a ficha mostrar estatísticas/onze depois de o jogo sair do placar de hoje */
+  var ACHADOS = {};
+  window.__acharEventoEspn = async function (g) {
+    try {
+      var slug = (g && g.slug) || SLUG_LIGA[g && g.liga]; if (!slug) return null;
+      var t = Date.parse(g.inicio_utc || g.data_utc || g.data); if (isNaN(t)) return null;
+      var ck = slug + "|" + g.casa + "|" + g.fora + "|" + new Date(t).toISOString().slice(0, 10);
+      if (ACHADOS[ck] !== undefined) return ACHADOS[ck];
+      var out = null;
+      for (var d = -1; d <= 1 && !out; d++) {
+        var dt = new Date(t + d * 864e5), ds = dt.getUTCFullYear() + ("0" + (dt.getUTCMonth() + 1)).slice(-2) + ("0" + dt.getUTCDate()).slice(-2);
+        var r = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/soccer/" + slug + "/scoreboard?dates=" + ds + "&limit=300", {}, 9000);
+        if (!r.ok) continue; var js = await r.json();
+        (js.events || []).forEach(function (ev) {
+          var c = (ev.competitions || [])[0]; if (!c || out) return;
+          var H = (c.competitors || []).find(function (x) { return x.homeAway === "home"; }), A = (c.competitors || []).find(function (x) { return x.homeAway === "away"; });
+          if (H && A && par(g.casa, (H.team || {}).displayName) && par(g.fora, (A.team || {}).displayName)) { out = { id: String(ev.id), slug: slug, casa: g.casa, fora: g.fora }; try { window.__penDeEvento && __penDeEvento(ev, g.casa, g.fora); } catch (e) { } }
+        });
+      }
+      ACHADOS[ck] = out; return out;
+    } catch (e) { return null; }
+  };
   function par(a, b) { try { return sameTeam(a, b) || mesmo(a, b); } catch (e) { return false; } }
   function vazio(v) { return v == null || v === ""; }
   function semPlacar(j) { return vazio(j.golos_casa) || vazio(j.golos_fora); }
@@ -49,6 +71,7 @@
               tar[ch].forEach(function (j) {
                 if (par(j.casa, (H.team || {}).displayName) && par(j.fora, (A.team || {}).displayName)) {
                   if (semPlacar(j) || j.estado !== "terminado") { j.golos_casa = +H.score; j.golos_fora = +A.score; j.estado = "terminado"; mudou = true; }
+                  try { window.__penDeEvento && __penDeEvento(ev, j.casa, j.fora); } catch (e) { }
                 }
               });
             });
