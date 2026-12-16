@@ -170,7 +170,7 @@
         if(root) [...root.querySelectorAll(".card")].forEach(function(c){var t=c.querySelector("table");if(t&&/Δ semana/.test(t.textContent)&&!box.contains(c))c.remove()});
         var ch=null;
         try{ch=dadosChances(liga,ent)}catch(e){}
-        box.insertAdjacentHTML("afterbegin",cartaoHtml(ent,liga,ch,id));
+        box.insertAdjacentHTML("beforeend",cartaoHtml(ent,liga,ch,id));
         if(ch&&!/^Simulação semanal/.test(ch.nota||"")){
           setTimeout(function(){try{
             var hc=cartaoHistorico(liga,ent,ch,"tit");
