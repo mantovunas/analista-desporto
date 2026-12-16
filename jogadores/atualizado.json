@@ -1,25 +1,25 @@
 {
-  "data_hora": "2026-12-08T15:26:27.678343",
+  "data_hora": "2026-12-16T00:00:00.000000",
   "total_pedidos": 1,
   "total_jogadores": 15618,
-  "total_equipas": 545,
-  "total_fotos": 15598,
+  "total_equipas": 424,
+  "total_fotos": 15615,
   "ligas": [
-    "Liga Profesional de Fútbol",
     "A-League Men",
     "Austrian Bundesliga",
-    "Pro League",
     "Brasileirão Serie A",
-    "Liga de Primera",
+    "Championship",
     "Chinese Super League",
     "Czech First League",
     "Danish Superliga",
-    "Championship",
     "League One",
     "League Two",
+    "Liga Profesional de Fútbol",
+    "Liga de Primera",
+    "Ligue 1",
     "Premier League",
-    "Veikkausliiga",
-    "Ligue 1"
+    "Pro League",
+    "Veikkausliiga"
   ],
   "ratelimit_headers": {}
 }
