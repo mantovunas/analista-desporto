@@ -8,6 +8,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236d4aff'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='22' cy='10' r='2.4' fill='%23ffd23f'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="maskable_icon_x180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://site.api.espn.com" crossorigin>
+<link rel="preconnect" href="https://site.web.api.espn.com" crossorigin>
+<link rel="preconnect" href="https://sports.bzzoiro.com" crossorigin>
+<link rel="preconnect" href="https://www.thesportsdb.com" crossorigin>
 <meta name="theme-color" content="#141210">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,7 +23,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
-  script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://pagead2.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://*.googlesyndication.com;
+  script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://pagead2.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://*.googlesyndication.com;
   frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://www.google.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com;
@@ -25,7 +32,17 @@
   base-uri 'self';
   form-action 'self';
   object-src 'none';
+  frame-ancestors 'none';
 ">
+<meta http-equiv="X-Frame-Options" content="DENY">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="Permissions-Policy" content="accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()">
+<meta name="robots" content="index, follow">
+<link rel="alternate" hreflang="pt-PT" href="https://mantovunas.github.io/analista-desporto/">
+<link rel="alternate" hreflang="en" href="https://mantovunas.github.io/analista-desporto/">
+<link rel="alternate" hreflang="es" href="https://mantovunas.github.io/analista-desporto/">
+<link rel="alternate" hreflang="x-default" href="https://mantovunas.github.io/analista-desporto/">
 <style>
 :root{
   --bg:#f5f6f8; --card:#ffffff; --ink:#15191f; --muted:#5d6672; --line:#e3e6ea;
@@ -1827,7 +1844,7 @@ function clubIconUrlLegacy(teamName) {
 
 function clubIconImg(teamName, size = 28, options = {}) {
   const url = clubIconUrl(teamName);
-  const { noBg = true, radius, shadow, noWrap = false } = options;
+  const { noBg = true, radius, shadow, noWrap = false, lazy = true } = options;
   // When noBg=true (default), remove radius and shadow for clean transparent PNGs
   const effectiveRadius = noBg ? 0 : (radius ?? 6);
   const effectiveShadow = noBg ? false : (shadow ?? true);
@@ -1835,6 +1852,7 @@ function clubIconImg(teamName, size = 28, options = {}) {
   const borderStyle = noBg ? '' : `border:1px solid var(--line);`;
   const radiusStyle = `border-radius:${effectiveRadius}px;`;
   const shadowStyle = effectiveShadow ? 'box-shadow:0 1px 2px rgba(0,0,0,.08);' : '';
+  const loadingAttr = lazy ? 'loading="lazy" decoding="async"' : '';
   const imgStyle = `width:${size}px;height:${size}px;${radiusStyle}object-fit:contain;${bgStyle}${borderStyle}${shadowStyle}`;
 
   // Placeholder com iniciais do clube
@@ -1848,9 +1866,9 @@ function clubIconImg(teamName, size = 28, options = {}) {
   const onError = `this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';`;
 
   if (noWrap) {
-    return `<img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" onerror="${onError}"><span class="club-placeholder" style="${placeholderStyle}" aria-hidden="true">${escHtml(initials)}</span>`;
+    return `<img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" ${loadingAttr} onerror="${onError}"><span class="club-placeholder" style="${placeholderStyle}" aria-hidden="true">${escHtml(initials)}</span>`;
   }
-  return `<span class="club-icon-wrap" style="display:inline-flex;align-items:center;vertical-align:middle;line-height:0;position:relative"><img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" onerror="${onError}"><span class="club-placeholder" style="${placeholderStyle}" aria-hidden="true">${escHtml(initials)}</span></span>`;
+  return `<span class="club-icon-wrap" style="display:inline-flex;align-items:center;vertical-align:middle;line-height:0;position:relative"><img src="${url}" class="club-icon" alt="${escHtml(teamName)}" style="${imgStyle}" ${loadingAttr} onerror="${onError}"><span class="club-placeholder" style="${placeholderStyle}" aria-hidden="true">${escHtml(initials)}</span></span>`;
 }
 
 // Pré-carrega ícones (opcional: aquece cache do browser)
@@ -2838,23 +2856,50 @@ async function loadEspn(){
   // taças: só de 60 em 60 s quando há jogo a decorrer ou a começar em breve; senão de 10 em 10 min
   const taçaPerto=nome=>{try{return getJogosBase().some(j=>j.liga===nome&&Math.abs(new Date(j.inicio_utc)-now)<3.5*3600e3)}catch(e){return true}};
   const due=ESPN.filter(([slug,nome])=>now-(ESPN_LAST[slug]||0)>=(ESPN_LIVE.has(slug)?7000:(ESPN_TACA.has(slug)&&!taçaPerto(nome))?600000:55000));
-  const out=await Promise.allSettled(due.map(async([slug,nome])=>{
-    const r=await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`, {}, 10000);
-    if(!r.ok){ESPN_LAST[slug]=Date.now()+(r.status<500?3600e3:0);throw new Error(r.status)}
-    const j=await r.json();
-    ESPN_LAST[slug]=Date.now();
-    const lista=(j.events||[]).map(ev=>{
-      const c=(ev.competitions||[])[0]||{},T=c.competitors||[];
-      const h=T.find(x=>x.homeAway==="home"),a=T.find(x=>x.homeAway==="away"),st=ev.status||{},ty=st.type||{};
-      if(!h||!a) return null;
-      return {liga:nome,casa:h.team.displayName,fora:a.team.displayName,golos_casa:+h.score||0,golos_fora:+a.score||0,
-        id:ev.id,slug,estado:ty.state,ht:ty.name==="STATUS_HALFTIME",relogio:st.displayClock||ty.shortDetail||"",inicio_utc:ev.date}
-    }).filter(Boolean);
-    ESPN_CACHE[slug]=lista;
-    lista.some(g=>g.estado==="in")?ESPN_LIVE.add(slug):ESPN_LIVE.delete(slug);
-    return lista;
+
+  // Lazy-load: only fetch leagues that have games today or are live
+  const todayKey = dayKey(new Date());
+  const gamesToday = getJogosBase().filter(j => dayKey(new Date(j.inicio_utc)) === todayKey);
+  const activeLeagues = new Set(gamesToday.map(j => j.liga));
+  const liveLeagues = new Set([...ESPN_LIVE]);
+  const relevantLeagues = new Set([...activeLeagues, ...liveLeagues]);
+
+  const filteredDue = due.filter(([slug, nome]) =>
+    relevantLeagues.has(nome) || ESPN_LIVE.has(slug) || (now - (ESPN_LAST[slug] || 0) < 300000) // 5 min grace
+  );
+
+  const out=await Promise.allSettled(filteredDue.map(async([slug,nome])=>{
+    // AbortController with 5s timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    try {
+      const r=await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`, { signal: controller.signal }, 5000);
+      clearTimeout(timeoutId);
+      if(!r.ok){ESPN_LAST[slug]=Date.now()+(r.status<500?3600e3:0);throw new Error(r.status)}
+      const j=await r.json();
+      ESPN_LAST[slug]=Date.now();
+      const lista=(j.events||[]).map(ev=>{
+        const c=(ev.competitions||[])[0]||{},T=c.competitors||[];
+        const h=T.find(x=>x.homeAway==="home"),a=T.find(x=>x.homeAway==="away"),st=ev.status||{},ty=st.type||{};
+        if(!h||!a) return null;
+        return {liga:nome,casa:h.team.displayName,fora:a.team.displayName,golos_casa:+h.score||0,golos_fora:+a.score||0,
+          id:ev.id,slug,estado:ty.state,ht:ty.name==="STATUS_HALFTIME",relogio:st.displayClock||ty.shortDetail||"",inicio_utc:ev.date}
+      }).filter(Boolean);
+      ESPN_CACHE[slug]=lista;
+      lista.some(g=>g.estado==="in")?ESPN_LIVE.add(slug):ESPN_LIVE.delete(slug);
+      return lista;
+    } catch (e) {
+      clearTimeout(timeoutId);
+      if (e.name === 'AbortError' || e.name === 'TimeoutError') {
+        console.warn(`ESPN ${slug} timeout`);
+      } else {
+        console.warn(`ESPN ${slug} error:`, e.message);
+      }
+      ESPN_LAST[slug]=Date.now()+(e.name === 'AbortError' ? 60000 : 3600e3);
+      return [];
+    }
   }));
-  if(due.length&&!out.some(o=>o.status==="fulfilled")&&!Object.keys(ESPN_CACHE).length) return null;
+  if(filteredDue.length&&!out.some(o=>o.status==="fulfilled")&&!Object.keys(ESPN_CACHE).length) return null;
   return {fonte:"espn",atualizado:new Date().toISOString(),jogos:Object.values(ESPN_CACHE).flat()};
 }
 async function loadPlacar(){
