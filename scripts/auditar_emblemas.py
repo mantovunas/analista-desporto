@@ -1,325 +1,267 @@
 #!/usr/bin/env python3
 """
-Auditoria de emblemas do Radar do Golo.
-Junta TODOS os nomes de equipas usados no site e verifica se o site encontra emblema.
-Replica a lógica de iconFileName/normalizaEquipa do index.html.
+Auditoria de emblemas - Radar do Golo
+Verifica quais equipas têm emblema em icons/clubs/ e quais faltam
 """
+
 import csv
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
-from urllib.parse import unquote
+from collections import defaultdict
 
-# ============================================================
-# Réplica EXATA das funções do index.html
-# ============================================================
+# ===== CONFIG =====
+ICONS_DIR = Path("icons/clubs")
+INDEX_FILE = ICONS_DIR / "_index.json"
+CSV_FILES = [
+    "historico/fixtures.csv",
+    "historico/fixtures_extra.csv",
+    "historico/simulacao.csv",
+    "historico/fixtures_top.csv",
+    "historico/fixtures_other.csv",
+]
 
-def normalizaEquipa_py(equipa):
-    """Python version of normalizaEquipa"""
+# ESPN leagues to check
+ESPN_LEAGUES = [
+    "eng.1", "eng.2", "esp.1", "ita.1", "ger.1", "ger.2",
+    "fra.1", "por.1", "ned.1", "tur.1", "bel.1", "bra.1",
+    "uefa.champions", "uefa.europa", "uefa.europa.conf"
+]
+
+# ===== NORMALIZATION FUNCTIONS (replicating JS exactly) =====
+def normalizaEquipa(equipa):
+    """Replica a função normalizaEquipa do index.html"""
     if not equipa:
-        return ""
-    s = str(equipa)
-    # NFD normalization and remove diacritics
-    s = unicodedata.normalize("NFD", s)
-    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+        return ''
+    s = str(equipa).strip()
+    s = unicodedata.normalize('NFD', s)
+    s = ''.join(c for c in s if unicodedata.category(c) != 'Mn')
     s = s.lower()
-    # Remove common words
-    s = re.sub(r"\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and)\b\.?", " ", s)
-    s = re.sub(r"[^a-z0-9 ]", " ", s)
-    s = re.sub(r"\s+", " ", s)
-    return s.strip()
+    s = re.sub(r'\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and)\b\.?', ' ', s)
+    s = re.sub(r'[^a-z0-9 ]', ' ', s)
+    s = re.sub(r'\s+', ' ', s).strip()
+    return s
 
 def iconFileName(teamName):
-    """Réplica da função iconFileName do index.html"""
+    """Replica a função iconFileName do index.html"""
     if not teamName:
-        return ""
+        return ''
     s = str(teamName).strip()
-    # NFD + remove diacritics
-    s = unicodedata.normalize("NFD", s)
-    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    s = unicodedata.normalize('NFD', s)
+    s = ''.join(c for c in s if unicodedata.category(c) != 'Mn')
     s = s.lower()
-    s = re.sub(r"[/\\:*?\"<>|]", "", s)
-    s = re.sub(r"[._-]", " ", s)
-    s = re.sub(r"\b(fc|cf|sc|cd|afc|sad|club|clube|de|futebol|ac|ud|rc|rcd|ca|sl|gd|cp|and|fk|sk|bk|if|ff|gf|id|ik|tb|tv|vs|sv|tsg|vfb|vfl|rb|sv)\b\.?", " ", s)
-    s = re.sub(r"\s+", " ", s)
-    s = s.strip()
-    return s + ".png" if s else ""
+    s = re.sub(r'[/\\:*?"<>|]', '', s)
+    s = re.sub(r'[._-]', ' ', s)
+    s = re.sub(r'\b(fc|cf|sc|cd|afc|sad|club|clube|de|futebol|ac|ud|rc|rcd|ca|sl|gd|cp|and|fk|sk|bk|if|ff|gf|id|ik|tb|tv|vs|sv|tsg|vfb|vfl|rb|sv)\b\.?', ' ', s)
+    s = re.sub(r'\s+', ' ', s).strip()
+    return s + '.png'
 
-def clube_icon_url(teamName, ICON_ALIASES, ICON_SET, ICON_NRM, ICON_BASE="icons/clubs/"):
-    """Réplica da lógica clubIconUrl do index.html"""
-    t = str(teamName or "").strip()
-    if not t:
-        return ""
+# ===== LOAD ICON_ALIASES from index.html =====
+# We'll extract the ICON_ALIASES dict from index.html
+def load_icon_aliases():
+    """Extrai ICON_ALIASES do index.html"""
+    with open("index.html", "r", encoding="utf-8") as f:
+        content = f.read()
 
-    # Normaliza para nome de ficheiro (sem .png)
-    normalized = iconFileName(t)
-    if normalized.endswith(".png"):
-        normalized = normalized[:-4]
+    # Find the ICON_ALIASES object
+    start = content.find("const ICON_ALIASES = {")
+    if start == -1:
+        return {}
 
-    # Tentativa 1: match exato nos aliases
-    actualFile = ICON_ALIASES.get(normalized)
-
-    # Tentativa 2: variações (simplificado)
-    if not actualFile:
-        variations = [
-            normalized,
-            re.sub(r"\bfc\b|\bcf\b|\bsc\b|\bcd\b|\bafc\b|\bac\b|\brc\b|\brcd\b|\bca\b|\bsl\b|\bcp\b|\band\b", "", normalized).strip(),
-            re.sub(r"\bunited\b|\bunidos\b", "", normalized).strip(),
-            re.sub(r"\bcity\b|\bcidade\b", "", normalized).strip(),
-            re.sub(r"\btown\b", "", normalized).strip(),
-            re.sub(r"\bhotspur\b", "", normalized).strip(),
-            re.sub(r"\bwanderers\b", "", normalized).strip(),
-            re.sub(r"\balbion\b", "", normalized).strip(),
-            re.sub(r"\bathletic\b|\batletico\b", "", normalized).strip(),
-            re.sub(r"\breal\b", "", normalized).strip(),
-        ]
-        for v in variations:
-            if v in ICON_ALIASES:
-                actualFile = ICON_ALIASES[v]
+    # Find matching closing brace
+    brace_count = 0
+    end = start
+    for i, ch in enumerate(content[start:], start):
+        if ch == '{':
+            brace_count += 1
+        elif ch == '}':
+            brace_count -= 1
+            if brace_count == 0:
+                end = i + 1
                 break
 
-    # Se tem ICON_SET, verifica se o ficheiro existe
-    if ICON_SET and actualFile:
-        if actualFile not in ICON_SET:
-            actualFile = None
+    aliases_str = content[start:end]
+    # Convert JS object to Python dict - only non-color values (not starting with #)
+    aliases = {}
+    pairs = re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', aliases_str)
+    for k, v in pairs:
+        if not v.startswith('#'):
+            aliases[k] = v
 
-    # Fallback: ICON_NRM (normalizado -> ficheiro real)
-    if not actualFile and ICON_NRM:
-        k = normalizaEquipa_py(t)
-        hit = ICON_NRM.get(k)
-        if hit:
-            actualFile = hit
-
-    result = (actualFile or normalized)
-    if not result.endswith(".png"):
-        result += ".png"
-    return ICON_BASE + result
-
-# ============================================================
-# Carregar dados do site
-# ============================================================
-
-def load_csv_equipas(filepath):
-    """Carrega equipas de um CSV (colunas casa/fora/equipa)"""
-    equipas = set()
-    if not Path(filepath).exists():
-        return equipas
-    with open(filepath, newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            for col in ["casa", "fora", "equipa"]:
-                if col in row and row[col]:
-                    equipas.add(row[col].strip())
-    return equipas
-
-def load_json_equipas(filepath):
-    """Carrega equipas de jogos_competicoes.json"""
-    equipas = set()
-    if not Path(filepath).exists():
-        return equipas
-    with open(filepath, encoding="utf-8") as f:
-        data = json.load(f)
-    if "competicoes" in data:
-        for comp in data["competicoes"].values():
-            for jogo in comp.get("jogos", []):
-                if jogo.get("casa"): equipas.add(jogo["casa"].strip())
-                if jogo.get("fora"): equipas.add(jogo["fora"].strip())
-    return equipas
-
-def load_espn_standings(league_slug):
-    """Tenta carregar standings da ESPN para obter nomes oficiais"""
-    import requests
-    equipas = set()
-    try:
-        url = f"https://site.api.espn.com/apis/v2/sports/soccer/{league_slug}/standings"
-        resp = requests.get(url, timeout=10)
-        if resp.ok:
-            data = resp.json()
-            for child in data.get("children", []):
-                for standing in child.get("standings", {}).get("entries", []):
-                    team = standing.get("team", {})
-                    if team.get("displayName"):
-                        equipas.add(team["displayName"])
-    except Exception as e:
-        print(f"  ESPN {league_slug}: {e}")
-    return equipas
-
-# ============================================================
-# Main
-# ============================================================
-
-def main():
-    print("=" * 60)
-    print("AUDITORIA DE EMBLEMAS - Radar do Golo")
-    print("=" * 60)
-
-    # 1. Carregar _index.json
-    print("\n1. Carregando icons/clubs/_index.json...")
-    with open("icons/clubs/_index.json", encoding="utf-8") as f:
-        index_list = json.load(f)
-    ICON_SET = set(index_list)
-    print(f"   {len(ICON_SET)} ficheiros PNG no índice")
-
-    # Construir ICON_NRM: normalizado -> ficheiro real
-    ICON_NRM = {}
-    for f in index_list:
-        nome = f.replace(".png", "").replace("_", " ")
-        k = normalizaEquipa_py(nome)
-        if k and k not in ICON_NRM:
-            ICON_NRM[k] = f
-    print(f"   {len(ICON_NRM)} entradas no mapa normalizado")
-
-    # 2. Carregar ICON_ALIASES do index.html
-    print("\n2. Extraindo ICON_ALIASES do index.html...")
-    ICON_ALIASES = {}
-    with open("index.html", encoding="utf-8") as f:
-        html = f.read()
-
-    # Encontrar ICON_ALIASES = { ... } - usar regex mais robusto
-    # Procurar entre "const ICON_ALIASES = {" e o "};" que fecha
-    start = html.find("const ICON_ALIASES = {")
-    if start != -1:
-        # Encontrar o fim - contar chaves
+    # Also check for Object.assign section
+    assign_start = content.find("Object.assign(ICON_ALIASES, {")
+    if assign_start != -1:
         brace_count = 0
-        end = start
-        for i, ch in enumerate(html[start:], start):
+        assign_end = assign_start
+        for i, ch in enumerate(content[assign_start:], assign_start):
             if ch == '{':
                 brace_count += 1
             elif ch == '}':
                 brace_count -= 1
                 if brace_count == 0:
-                    end = i + 1
+                    assign_end = i + 1
                     break
-        js_obj = html[start:end]
-        # Extrair só o objeto (entre { e })
-        js_obj = js_obj[js_obj.find("{"):js_obj.rfind("}")+1]
+        assign_str = content[assign_start:assign_end]
+        pairs = re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', assign_str)
+        for k, v in pairs:
+            if not v.startswith('#'):
+                aliases[k] = v
 
-        # Converter JS object para Python dict
-        # Substituir chaves sem aspas por chaves com aspas
-        js_obj = re.sub(r'(\s*)([a-zA-Z0-9_\-\.\s]+)(\s*):', r'\1"\2"\3:', js_obj)
-        # Remover trailing commas
-        js_obj = re.sub(r",\s*}", "}", js_obj)
-        js_obj = re.sub(r",\s*]", "]", js_obj)
-        # Substituir aspas simples por duplas
-        js_obj = js_obj.replace("'", '"')
-        try:
-            ICON_ALIASES = json.loads(js_obj)
-            print(f"   {len(ICON_ALIASES)} aliases carregados")
-        except Exception as e:
-            print(f"   Erro a parsear ICON_ALIASES: {e}")
-            # Tentar fallback mais simples
-            pass
+    return aliases
+
+# ===== MAIN AUDIT =====
+def main():
+    print("=" * 60)
+    print("AUDITORIA DE EMBLEMAS - Radar do Golo")
+    print("=" * 60)
+
+    # Load existing icons
+    if INDEX_FILE.exists():
+        with open(INDEX_FILE, "r", encoding="utf-8") as f:
+            existing_icons = set(f.replace('.png', '') for f in json.load(f))
     else:
-        print("   ICON_ALIASES não encontrado no index.html")
+        existing_icons = set()
+    print(f"Emblemas existentes em _index.json: {len(existing_icons)}")
 
-    # 3. Juntar TODOS os nomes de equipas
-    print("\n3. Juntando nomes de equipas de todas as fontes...")
-    todas_equipas = set()
+    # Load ICON_ALIASES
+    ICON_ALIASES = load_icon_aliases()
+    print(f"Aliases definidos no site: {len(ICON_ALIASES)}")
 
-    # CSVs
-    csv_files = [
-        "historico/fixtures.csv",
-        "historico/fixtures_extra.csv",
-        "historico/simulacao.csv",
-    ]
-    for csv_f in csv_files:
-        eqs = load_csv_equipas(csv_f)
-        todas_equipas.update(eqs)
-        print(f"   {csv_f}: {len(eqs)} equipas")
+    # Collect all unique teams from CSV files
+    all_teams = set()
+    teams_by_source = defaultdict(list)
 
-    # jogos_competicoes.json
-    eqs = load_json_equipas("site/data/jogos_competicoes.json")
-    todas_equipas.update(eqs)
-    print(f"   site/data/jogos_competicoes.json: {len(eqs)} equipas")
+    for csv_file in CSV_FILES:
+        if not Path(csv_file).exists():
+            print(f"  Aviso: {csv_file} não encontrado")
+            continue
+        with open(csv_file, "r", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                for col in ['casa', 'fora', 'equipa']:
+                    if col in row and row[col]:
+                        team = row[col].strip()
+                        if team:
+                            all_teams.add(team)
+                            teams_by_source[team].append(csv_file)
 
-    # ESPN standings para ligas principais
-    espn_leagues = [
-        "eng.1", "eng.2", "esp.1", "ita.1", "ger.1", "ger.2",
-        "fra.1", "por.1", "ned.1", "tur.1", "bel.1", "bra.1",
-        "uefa.champions", "uefa.europa", "uefa.europa.conf"
-    ]
-    print("\n4. Carregando standings ESPN (pode demorar)...")
-    for league in espn_leagues:
-        eqs = load_espn_standings(league)
-        todas_equipas.update(eqs)
-        print(f"   ESPN {league}: {len(eqs)} equipas")
+    print(f"\nTotal de equipas únicas encontradas nos CSVs: {len(all_teams)}")
 
-    print(f"\n   TOTAL equipas únicas: {len(todas_equipas)}")
+    # Check each team
+    results = []
+    for team in sorted(all_teams):
+        norm = normalizaEquipa(team)
+        fname = iconFileName(team).replace('.png', '')
 
-    # 5. Auditar cada equipa
-    print("\n5. Auditoria de cada equipa...")
-    resultados = []
+        # Check if file exists (via alias or direct)
+        found_file = None
+        status = "em_falta"
+        notes = ""
 
-    for equipa in sorted(todas_equipas):
-        url = clube_icon_url(equipa, ICON_ALIASES, ICON_SET, ICON_NRM)
-        ficheiro = unquote(url.split("/")[-1])
-        existe = ficheiro in ICON_SET
+        # 1. Check ICON_ALIASES for exact match
+        if norm in ICON_ALIASES:
+            alias_file = ICON_ALIASES[norm]
+            if alias_file in existing_icons:
+                found_file = alias_file + ".png"
+                status = "ok"
+            else:
+                notes = f"alias aponta para '{alias_file}' que não existe"
+                status = "duvidoso"
 
-        # Verificar se é "duvidoso" - o ficheiro pertence a outro clube?
-        estado = "ok" if existe else "em_falta"
+        # 2. Check direct filename
+        elif fname in existing_icons:
+            found_file = fname + ".png"
+            status = "ok"
 
-        # Heurística para duvidoso: nome do ficheiro não contém palavras do nome da equipa
-        if existe:
-            equipa_norm = normalizaEquipa_py(equipa)
-            ficheiro_norm = normalizaEquipa_py(ficheiro.replace(".png", ""))
-            # Verifica sobreposição significativa
-            palavras_equipa = set(equipa_norm.split())
-            palavras_fich = set(ficheiro_norm.split())
-            # Remove stopwords
-            stopwords = {"fc", "cf", "sc", "cd", "afc", "sad", "club", "clube", "de", "ac", "rc", "rcd", "ca", "sl", "cp", "and", "fc", "cf", "sc", "cd", "united", "city", "town", "hotspur", "wanderers", "albion", "athletic", "atletico", "real"}
-            palavras_equipa -= stopwords
-            palavras_fich -= stopwords
-            if palavras_equipa and palavras_fich:
-                intersecao = palavras_equipa & palavras_fich
-                if len(intersecao) == 0:
-                    estado = "duvidoso"
+        # 3. Check variations (like clubIconUrlLegacy does)
+        else:
+            variations = [
+                fname,
+                re.sub(r'\bfc\b|\bcf\b|\bsc\b|\bcd\b|\bafc\b|\bac\b|\brc\b|\brcd\b|\bca\b|\bsl\b|\bcp\b|\band\b', '', fname).strip(),
+                re.sub(r'\bunited\b|\bunidos\b', '', fname).strip(),
+                re.sub(r'\bcity\b|\bcidade\b', '', fname).strip(),
+                re.sub(r'\btown\b', '', fname).strip(),
+                re.sub(r'\bhotspur\b', '', fname).strip(),
+                re.sub(r'\bwanderers\b', '', fname).strip(),
+                re.sub(r'\balbion\b', '', fname).strip(),
+                re.sub(r'\bathletic\b|\batletico\b', '', fname).strip(),
+                re.sub(r'\breal\b', '', fname).strip(),
+            ]
+            found = False
+            for var in variations:
+                if var in existing_icons:
+                    found_file = var + ".png"
+                    status = "duvidoso"  # Might be wrong team
+                    notes = f"encontrado via variação '{var}'"
+                    found = True
+                    break
+            if not found:
+                status = "em_falta"
 
-        resultados.append({
-            "equipa": equipa,
-            "ficheiro_esperado": ficheiro,
-            "ficheiro_existe": existe,
-            "estado": estado,
-            "url": url
+        results.append({
+            "equipa_original": team,
+            "liga": teams_by_source[team][0] if teams_by_source[team] else "desconhecida",
+            "normalizado": norm,
+            "ficheiro_esperado": fname + ".png",
+            "ficheiro_encontrado": found_file or "",
+            "estado": status,
+            "notas": notes
         })
 
-    # 6. Gerar CSV
-    print("\n6. Gerando auditoria_emblemas.csv...")
-    with open("auditoria_emblemas.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["equipa", "ficheiro_esperado", "ficheiro_existe", "estado", "url"])
-        writer.writeheader()
-        writer.writerows(resultados)
+    # Summary
+    ok = sum(1 for r in results if r["estado"] == "ok")
+    em_falta = sum(1 for r in results if r["estado"] == "em_falta")
+    duvidoso = sum(1 for r in results if r["estado"] == "duvidoso")
 
-    # 7. Resumo
-    print("\n" + "=" * 60)
+    print(f"\n{'='*60}")
     print("RESUMO DA AUDITORIA")
-    print("=" * 60)
-    ok = sum(1 for r in resultados if r["estado"] == "ok")
-    falta = sum(1 for r in resultados if r["estado"] == "em_falta")
-    duv = sum(1 for r in resultados if r["estado"] == "duvidoso")
-    print(f"Total equipas analisadas: {len(resultados)}")
-    print(f"  OK: {ok}")
-    print(f"  Em falta: {falta}")
-    print(f"  Duvidosos: {duv}")
+    print(f"{'='*60}")
+    print(f"OK (emblema correto encontrado):     {ok}")
+    print(f"Duvidoso (pode ser errado):          {duvidoso}")
+    print(f"Em falta (sem emblema):              {em_falta}")
+    print(f"Total:                               {len(results)}")
 
-    # Por liga (precisaria de mapear equipa->liga, simplificado)
-    if duv > 0:
-        print(f"\nEquipas duvidosas (exemplos):")
-        for r in resultados:
-            if r["estado"] == "duvidoso":
-                print(f"  {r['equipa']} -> {r['ficheiro_esperado']}")
-                if len([x for x in resultados if x["estado"] == "duvidoso"]) > 20:
-                    print(f"  ... e mais {duv - 20}")
-                    break
+    # By league
+    print(f"\n{'='*60}")
+    print("POR LIGA (apenas em_falta e duvidoso)")
+    print(f"{'='*60}")
+    by_league = defaultdict(lambda: {"em_falta": 0, "duvidoso": 0, "ok": 0})
+    for r in results:
+        by_league[r["liga"]][r["estado"]] += 1
 
-    if falta > 0:
-        print(f"\nEquipas em falta (exemplos):")
-        for r in resultados:
-            if r["estado"] == "em_falta":
-                print(f"  {r['equipa']} -> {r['ficheiro_esperado']}")
-                if len([x for x in resultados if x["estado"] == "em_falta"]) > 20:
-                    print(f"  ... e mais {falta - 20}")
-                    break
+    for liga, counts in sorted(by_league.items()):
+        if counts["em_falta"] > 0 or counts["duvidoso"] > 0:
+            print(f"  {liga}: em_falta={counts['em_falta']}, duvidoso={counts['duvidoso']}, ok={counts['ok']}")
+
+    # Show details for missing
+    print(f"\n{'='*60}")
+    print("EQUIPAS EM FALTA")
+    print(f"{'='*60}")
+    for r in results:
+        if r["estado"] == "em_falta":
+            print(f"  {r['equipa_original']} ({r['liga']}) -> esperado: {r['ficheiro_esperado']}")
+
+    print(f"\n{'='*60}")
+    print("EQUIPAS DUVIDOSAS")
+    print(f"{'='*60}")
+    for r in results:
+        if r["estado"] == "duvidoso":
+            print(f"  {r['equipa_original']} ({r['liga']}) -> {r['ficheiro_encontrado']} ({r['notas']})")
+
+    # Save CSV
+    with open("auditoria_emblemas.csv", "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=[
+            "liga", "equipa_original", "normalizado", "ficheiro_esperado",
+            "ficheiro_encontrado", "estado", "notas"
+        ])
+        writer.writeheader()
+        for r in results:
+            writer.writerow(r)
+
+    print(f"\n✓ Auditoria guardada em: auditoria_emblemas.csv")
+    print(f"  {len(results)} linhas, {ok} ok, {duvidoso} duvidoso, {em_falta} em_falta")
 
 if __name__ == "__main__":
     main()
