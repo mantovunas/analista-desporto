@@ -10,6 +10,29 @@
   window.setTeam = function (t) { setOrig(t); gravaRec(t); };
   try { var a = getTeam(); if (a) gravaRec(a); } catch (e) { }
 
+
+  /* Lista de clubes por liga só com os clubes da época atual (a lista do bot traz clubes descidos/antigos) */
+  var TAM = { "Premier League": 20, "La Liga": 20, "Serie A": 20, "Bundesliga": 18, "Ligue 1": 18, "Liga Portugal": 18, "Eredivisie": 18, "Championship": 24, "Brasileirão": 20 };
+  var teamIndexOrig = window.teamIndex;
+  window.teamIndex = function () {
+    var idx = teamIndexOrig(), real = {}, hoje = new Date(), ano = hoje.getUTCMonth() >= 6 ? hoje.getUTCFullYear() : hoje.getUTCFullYear() - 1, corte = Date.UTC(ano, 6, 1);
+    try { getJogosBase().forEach(function (j) { var t = Date.parse(j.inicio_utc || j.data_utc || j.data || ""); if (t && t < corte) return; (real[j.liga] = real[j.liga] || []).push(j.casa, j.fora); }); } catch (e) { }
+    var chave = function (t) { var u = ""; try { u = clubIconUrl(t); } catch (e) { } return /_sem_emblema/.test(u) || !u ? "n:" + normalizaEquipa(t) : u; };
+    Object.keys(idx).forEach(function (l) {
+      var N = TAM[l], R = real[l]; if (!N || !R) return;
+      var uniq = [], vis = {}; R.forEach(function (t) { if (!t) return; var k = chave(t), n = "n:" + normalizaEquipa(t); if (vis[k] || vis[n]) return; vis[k] = vis[n] = 1; uniq.push(t); });
+      /* junta variantes do mesmo clube: "PSV" / "PSV Eindhoven", "Como" / "Como 1907", "Zwolle" / "PEC Zwolle" */
+      var GEN = /^(paris|manchester|real|atletico|sporting|inter|union|olympique|borussia|west|sheffield|nottingham|athletic|racing|dynamo|aston|milan|madrid|united|city|newcastle united)$/;
+      var tk = function (t) { return normalizaEquipa(t).split(" ").filter(Boolean); };
+      uniq = uniq.filter(function (a) { var ta = tk(a); if (ta.length !== 1 || GEN.test(ta[0])) return true; return !uniq.some(function (b) { if (b === a) return false; var tb = tk(b); return tb.length > ta.length && tb.indexOf(ta[0]) > -1; }); });
+      if (uniq.length >= Math.ceil(N * 0.85)) {
+        var out = uniq.slice();
+        idx[l] = out.sort(function (a, b) { return short(a).localeCompare(short(b), "pt"); });
+      }
+    });
+    return idx;
+  };
+
   var css = document.createElement("style");
   css.textContent = [
     /* banner */
