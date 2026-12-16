@@ -77,29 +77,50 @@ def main():
     with open('bundle.js', 'r', encoding='utf-8') as f:
         content = f.read()
 
-    # Basic minification: remove comments, extra whitespace
-    # Keep license/header comments
-    lines = content.split('\n')
-    min_lines = []
-    in_header = True
-    for line in lines:
-        stripped = line.strip()
-        if in_header and line.startswith('/*'):
-            min_lines.append(line)
-        elif in_header and '*/' in line:
-            min_lines.append(line)
-            in_header = False
-        elif not in_header:
-            # Remove inline comments (but not URLs)
-            line = re.sub(r'(?<!:)//.*$', '', line)
-            line = line.strip()
-            if line:
-                min_lines.append(line)
+    def minify_js(content):
+        """Basic JS minification that preserves regex literals and URLs."""
+        # Simple approach: remove comments, collapse whitespace, but protect regex/URLs
 
-    min_content = ' '.join(min_lines)
-    # Fix spacing around operators
-    min_content = re.sub(r'\s*([=+\-*/<>!&|,;:{}\[\]\(\)])\s*', r'\1', min_content)
-    min_content = re.sub(r'\s+', ' ', min_content)
+        # First, protect regex literals and URLs globally
+        placeholders = []
+
+        def protect_regex(match):
+            placeholder = f'__REGEX_{len(placeholders)}__'
+            placeholders.append(match.group(0))
+            return placeholder
+
+        def protect_url(match):
+            placeholder = f'__URL_{len(placeholders)}__'
+            placeholders.append(match.group(0))
+            return placeholder
+
+        # Protect regex literals: /.../ with flags
+        content = re.sub(r'(?<!:)(?<![/*])/(?:\\.|[^/\n\\])+/[gimsuy]*',
+                         lambda m: protect_regex(m), content)
+        # Protect URLs
+        content = re.sub(r'https?://[^\s"\'<>)]+',
+                         lambda m: protect_url(m), content)
+
+        # Remove block comments /* ... */
+        content = re.sub(r'/\*[\s\S]*?\*/', '', content)
+
+        # Remove line comments //
+        content = re.sub(r'(?<!:)//.*$', '', content, flags=re.MULTILINE)
+
+        # Collapse whitespace
+        content = re.sub(r'\s+', ' ', content)
+
+        # Restore placeholders
+        for i, ph in enumerate(placeholders):
+            placeholder_str = f'__REGEX_{i}__' if ph.startswith('/') else f'__URL_{i}__'
+            content = content.replace(placeholder_str, placeholders[i])
+
+        # Collapse whitespace again (in case placeholders had spaces)
+        content = re.sub(r'\s+', ' ', content)
+
+        return content.strip()
+
+    min_content = minify_js(content)
 
     with open(min_path, 'w', encoding='utf-8') as f:
         f.write(min_content)
