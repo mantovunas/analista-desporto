@@ -1,0 +1,13 @@
+{
+  "_nota": "Calendário oficial dos oitavos de final da Taça de Portugal 2026/27 (fonte: A Bola, datas e horas de Lisboa/UTC em dezembro). Serve de reforço quando a ESPN não traz todos os jogos. Pode ser editado à mão.",
+  "jogos": [
+    {"liga":"Taça de Portugal","data":"2026-12-16T14:00:00+00:00","casa":"Vianense","fora":"Mafra","jornada":"Oitavos de final"},
+    {"liga":"Taça de Portugal","data":"2026-12-16T18:00:00+00:00","casa":"Marítimo","fora":"Lusitânia de Lourosa","jornada":"Oitavos de final"},
+    {"liga":"Taça de Portugal","data":"2026-12-16T20:45:00+00:00","casa":"Sporting","fora":"Atlético CP","jornada":"Oitavos de final"},
+    {"liga":"Taça de Portugal","data":"2026-12-17T19:00:00+00:00","casa":"UD Leiria","fora":"FC Porto","jornada":"Oitavos de final"},
+    {"liga":"Taça de Portugal","data":"2026-12-17T20:45:00+00:00","casa":"Benfica","fora":"Tondela","jornada":"Oitavos de final"},
+    {"liga":"Taça de Portugal","data":"2026-12-31T11:00:00+00:00","casa":"Felgueiras","fora":"Estrela da Amadora","jornada":"Oitavos de final"},
+    {"liga":"Taça de Portugal","data":"2027-01-03T15:30:00+00:00","casa":"Farense","fora":"Académica","jornada":"Oitavos de final"},
+    {"liga":"Taça de Portugal","data":"2027-01-03T18:00:00+00:00","casa":"Gil Vicente","fora":"SC Braga","jornada":"Oitavos de final"}
+  ]
+}
