@@ -1,11 +1,11 @@
-/* Radar do Golo · Liga Portugal 2 e Liga 3 "quase ao vivo".
+/* Radar do Golo · Liga Portugal 2, Liga 3 e taças portuguesas "quase ao vivo" (+ estatísticas da TheSportsDB quando existirem).
    A ESPN não cobre estas ligas. Em vez de esperar pelo ficheiro que se atualiza de hora a hora,
    o site pergunta diretamente à TheSportsDB (chave pública gratuita) de minuto a minuto,
    só enquanto há jogos destas ligas a decorrer ou prestes a começar (poupa pedidos).
    - mostra os jogos em "Ao vivo" (minuto ESTIMADO pela hora de início, porque a fonte grátis não dá o minuto)
    - quando o jogo acaba, o resultado entra logo nas listas (Hoje, Ligas, Época). */
 (function () {
-  var LIGAS = [["Liga Portugal 2", 4662], ["Liga 3", 5216]];
+  var LIGAS = [["Liga Portugal 2", 4662], ["Liga 3", 5216], ["Taça de Portugal", 4510], ["Taça da Liga", 4509]];
   var NOMES = LIGAS.map(function (l) { return l[0]; });
   var ult = 0, ocupado = false, SLUG = "tsdb-liga23";
 
@@ -58,16 +58,17 @@
             var st = String(ev.strStatus || "").toLowerCase();
             var fim = /finished|^ft$|aet|pen/.test(st);
             var gc = parseInt(ev.intHomeScore, 10), gf = parseInt(ev.intAwayScore, 10), tem = !isNaN(gc) && !isNaN(gf);
-            var row = procurar(nome, ev);
+            var row = procurar(nome, ev); if (row && ev.idEvent) row.tsid = ev.idEvent;
             if (fim && tem) {
               if (row && (row.estado !== "terminado" || +row.golos_casa !== gc || +row.golos_fora !== gf)) { row.estado = "terminado"; row.golos_casa = gc; row.golos_fora = gf; mudou = true; }
               return;
             }
             var decorre = ts && Date.now() >= +ts && Date.now() < +ts + 3 * 3600e3 && !/postp|cancel|abandon|not started|^ns$/.test(st) && (tem || /1h|2h|ht|live|in play|half/.test(st));
-            if (decorre) {
+            var espnJa = Object.keys(ESPN_CACHE).some(function (k) { return k !== SLUG && (ESPN_CACHE[k] || []).some(function (g) { return g.estado === "in" && mesmo(g.casa, ev.strHomeTeam) && mesmo(g.fora, ev.strAwayTeam); }); });
+            if (decorre && !espnJa) {
               var ht = /ht|half/.test(st) || minutoEstimado(+ts) === "Intervalo";
               vivos.push({ liga: nome, casa: ev.strHomeTeam, fora: ev.strAwayTeam, golos_casa: tem ? gc : 0, golos_fora: tem ? gf : 0,
-                id: undefined, slug: SLUG, estado: "in", ht: ht, relogio: minutoEstimado(+ts) || "Em jogo", inicio_utc: ts.toISOString() });
+                id: undefined, tsid: ev.idEvent, slug: SLUG, estado: "in", ht: ht, relogio: minutoEstimado(+ts) || "Em jogo", inicio_utc: ts.toISOString() });
               if (row && tem && (row.golos_casa !== gc || row.golos_fora !== gf)) { row.golos_casa = gc; row.golos_fora = gf; row.estado = "ao vivo"; mudou = true; }
             }
           });
@@ -90,6 +91,36 @@
     if (typeof DATA === "undefined" || !DATA || !DATA.X) { setTimeout(arranca, 1500); return; }
     setInterval(tick, 20e3); tick();
   }
+
+  /* ---------- estatísticas / lances / onze da TheSportsDB (ficha do jogo) ---------- */
+  var NOMEST = { "shots on goal": "Remates à baliza", "shots off goal": "Remates ao lado", "total shots": "Remates", "blocked shots": "Remates bloqueados", "ball possession": "Posse de bola", "corner kicks": "Cantos", "fouls": "Faltas", "yellow cards": "Amarelos", "red cards": "Vermelhos", "offsides": "Foras de jogo", "goalkeeper saves": "Defesas", "total passes": "Passes", "passes accurate": "Passes certos", "passes %": "Passes certos %" };
+  var TS = "https://www.thesportsdb.com/api/v1/json/123/";
+  async function tsGet(p) { try { var r = await fetchWithTimeout(TS + p, {}, 9000); if (!r.ok) return null; return await r.json(); } catch (e) { return null; } }
+  window.__tsdbFicha = async function (id, casa, fora) {
+    var out = { live: "", onze: "" };
+    var res = await Promise.all([tsGet("lookupeventstats.php?id=" + id), tsGet("lookuptimeline.php?id=" + id), tsGet("lookuplineup.php?id=" + id)]);
+    var st = (res[0] && res[0].eventstats) || [], tl = (res[1] && res[1].timeline) || [], lu = (res[2] && res[2].lineup) || [];
+    if (tl.length) {
+      tl = tl.filter(function (e) { return /goal|card|pen|subst/i.test((e.strTimeline || "") + (e.strTimelineDetail || "")); }).sort(function (a, b) { return (parseInt(a.intTime, 10) || 0) - (parseInt(b.intTime, 10) || 0); });
+      var ic = function (e) { var t = ((e.strTimeline || "") + " " + (e.strTimelineDetail || "")).toLowerCase(); return /red/.test(t) ? "🟥" : /yellow/.test(t) ? "🟨" : /goal|pen/.test(t) ? "⚽" : /subst/.test(t) ? "🔁" : "•"; };
+      out.live += '<h2>Lances</h2><div class="card">' + tl.map(function (e) {
+        var lado = String(e.strHome || "").toLowerCase() === "yes" ? casa : fora;
+        return '<div class="fev"><b>' + esc((e.intTime || "") + (e.intTime ? "'" : "")) + "</b><span>" + ic(e) + " " + esc(e.strPlayer || "") + ' <span class="muted">(' + esc(short(lado)) + ")</span></span></div>";
+      }).join("") + "</div>";
+    }
+    if (st.length) {
+      out.live += '<h2>Estatísticas</h2><div class="card">' + st.map(function (x) {
+        var nome = NOMEST[String(x.strStat || "").toLowerCase()] || x.strStat, va = x.intHome, vb = x.intAway, na = parseFloat(va) || 0, nb = parseFloat(vb) || 0, tot = na + nb, pc = tot > 0 ? na / tot * 100 : 50;
+        return '<div class="fst"><div class="r"><span>' + esc(va) + "</span><span>" + esc(nome) + "</span><span>" + esc(vb) + '</span></div><div class="b"><i style="width:' + pc.toFixed(0) + '%;background:#2b6cff"></i><i style="width:' + (100 - pc).toFixed(0) + '%;background:#ff7a2b"></i></div></div>';
+      }).join("") + '<div class="muted" style="margin-top:8px;font-size:12px">Azul: ' + esc(short(casa)) + " · Laranja: " + esc(short(fora)) + ". Fonte: TheSportsDB, pode ter atraso.</div></div>";
+    }
+    if (lu.length) {
+      var col = function (h) { return lu.filter(function (p) { return (String(p.strHome || "").toLowerCase() === "yes") === h && String(p.strSubstitute || "").toLowerCase() !== "yes"; }).map(function (p) { return "<div>" + esc((p.intSquadNumber ? p.intSquadNumber + " · " : "") + (p.strPlayer || "")) + "</div>"; }).join(""); };
+      var A = col(true), B = col(false);
+      if (A || B) out.onze = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;padding:6px 0"><div><b>' + esc(short(casa)) + "</b>" + A + "</div><div><b>" + esc(short(fora)) + "</b>" + B + "</div></div>";
+    }
+    return out;
+  };
   window.__liga23 = { ciclo: ciclo };
   setTimeout(arranca, 4000);
 })();

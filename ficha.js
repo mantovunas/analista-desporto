@@ -193,6 +193,15 @@
     var vezes = 0;
     async function lerEspn() {
       var box = document.getElementById("fjOnze"); if (!box) { clearInterval(FICHA_T); return; }
+      var tsid = (ev && ev.tsid) || (g && g.tsid);
+      if (tsid && !(ev && ev.id) && window.__tsdbFicha) {
+        var T = await window.__tsdbFicha(tsid, casa, fora);
+        var lv0 = document.getElementById("fjLive");
+        if (lv0) lv0.innerHTML = T.live || '<div class="card muted" style="margin-top:12px">Para este jogo ainda não há estatísticas em direto (a fonte gratuita nem sempre as tem em jogos destas competições).</div>';
+        box = document.getElementById("fjOnze"); if (!box) return;
+        box.classList.remove("muted"); box.innerHTML = T.onze || '<span class="muted">Onze ainda não disponível para este jogo.</span>';
+        vezes++; return;
+      }
       if (!ev || !ev.id) { box.innerHTML = "O onze é divulgado cerca de 1 hora antes do jogo. Volta nessa altura."; return; }
       try {
         var r = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/soccer/" + ev.slug + "/summary?event=" + ev.id, {}, 10000);
