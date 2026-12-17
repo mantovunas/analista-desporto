@@ -3046,7 +3046,7 @@ function renderPlacar(PL){
   let x=`<div class="lead" style="padding-bottom:6px"><div class="k"><span style="color:var(--bad)">● Agora a decorrer</span></div><div class="big"><span class="n" style="font-size:clamp(90px,28vw,150px)">${J.length}</span></div><div class="cap">${J.length===1?"jogo":"jogos"} em direto</div></div>`;
 
   for(const l of sortedLeagues){
-    x+=`<h2>${esc(l)}</h2><div class="card">`+byL[l].map(j=>{
+    x+=`<h2 style="display:flex;align-items:center;gap:8px">${leagueIconImg(l, 24, {noWrap:true})}${esc(l)}</h2><div class="card">`+byL[l].map(j=>{
       const t=new Date(j.inicio_utc);
       const st=esp?(j.ht?"Intervalo":`<b style="color:var(--bad)">${esc(j.relogio)}</b>`):(j.estado==="HT"?"Intervalo":"Em jogo");
       const att=esp&&j.id?` data-ev="${esc(j.id)}" data-slug="${esc(j.slug)}" style="cursor:pointer"`:"";
