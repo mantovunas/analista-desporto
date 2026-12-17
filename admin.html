@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://radar-golo.mantovunascomercial.workers.dev https://site.api.espn.com https://www.thesportsdb.com https://zpxnygxrunamgubnmhwi.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Painel de estado</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fffdf9;--tx:#1b1b1b;--mu:#6b6b6b;--bd:#e4ded4;--ok:#1f9d55;--ko:#d64545;--wa:#d98a00}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--card:#1e1e1e;--tx:#eee;--mu:#9a9a9a;--bd:#333;--ok:#3ecf78;--ko:#ff6b6b;--wa:#ffb020}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px;max-width:980px;margin-inline:auto}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:15px;margin:26px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
+.sub{color:var(--mu);font-size:13px}.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+button{font:inherit;font-weight:600;padding:9px 16px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font-size:26px}.row{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}.lst{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--mu)}.ok{background:var(--ok)}.ko{background:var(--ko)}.wa{background:var(--wa)}
+.n{min-width:0;overflow-wrap:anywhere}.d{color:var(--mu);font-size:13px;text-align:right;margin-left:18px}.msg{padding:12px 14px;color:var(--mu)}
+</style>
+</head>
+<body>
+<h1>Painel de estado — Radar do Golo</h1>
+<div class="sub">Só leitura. Mostra se os automatismos, os dados e os serviços estão a funcionar. <span id="quando"></span></div>
+<div class="bar"><button id="atualizar">Atualizar agora</button><span class="sub" id="aviso"></span></div>
+<div class="res" id="kpis"></div>
+<h2>Automatismos (GitHub Actions)</h2><div class="lst" id="wf"><div class="msg">A carregar…</div></div>
+<h2>Frescura dos dados</h2><div class="lst" id="dados"><div class="msg">A carregar…</div></div>
+<h2>Serviços</h2><div class="lst" id="srv"><div class="msg">A carregar…</div></div>
+<h2>Ficheiros do site</h2><div class="lst" id="site"><div class="msg">A carregar…</div></div>
+<script>
+"use strict";
+const REPO = "mantovunas/analista-desporto";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ha = (t) => {
+  const ms = Date.now() - new Date(t).getTime(); if (isNaN(ms)) return "—";
+  const m = Math.round(ms / 60000); if (m < 1) return "agora mesmo"; if (m < 60) return "há " + m + " min";
+  const h = Math.round(m / 60); if (h < 48) return "há " + h + " h"; return "há " + Math.round(h / 24) + " dias";
+};
+const hrs = (t) => (Date.now() - new Date(t).getTime()) / 36e5;
+const linha = (cls, nome, det) => `<div class="row"><div class="n"><span class="dot ${cls}"></span>${esc(nome)}</div><div class="d">${esc(det)}</div></div>`;
+const get = async (url, ms = 9000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { return await fetch(url, { signal: c.signal, cache: "no-store" }); } finally { clearTimeout(t); } };
+let resumo = { ok: 0, aviso: 0, erro: 0 };
+const conta = (c) => { resumo[c === "ok" ? "ok" : c === "wa" ? "aviso" : "erro"]++; };
+
+async function automatismos() {
+  const box = $("#wf");
+  try {
+    let js; const ck = "adm_runs";
+    try { const c = JSON.parse(localStorage.getItem(ck) || "null"); if (c && Date.now() - c.t < 5 * 60e3) js = c.d; } catch (e) { }
+    if (!js) {
+      const r = await get("https://api.github.com/repos/" + REPO + "/actions/runs?per_page=100");
+      if (!r.ok) throw new Error(r.status === 403 ? "limite do GitHub atingido (tenta daqui a uns minutos)" : "HTTP " + r.status);
+      js = await r.json(); try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d: js })); } catch (e) { }
+    }
+    const por = {};
+    (js.workflow_runs || []).forEach((r) => { if (!por[r.name]) por[r.name] = r; });
+    const nomes = Object.keys(por).sort((a, b) => new Date(por[b].updated_at) - new Date(por[a].updated_at));
+    box.innerHTML = nomes.map((n) => {
+      const r = por[n]; let cls = "wa", txt = r.status === "completed" ? r.conclusion : "a correr";
+      if (r.conclusion === "success") { cls = "ok"; txt = "ok"; }
+      else if (r.conclusion === "failure" || r.conclusion === "timed_out") { cls = "ko"; txt = "falhou"; }
+      else if (r.conclusion === "cancelled") { cls = "wa"; txt = "cancelado"; }
+      conta(cls);
+      return linha(cls, n, txt + " · " + ha(r.updated_at));
+    }).join("") || '<div class="msg">Sem execuções recentes.</div>';
+  } catch (e) { box.innerHTML = '<div class="msg">Não consegui ler o GitHub: ' + esc(e.message) + "</div>"; conta("wa"); }
+}
+
+const FICH = [
+  ["Calendários extra", "site/data/calendarios_estado.json", "atualizado", 30],
+  ["Notícias", "site/data/news_final.json", "updated_at", 8],
+  ["Notícias próprias", "site/data/news_proprias.json", "updated_at", 30],
+  ["Liga Conferência", "site/data/jogos_conference.json", "atualizado_em", 48],
+  ["Liga Europa", "site/data/jogos_europa.json", "atualizado_em", 48],
+  ["Liga dos Campeões", "site/data/jogos_champions.json", "atualizado_em", 48],
+  ["Placar (resultados)", "historico/placar.json", "atualizado", 48],
+  ["Ao vivo", "historico/aovivo.json", "atualizado", 72]
+];
+async function dados() {
+  const rs = await Promise.all(FICH.map(async ([nome, caminho, campo, maxH]) => {
+    try {
+      const r = await get("/" + caminho); if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json(); const t = j[campo]; const h = hrs(t);
+      let cls = isNaN(h) ? "wa" : h <= maxH ? "ok" : h <= maxH * 3 ? "wa" : "ko";
+      let extra = ""; if (j.desatualizado) { cls = "wa"; extra = " · marcado como desatualizado"; }
+      conta(cls); return linha(cls, nome, ha(t) + extra);
+    } catch (e) { conta("ko"); return linha("ko", nome, "erro: " + e.message); }
+  }));
+  $("#dados").innerHTML = rs.join("");
+}
+
+async function servicos() {
+  const T = [
+    ["Worker de notificações (radar-golo)", "https://radar-golo.mantovunascomercial.workers.dev/health", async (j) => "ok · " + (j.subs ?? "?") + " subscrições"],
+    ["ESPN (resultados)", "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/scoreboard", async (j) => "ok · " + ((j.events || []).length) + " jogos"],
+    ["TheSportsDB", "https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=" + new Date().toISOString().slice(0, 10) + "&l=4662", async (j) => "ok"],
+    ["GitHub (API)", "https://api.github.com/rate_limit", async (j) => "ok · pedidos restantes: " + (j.resources && j.resources.core ? j.resources.core.remaining : "?")]
+  ];
+  const rs = await Promise.all(T.map(async ([nome, url, f]) => {
+    const t0 = performance.now();
+    try { const r = await get(url); if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json(); const ms = Math.round(performance.now() - t0); conta(ms > 4000 ? "wa" : "ok"); return linha(ms > 4000 ? "wa" : "ok", nome, (await f(j)) + " · " + ms + " ms"); }
+    catch (e) { conta("ko"); return linha("ko", nome, "sem resposta (" + (e.name === "AbortError" ? "demorou demais" : e.message) + ")"); }
+  }));
+  $("#srv").innerHTML = rs.join("");
+}
+
+async function ficheirosSite() {
+  const box = $("#site");
+  try {
+    const html = await (await get("/index.html")).text();
+    const srcs = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1]).filter((s) => !/^https?:/.test(s));
+    const ver = (html.match(/\?v=(\d+)/) || [])[1];
+    const rs = await Promise.all(srcs.map(async (s) => { try { const r = await get("/" + s.replace(/^\.?\//, ""), 8000); return [s, r.status, r.headers.get("content-length")]; } catch (e) { return [s, 0, null]; } }));
+    const maus = rs.filter((x) => x[1] !== 200);
+    maus.forEach(() => conta("ko")); if (!maus.length) conta("ok");
+    box.innerHTML = linha(maus.length ? "ko" : "ok", "Scripts do site", rs.length - maus.length + " de " + rs.length + " carregam" + (ver ? " · versão " + ver : "")) +
+      maus.map((x) => linha("ko", x[0], "estado " + x[1])).join("");
+  } catch (e) { box.innerHTML = '<div class="msg">Erro: ' + esc(e.message) + "</div>"; conta("ko"); }
+}
+
+async function tudo() {
+  resumo = { ok: 0, aviso: 0, erro: 0 }; $("#aviso").textContent = "A verificar…";
+  await Promise.all([automatismos(), dados(), servicos(), ficheirosSite()]);
+  $("#kpis").innerHTML = [["Tudo bem", resumo.ok, "var(--ok)"], ["A rever", resumo.aviso, "var(--wa)"], ["Com problemas", resumo.erro, "var(--ko)"]]
+    .map(([t, n, c]) => `<div class="kpi"><span class="sub">${t}</span><b style="color:${c}">${n}</b></div>`).join("");
+  $("#quando").textContent = "Última verificação: " + new Date().toLocaleTimeString("pt-PT"); $("#aviso").textContent = "";
+}
+$("#atualizar").onclick = () => { try { localStorage.removeItem("adm_runs"); } catch (e) { } tudo(); };
+tudo(); setInterval(tudo, 5 * 60e3);
+</script>
+</body>
+</html>

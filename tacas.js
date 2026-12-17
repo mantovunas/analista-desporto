@@ -118,12 +118,12 @@
 
   /* fase de liga da Conferência: numera as jornadas (1..6) por blocos de datas, para a classificação funcionar */
   function numerar(lst, cup) {
-    if (cup.liga !== "Liga Conferência") return lst;
+    if (!/Conferência|Europa|Campeões/.test(cup.liga)) return lst;
     var a = epocaAno(), ini = Date.UTC(a, 8, 1), fim = Date.UTC(a + 1, 0, 31);
     var fl = lst.filter(function (g) { var t = Date.parse(g.data); return t >= ini && t <= fim && !g.jornada; }).sort(function (x, y) { return Date.parse(x.data) - Date.parse(y.data); });
     var grupos = [], ult = null;
     fl.forEach(function (g) { var t = Date.parse(g.data); if (ult === null || t - ult > 5 * 864e5) grupos.push([]); grupos[grupos.length - 1].push(g); ult = t; });
-    if (grupos.length && grupos.length <= 6) grupos.forEach(function (gr, i) { gr.forEach(function (g) { g.jornada = String(i + 1); }); });
+    if (grupos.length && grupos.length <= (cup.liga === "Liga Conferência" ? 6 : 8)) grupos.forEach(function (gr, i) { gr.forEach(function (g) { g.jornada = String(i + 1); }); });
     return lst;
   }
 
@@ -132,7 +132,7 @@
     try { var c = JSON.parse(localStorage.getItem(ck) || "null"); if (c && Date.now() - c.t < TTL) return c.d; } catch (e) { }
     var out = [], ok = false;
     for (var s = 0; s < cup.slugs.length && !out.length; s++) {
-      var slug = cup.slugs[s], bl = blocos(cup.ko, cup.liga === "Liga Conferência");
+      var slug = cup.slugs[s], bl = blocos(cup.ko, /Conferência|Europa|Campeões/.test(cup.liga));
       for (var b = 0; b < bl.length; b++) {
         try {
           var r = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/soccer/" + slug + "/scoreboard?dates=" + bl[b] + "&limit=400", {}, 9000);
