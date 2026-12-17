@@ -1,3 +1,4 @@
+
 {
   "name": "analista-desporto",
   "compatibility_date": "2026-12-01",
@@ -5,6 +6,10 @@
     "command": "node scripts/montar-site.mjs"
   },
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "exclude": [
+      ".git/**"
+    ]
   }
 }
+
