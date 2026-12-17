@@ -3506,7 +3506,7 @@ function renderLigas(){
   // Dois grupos (Ligas | Taças e Europa) para a lista de botões não ficar enorme
   const ehTaca=l=>/^Taça/.test(l)||["Liga dos Campeões","Liga Europa","Liga Conferência"].includes(l);
   const ligasL=ligas.filter(l=>!ehTaca(l)), ligasT=ligas.filter(ehTaca);
-  const chipHtml=(l,g)=>`<button class="liga-chip" data-g="${g}" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">${escHtml(l)}</button>`;
+  const chipHtml=(l,g)=>`<button class="liga-chip" data-g="${g}" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px">${leagueIconImg(l, 18, {noWrap:true, noBg:false, radius:4})}${escHtml(l)}</button>`;
   h += `<div class="card" style="margin-bottom:16px">
     ${ligasT.length&&ligasL.length?`<div id="ligasGrupos" style="display:flex;gap:8px;margin-bottom:10px"><button class="liga-grupo active" data-g="L" style="flex:1;padding:10px 14px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Ligas <span class="muted">(${ligasL.length})</span></button><button class="liga-grupo" data-g="T" style="flex:1;padding:10px 14px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Taças e Europa <span class="muted">(${ligasT.length})</span></button></div>`:""}
     <div id="ligasFilterChips" style="display:flex;gap:8px;flex-wrap:wrap;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none">
