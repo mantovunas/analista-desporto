@@ -3559,7 +3559,7 @@ function renderLigas(){
         const isHoje = jogosLiga.some(j => dayKey(new Date(j.inicio_utc)) === dayKey(new Date()));
 
         h += `<h2 style="margin:20px 0 10px;display:flex;justify-content:space-between;align-items:center">
-          <span style="font-weight:800;color:${isHoje ? 'var(--accent)' : 'var(--ink)'}">${esc(liga)}${isHoje ? ' (Hoje)' : ''}</span>
+          <span style="font-weight:800;color:${isHoje ? 'var(--accent)' : 'var(--ink)'};display:flex;align-items:center;gap:8px">${leagueIconImg(liga, 24, {noWrap:true})}${esc(liga)}${isHoje ? ' (Hoje)' : ''}</span>
           <span style="font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap">${jogosLiga.length} jogo${jogosLiga.length!==1?'s':''} · até ${new Date(jogosLiga[jogosLiga.length-1].inicio_utc).toLocaleDateString('pt-PT',{day:'numeric',month:'short',year:'numeric',timeZone:TZ})}</span>
         </h2>`;
 
