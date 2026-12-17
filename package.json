@@ -1,7 +1,4 @@
 {
-  "dependencies": {
-    "cors-anywhere": "^0.4.4"
-  },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
