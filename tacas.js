@@ -22,8 +22,8 @@
 
   function ymd(d) { return d.getUTCFullYear() + ("0" + (d.getUTCMonth() + 1)).slice(-2) + ("0" + d.getUTCDate()).slice(-2); }
   function epocaAno() { var n = new Date(); return n.getMonth() >= 6 ? n.getFullYear() : n.getFullYear() - 1; }
-  function blocos(ko) {
-    var a = epocaAno(), ini = ko ? new Date(Date.UTC(a + 1, 0, 10)) : new Date(Date.UTC(a, 6, 25)), fim = new Date(Date.UTC(a + 1, 5, 30)), out = [], c = ini;
+  function blocos(ko, desdeSet) {
+    var a = epocaAno(), ini = ko ? (desdeSet ? new Date(Date.UTC(a, 8, 1)) : new Date(Date.UTC(a + 1, 0, 10))) : new Date(Date.UTC(a, 6, 25)), fim = new Date(Date.UTC(a + 1, 5, 30)), out = [], c = ini;
     while (c < fim) { var e = new Date(c.getTime() + 100 * 864e5); if (e > fim) e = fim; out.push(ymd(c) + "-" + ymd(e)); c = new Date(e.getTime() + 864e5); }
     return out;
   }
@@ -93,12 +93,46 @@
     return out;
   }
 
+  /* janela curta (hoje -3 … +16 dias): resposta rápida, aparece logo em "Jogos" e "Ao vivo" */
+  async function perto(cup) {
+    var out = [], B = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
+    for (var i = 0; i < cup.slugs.length; i++) {
+      var slug = cup.slugs[i], got = false;
+      try {
+        var d0 = new Date(Date.now() - 3 * 864e5), d1 = new Date(Date.now() + 16 * 864e5);
+        var r = await fetchWithTimeout(B + slug + "/scoreboard?dates=" + ymd(d0) + "-" + ymd(d1) + "&limit=200", {}, 9000);
+        if (r.ok) { var j = await r.json(); (j.events || []).forEach(function (ev) { var o = parseEv(ev, cup, slug); if (o) { out.push(o); got = true; } }); }
+      } catch (e) { }
+      if (!got) {   // plano B: dia a dia (hoje e amanhã)
+        for (var k = 0; k < 2; k++) {
+          try {
+            var r2 = await fetchWithTimeout(B + slug + "/scoreboard?dates=" + ymd(new Date(Date.now() + k * 864e5)) + "&limit=100", {}, 9000);
+            if (!r2.ok) continue; var j2 = await r2.json();
+            (j2.events || []).forEach(function (ev) { var o = parseEv(ev, cup, slug); if (o && !out.some(function (x) { return x.id === o.id; })) out.push(o); });
+          } catch (e) { }
+        }
+      }
+    }
+    return out;
+  }
+
+  /* fase de liga da Conferência: numera as jornadas (1..6) por blocos de datas, para a classificação funcionar */
+  function numerar(lst, cup) {
+    if (cup.liga !== "Liga Conferência") return lst;
+    var a = epocaAno(), ini = Date.UTC(a, 8, 1), fim = Date.UTC(a + 1, 0, 31);
+    var fl = lst.filter(function (g) { var t = Date.parse(g.data); return t >= ini && t <= fim && !g.jornada; }).sort(function (x, y) { return Date.parse(x.data) - Date.parse(y.data); });
+    var grupos = [], ult = null;
+    fl.forEach(function (g) { var t = Date.parse(g.data); if (ult === null || t - ult > 5 * 864e5) grupos.push([]); grupos[grupos.length - 1].push(g); ult = t; });
+    if (grupos.length && grupos.length <= 6) grupos.forEach(function (gr, i) { gr.forEach(function (g) { g.jornada = String(i + 1); }); });
+    return lst;
+  }
+
   async function buscar(cup) {
     var ck = KEY + cup.liga;
     try { var c = JSON.parse(localStorage.getItem(ck) || "null"); if (c && Date.now() - c.t < TTL) return c.d; } catch (e) { }
     var out = [], ok = false;
     for (var s = 0; s < cup.slugs.length && !out.length; s++) {
-      var slug = cup.slugs[s], bl = blocos(cup.ko);
+      var slug = cup.slugs[s], bl = blocos(cup.ko, cup.liga === "Liga Conferência");
       for (var b = 0; b < bl.length; b++) {
         try {
           var r = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/soccer/" + slug + "/scoreboard?dates=" + bl[b] + "&limit=400", {}, 9000);
@@ -124,6 +158,7 @@
       } catch (e) { }
     }
     if (cup.tsdb && !out.some(function (x) { return new Date(x.data) > Date.now(); })) { var ex = await viaTSDB(cup); ex.forEach(function (g) { if (!out.some(function (x) { return x.data.slice(0, 10) === g.data.slice(0, 10) && mesmo(x.casa, g.casa) && mesmo(x.fora, g.fora); })) out.push(g); }); }
+    numerar(out, cup);
     if (out.length) { try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d: out })); } catch (e) { } return out; }
     try { var old = JSON.parse(localStorage.getItem(ck) || "null"); if (old) return old.d; } catch (e) { }   // última cópia boa
     return [];
@@ -141,11 +176,12 @@
       if (!g.inicio_utc) { try { g.inicio_utc = new Date(g.data).toISOString(); } catch (e) { } }
       if (!dup) { DATA.X.push(g); return 1; }
       var mud = 0;
-      if (g.jornada && !/^\d*$/.test(String(g.jornada)) && (!dup.jornada || /^\d+$/.test(String(dup.jornada)))) { dup.jornada = g.jornada; mud = 1; }
+      if (g.jornada && ((!/^\d*$/.test(String(g.jornada)) && (!dup.jornada || /^\d+$/.test(String(dup.jornada)))) || (!dup.jornada && /^\d+$/.test(String(g.jornada))))) { dup.jornada = g.jornada; mud = 1; }
       if (g.estado === "terminado" && g.golos_casa !== "" && dup.estado !== "terminado") { dup.estado = "terminado"; dup.golos_casa = g.golos_casa; dup.golos_fora = g.golos_fora; mud = 1; }
       return mud;
     }
     CUPS.forEach(function (c) {
+      if (c.slugs.length) perto(c).then(function (lst) { var n = 0; lst.forEach(function (g) { n += junta(g); }); if (n) refresca(); }).catch(function () { });
       buscar(c).then(function (lst) {
         var novos = 0;
         lst.forEach(function (g) { novos += junta(g); });
