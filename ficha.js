@@ -204,6 +204,14 @@
         box.classList.remove("muted"); box.innerHTML = T.onze || '<span class="muted">Onze ainda não disponível para este jogo.</span>';
         vezes++; return;
       }
+      if ((!ev || !ev.id) && !tsid && es.t !== "pre" && window.__tsdbAchar && window.__tsdbFicha) {
+        var tid0 = await window.__tsdbAchar({ casa: casa, fora: fora, liga: lg, inicio_utc: iniISO });
+        if (tid0) {
+          var T0 = await window.__tsdbFicha(tid0, casa, fora), lv9 = document.getElementById("fjLive");
+          if (lv9 && T0.live) lv9.innerHTML = T0.live;
+          box = document.getElementById("fjOnze"); if (box && T0.onze) { box.classList.remove("muted"); box.innerHTML = T0.onze; return; }
+        }
+      }
       if (!ev || !ev.id) { box.innerHTML = "O onze é divulgado cerca de 1 hora antes do jogo. Volta nessa altura."; return; }
       try {
         var r = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/soccer/" + ev.slug + "/summary?event=" + ev.id, {}, 10000);
@@ -211,12 +219,21 @@
         var js = await r.json(), R = js.rosters || [];
         var rh = R.find(function (x) { return x.homeAway === "home"; }), ra = R.find(function (x) { return x.homeAway === "away"; });
         var lv = document.getElementById("fjLive");
-        if (lv) { var lh = liveHtml(js, casa, fora); lv.innerHTML = lh || '<div class="card muted" style="margin-top:12px">' + (es.t === "post" ? "A fonte (ESPN) não tem estatísticas detalhadas para este jogo." : "As estatísticas ainda não estão disponíveis. Voltam a aparecer em poucos minutos.") + '</div>'; }
+        var lh0 = ""; if (lv) { var lh = liveHtml(js, casa, fora); lh0 = lh; lv.innerHTML = lh || '<div class="card muted" style="margin-top:12px">' + (es.t === "post" ? "A fonte (ESPN) não tem estatísticas detalhadas para este jogo." : "As estatísticas ainda não estão disponíveis. Voltam a aparecer em poucos minutos.") + '</div>'; }
         var px = await pitchHtml(rh, ra, short(casa), short(fora), js);
         box = document.getElementById("fjOnze"); if (!box) return;
         box.classList.remove("muted");
         box.innerHTML = px ? px + suplentes(rh, ra, short(casa), short(fora)) : '<span class="muted">O onze ainda não foi divulgado. Costuma sair cerca de 1 hora antes do jogo.</span>';
         if (px) box.style.padding = "8px 0 30px";
+        /* taças: se a ESPN não tem onze/estatísticas, tenta a TheSportsDB */
+        if ((!px || !lv || !lh0) && window.__tsdbAchar && window.__tsdbFicha && es.t !== "pre") {
+          var tid = await window.__tsdbAchar({ casa: casa, fora: fora, liga: lg, inicio_utc: iniISO });
+          if (tid) {
+            var T2 = await window.__tsdbFicha(tid, casa, fora);
+            if (!px && T2.onze) { box = document.getElementById("fjOnze"); if (box) { box.classList.remove("muted"); box.innerHTML = T2.onze; } }
+            var lv2 = document.getElementById("fjLive"); if (lv2 && !lh0 && T2.live) lv2.innerHTML = T2.live;
+          }
+        }
       } catch (e) {
         if (!vezes) { var b2 = document.getElementById("fjOnze"); if (b2) b2.innerHTML = "Não foi possível obter o onze agora."; }
       }

@@ -122,6 +122,21 @@
     }
     return out;
   };
+  /* procura o jogo na TheSportsDB (para onze/estatísticas quando a ESPN não tem) */
+  var TSCUP = { "Taça de Portugal": 4510, "Taça da Liga": 4509, "Taça de Inglaterra": 4482, "Taça da Liga Inglesa": 4570, "Taça de Espanha": 4483 };
+  var ACH = {};
+  window.__tsdbAchar = async function (g) {
+    try {
+      var id = TSCUP[g && g.liga]; if (!id) return null;
+      var t = Date.parse(g.inicio_utc || g.data_utc || g.data); if (isNaN(t)) return null;
+      var dia = new Date(t).toISOString().slice(0, 10), ck = id + "|" + g.casa + "|" + g.fora + "|" + dia;
+      if (ACH[ck]) return ACH[ck];
+      var j = await tsGet("eventsday.php?d=" + dia + "&l=" + id), r = null;
+      var par = function (a, b) { try { return sameTeam(a, b) || mesmo(a, b); } catch (e) { return false; } };
+      ((j && j.events) || []).forEach(function (ev) { if (!r && par(ev.strHomeTeam, g.casa) && par(ev.strAwayTeam, g.fora)) r = String(ev.idEvent); });
+      if (r) ACH[ck] = r; return r;
+    } catch (e) { return null; }
+  };
   window.__liga23 = { ciclo: ciclo };
   setTimeout(arranca, 4000);
 })();

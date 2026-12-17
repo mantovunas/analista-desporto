@@ -6,7 +6,7 @@
 (function () {
   var CUPS = [
     { liga: "Taça de Portugal", slugs: ["por.taca.portugal"], tsdb: 4510 },
-    { liga: "Taça da Liga", slugs: ["por.taca.portugal"], tsdb: 4509 },
+    { liga: "Taça da Liga", slugs: [], tsdb: 4509 },
     { liga: "Taça de Inglaterra", slugs: ["eng.fa"] },
     { liga: "Taça da Liga Inglesa", slugs: ["eng.league_cup"] },
     { liga: "Taça de Espanha", slugs: ["esp.copa_del_rey"] },
@@ -18,7 +18,7 @@
     { liga: "Liga Conferência", slugs: ["uefa.europa.conf"], ko: true }
   ];
   var NOMES = {}; CUPS.forEach(function (c) { NOMES[c.liga] = c; });
-  var KEY = "tc_v1_", TTL = 3 * 3600e3;
+  var KEY = "tc_v2_", TTL = 3 * 3600e3;
 
   function ymd(d) { return d.getUTCFullYear() + ("0" + (d.getUTCMonth() + 1)).slice(-2) + ("0" + d.getUTCDate()).slice(-2); }
   function epocaAno() { var n = new Date(); return n.getMonth() >= 6 ? n.getFullYear() : n.getFullYear() - 1; }
@@ -107,6 +107,21 @@
           (j.events || []).forEach(function (ev) { var o = parseEv(ev, cup, slug); if (o) out.push(o); });
         } catch (e) { }
       }
+    }
+    /* janela curta à volta de hoje (a ESPN preenche melhor os próximos dias do que o calendário da época inteira) */
+    for (var s2 = 0; s2 < cup.slugs.length; s2++) {
+      try {
+        var d0 = new Date(Date.now() - 3 * 864e5), d1 = new Date(Date.now() + 16 * 864e5);
+        var rn = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/soccer/" + cup.slugs[s2] + "/scoreboard?dates=" + ymd(d0) + "-" + ymd(d1) + "&limit=200", {}, 9000);
+        if (rn.ok) {
+          ok = true; var jn = await rn.json();
+          (jn.events || []).forEach(function (ev) {
+            var o = parseEv(ev, cup, cup.slugs[s2]); if (!o) return;
+            var i = out.findIndex(function (x) { return x.id === o.id; });
+            if (i >= 0) out[i] = o; else out.push(o);
+          });
+        }
+      } catch (e) { }
     }
     if (cup.tsdb && !out.some(function (x) { return new Date(x.data) > Date.now(); })) { var ex = await viaTSDB(cup); ex.forEach(function (g) { if (!out.some(function (x) { return x.data.slice(0, 10) === g.data.slice(0, 10) && mesmo(x.casa, g.casa) && mesmo(x.fora, g.fora); })) out.push(g); }); }
     if (out.length) { try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d: out })); } catch (e) { } return out; }

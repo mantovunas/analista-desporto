@@ -676,7 +676,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
      NOTA: Google Fonts CSS não usa SRI pois o conteúdo pode mudar.
      ATENÇÃO: hashes abaixo são placeholders - substituir pelos reais em produção. -->
 <script src="config.js"></script>
-<script src="fallbacks.js?v=20261220"></script>
+<script src="fallbacks.js?v=20261221"></script>
 </head>
 <body>
 <div class="wrap">
@@ -957,7 +957,9 @@ const LFAME={"Champions League":6,"Premier League":3,"La Liga":3,"Liga Portugal"
 const nrm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(fc|cf|sc|cd|afc|sad|club|clube|de|ac|rc|rcd|ca|sl|cp|and|1)\b/g," ").replace(/\s+/g," ").trim();
 const ehB=n=>/(^|\s)(b|ii|iii|u\d\d|sub\s?\d\d|women|feminino|reservas)(\s|$)/.test(String(n).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," "));   // equipas B / sub-23 / femininas não são a equipa principal
 const ehSportingLx=n=>{n=String(n).toLowerCase();return /sporting/.test(n)&&!/braga|gij|charleroi|cristal|kansas|lokeren/.test(n)&&(/lisb|lisboa|portugal|\bcp\b/.test(n)||/^sporting$/.test(n.trim()))};
-const sameTeam=(a,b)=>{if(ehB(a)!==ehB(b))return false;if(ehSportingLx(a)&&ehSportingLx(b))return true;a=nrm(a);b=nrm(b);return a.length>2&&b.length>2&&(a===b||a.includes(b)||b.includes(a))};
+const AMBIG_T=new Set("sporting atletico athletic real dinamo dynamo inter united city union racing deportivo olympique olimpico sport spartak lokomotiv torpedo young rapid saint st rovers town wanderers albion paris milan madrid manchester borussia cska central juventud independiente nacional internacional olimpia academico academica fc".split(" "));
+const MESMA_OK=new Set(["inter|inter milan","inter|internazionale","athletic|athletic bilbao","athletic|athletic club","atletico|atletico madrid x"]);
+const sameTeam=(a,b)=>{if(ehB(a)!==ehB(b))return false;const la=ehSportingLx(a),lb=ehSportingLx(b);if(la||lb)return la&&lb;a=nrm(a);b=nrm(b);if(a.length<3||b.length<3)return false;if(a===b)return true;const ta=a.split(" "),tb=b.split(" "),c=ta.length<=tb.length?ta:tb,l=ta.length<=tb.length?tb:ta;if(!c.every(t=>l.includes(t)))return false;if(c.length===1&&AMBIG_T.has(c[0])){const k=(ta.length<=tb.length?a+"|"+b:b+"|"+a);return MESMA_OK.has(k)}if(c.length===1&&l.length-c.length>2)return false;return true};
 function heroCard(r,tag){
   const f=fin(r);
   const rawDate = r.inicio_utc || r.data_utc;
@@ -2210,8 +2212,7 @@ function clubIconForNews(n, size=24){
 // Skeleton loader card
 function newsSkeleton(){
   return `<article class="news-card skeleton">
-    <div class="news-img skeleton-loader"></div>
-    <div class="news-content">
+        <div class="news-content">
       <div class="news-meta">
         <span class="news-cat skeleton-loader" style="width:100px"></span>
         <span class="news-time skeleton-loader" style="width:70px"></span>
@@ -2247,7 +2248,7 @@ function newsCard(n, idx){
   const catLabel = n.category_labels?.[n.category] || NEWS_STATE.rawData?.category_labels?.[n.category] || String(n.category||"").replace(/_/g," ").replace(/^./,m=>m.toUpperCase());
   const catColor = n.category_colors?.[n.category] || NEWS_STATE.rawData?.category_colors?.[n.category] || "#6d4aff";
   const timeAgo = formatTimeAgo(n.published_at || n.processed_at);
-  const img = n.image_url ? `<img src="${escHtml(n.image_url)}" alt="" class="news-img" loading="lazy" onload="if(this.naturalWidth<480||this.naturalHeight<240)this.style.display='none'" onerror="this.style.display='none'">` : "";
+  const img = "";   // sem fotografias nas notícias: só texto
   const clubIcon = clubIconForNews(n, 24);
   const typeBadge = getNewsTypeBadge(n);
 
@@ -2277,7 +2278,7 @@ function openNewsModal(n){
   const players = (n.players||[]).slice(0,5).join(", ");
   const tags = (n.tags||[]).slice(0,5).join(", ");
   const typeBadge = getNewsTypeBadge(n);
-  const img = n.image_url ? `<img src="${escHtml(n.image_url)}" alt="" style="width:100%;height:200px;object-fit:cover;border-radius:12px 12px 0 0" onerror="this.style.display='none'">` : "";
+  const img = "";
 
   const allNews = NEWS_STATE.allNews || [];
   const related = allNews
@@ -3438,7 +3439,7 @@ function renderLigas(){
           return new Date(jornadas[a][0].inicio_utc) - new Date(jornadas[b][0].inicio_utc);
         });
 
-        jornadasOrdenadas.forEach(jornada => {
+        const renderJ = (jornada) => { let h = "";
           const jogosJornada = jornadas[jornada];
           const primeiroJogo = new Date(jogosJornada[0].inicio_utc);
           const ultimoJogo = new Date(jogosJornada[jogosJornada.length - 1].inicio_utc);
@@ -3461,7 +3462,15 @@ function renderLigas(){
             porMostrar.set(id, jogosJornada.slice(POR_PAGINA));
             h += `<button class="liga-chip btn-carregar-mais" data-id="${id}" style="display:block;margin:12px auto">Carregar mais (${jogosJornada.length - POR_PAGINA} restantes)</button>`;
           }
-        });
+        return h; };
+        // só as primeiras jornadas ficam no ecrã; as outras entram com "Carregar mais jornadas"
+        const N0 = ligaSel ? 3 : 1;
+        jornadasOrdenadas.slice(0, N0).forEach(j => { h += renderJ(j); });
+        if (jornadasOrdenadas.length > N0) {
+          const id = "j" + porMostrar.size;
+          porMostrar.set(id, { fn: renderJ, lista: jornadasOrdenadas.slice(N0) });
+          h += `<button class="liga-chip btn-mais-jornadas" data-id="${id}" style="display:block;margin:14px auto;font-weight:700">Carregar mais jornadas (${jornadasOrdenadas.length - N0} restantes)</button>`;
+        }
       });
 
       if (h === "") {
@@ -3500,6 +3509,13 @@ function renderLigas(){
 
     // Botões "Carregar mais"
     container.addEventListener("click", (e) => {
+      const bj = e.target.closest(".btn-mais-jornadas");
+      if (bj) {
+        const o = porMostrar.get(bj.dataset.id); if (!o) return;
+        o.lista.splice(0, 2).forEach(j => bj.insertAdjacentHTML("beforebegin", o.fn(j)));
+        if (o.lista.length) bj.textContent = `Carregar mais jornadas (${o.lista.length} restantes)`; else bj.remove();
+        return;
+      }
       const btn = e.target.closest(".btn-carregar-mais");
       if (!btn) return;
       const resto = porMostrar.get(btn.dataset.id);
@@ -3518,7 +3534,7 @@ function renderJogoLigas(r){
   const k = new Date(r.inicio_utc);
   const isFinished = r.golos_casa != null && r.golos_casa !== "" && r.golos_fora != null && r.golos_fora !== "" && !["agendado","pendente","adiado","cancelado"].includes(r.estado || "");
   const dia = new Intl.DateTimeFormat("pt-PT",{day:"numeric",month:"short",timeZone:TZ}).format(k).replace(".","");
-  const meio = isFinished ? `<b class="jl-sc">${r.golos_casa}<i>–</i>${r.golos_fora}</b>${window.PST&&PST(r)?`<small class="muted" style="display:block;font-size:10px;font-weight:700;text-align:center">${PST(r).trim()}</small>`:""}` : `<span class="jl-h">${fmtHour(k)}</span>`;
+  const meio = isFinished ? `<b class="jl-sc">${r.golos_casa}<i>–</i>${r.golos_fora}</b>${window.PSTT&&PSTT(r)?`<small class="muted" style="display:block;font-size:10px;font-weight:700;text-align:center">${PSTT(r).trim()}</small>`:""}` : `<span class="jl-h">${fmtHour(k)}</span>`;
   return `<div class="card jl">
     <div class="jl-top"><span>${esc(dia)}${isFinished?" · Terminado":""}</span><span>${esc(r.liga||"")}</span></div>
     <div class="jl-row">
@@ -5791,23 +5807,23 @@ async function amigosOpenTeamEditor() {
   scan();
 })();
 </script>
-<script src="penaltis.js?v=20261220"></script>
-<script src="fotos.js?v=20261220"></script>
-<script src="resultados.js?v=20261220"></script>
-<script src="ficha.js?v=20261220"></script>
-<script src="homem.js?v=20261220"></script>
-<script src="fantasy/fantasy.js?v=20261220"></script>
-<script src="tacas.js?v=20261220"></script>
-<script src="emblemas-fix.js?v=20261220"></script>
-<script src="emblemas-seguro.js?v=20261220"></script>
-<script src="noticias-pt.js?v=20261220"></script>
-<script src="liga23.js?v=20261220"></script>
-<script src="equipa.js?v=20261220"></script>
-<script src="epoca.js?v=20261220"></script>
-<script src="pesquisa.js?v=20261220"></script>
-<script src="perfil.js?v=20261220"></script>
-<script src="ajustes.js?v=20261220"></script>
-<script src="anuncios.js?v=20261220"></script>
+<script src="penaltis.js?v=20261221"></script>
+<script src="fotos.js?v=20261221"></script>
+<script src="resultados.js?v=20261221"></script>
+<script src="ficha.js?v=20261221"></script>
+<script src="homem.js?v=20261221"></script>
+<script src="fantasy/fantasy.js?v=20261221"></script>
+<script src="tacas.js?v=20261221"></script>
+<script src="emblemas-fix.js?v=20261221"></script>
+<script src="emblemas-seguro.js?v=20261221"></script>
+<script src="noticias-pt.js?v=20261221"></script>
+<script src="liga23.js?v=20261221"></script>
+<script src="equipa.js?v=20261221"></script>
+<script src="epoca.js?v=20261221"></script>
+<script src="pesquisa.js?v=20261221"></script>
+<script src="perfil.js?v=20261221"></script>
+<script src="ajustes.js?v=20261221"></script>
+<script src="anuncios.js?v=20261221"></script>
 <link rel="stylesheet" href="tema-suave.css?v=20261219">
 
 </body>

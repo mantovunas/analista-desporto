@@ -22,11 +22,20 @@
     return null;
   };
   /* texto simples a juntar ao resultado */
-  window.PST = function (x) {
+  window.PSTT = function (x) {
     var p = window.PEN(x); if (!p) return "";
     if (p.tipo === "pen") return p.pc != null ? " (" + p.pc + "–" + p.pf + " g.p.)" : " (g.p.)";
     return " (a.p.)";
   };
+  /* versão para HTML: fica entre parêntesis e mais pequena do que o resultado */
+  window.PST = function (x) {
+    var t = window.PSTT(x); return t ? '<span class="pst">' + t + "</span>" : "";
+  };
+  try {
+    var st = document.createElement("style");
+    st.textContent = ".pst{font-size:.62em;font-weight:600;opacity:.8;white-space:nowrap;letter-spacing:0;margin-left:.15em}";
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) { }
   /* quem passou (A = casa, B = fora, "") para o quadro das taças, usando penáltis quando há empate */
   window.PENVENC = function (x) { var p = window.PEN(x); if (!p || p.tipo !== "pen" || p.pc == null) return ""; return p.pc > p.pf ? "casa" : p.pc < p.pf ? "fora" : ""; };
   /* leitura de um evento da ESPN */
