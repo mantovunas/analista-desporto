@@ -1,298 +1,343 @@
 /**
  * Fantasy Leagues Worker - Cloudflare Worker + KV
- * Ligas privadas por código de 6 letras (sem emails, só alcunha)
+ * Ligas privadas legadas. Todas as rotas exigem sessão Supabase válida.
  *
- * Endpoints:
- * POST   /api/leagues/create     -> cria liga, devolve código 6 letras
- * POST   /api/leagues/join       -> entra na liga (código + alcunha)
- * GET    /api/leagues/:code      -> info da liga + classificação
- * POST   /api/leagues/:code/team -> submete/actualiza equipa
- * GET    /api/leagues/:code/standings -> classificação geral + por jornada
+ * Variáveis necessárias no Worker:
+ *   SUPABASE_URL      -> URL pública do projeto Supabase
+ *   SUPABASE_ANON_KEY -> chave pública anon/publishable (não service_role)
  *
- * KV Structure:
- * league:{code} -> {code, name, createdAt, matchdayLock, teams: {teamId: {nickname, teamData, joinedAt}}}
- * team:{teamId} -> {nickname, players, captainId, league, createdAt, updatedAt}
+ * KV:
+ *   FANTASY_KV
  */
 
-// Só o teu site pode chamar este Worker a partir de um browser
-const ALLOWED_ORIGIN = 'https://mantovunas.github.io';
+const ALLOWED_ORIGIN = "https://mantovunas.github.io";
+const MAX_BODY_BYTES = 16 * 1024;
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname;
-    const method = request.method;
+    const origin = request.headers.get("Origin");
 
-    // CORS headers
     const corsHeaders = {
-      'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Content-Type': 'application/json'
+      "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Access-Control-Max-Age": "86400",
+      "Vary": "Origin"
     };
 
-    if (method === 'OPTIONS') {
-      return new Response(null, { headers: corsHeaders });
+    if (request.method === "OPTIONS") {
+      if (origin && origin !== ALLOWED_ORIGIN) {
+        return new Response(null, { status: 403, headers: corsHeaders });
+      }
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
+
+    if (origin && origin !== ALLOWED_ORIGIN) {
+      return jsonResponse({ error: "Origem não autorizada." }, 403, corsHeaders);
+    }
+
+    if (!["GET", "POST"].includes(request.method)) {
+      return jsonResponse({ error: "Método não permitido." }, 405, corsHeaders);
+    }
+
+    if (request.method === "POST") {
+      const length = Number(request.headers.get("Content-Length") || 0);
+      if (length > MAX_BODY_BYTES) {
+        return jsonResponse({ error: "Pedido demasiado grande." }, 413, corsHeaders);
+      }
     }
 
     try {
-      // Routes
-      if (method === 'POST' && path === '/api/leagues/create') {
-        return await handleCreateLeague(request, env);
-      }
-      if (method === 'POST' && path === '/api/leagues/join') {
-        return await handleJoinLeague(request, env);
-      }
-      if (method === 'GET' && path.startsWith('/api/leagues/') && path.endsWith('/standings')) {
-        const code = path.split('/')[3];
-        return await handleStandings(request, env, code);
-      }
-      if (method === 'GET' && path.startsWith('/api/leagues/') && path.split('/').length === 4) {
-        const code = path.split('/')[3];
-        return await handleLeagueInfo(request, env, code);
-      }
-      if (method === 'POST' && path.startsWith('/api/leagues/') && path.endsWith('/team')) {
-        const code = path.split('/')[3];
-        return await handleTeamSubmit(request, env, code);
+      const user = await authenticate(request, env);
+      if (!user) {
+        return jsonResponse({ error: "Sessão inválida ou expirada. Inicia sessão novamente." }, 401, corsHeaders);
       }
 
-      return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: corsHeaders });
-    } catch (e) {
-      return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: corsHeaders });
+      const path = url.pathname;
+      if (request.method === "POST" && path === "/api/leagues/create") {
+        return await handleCreateLeague(request, env, user, corsHeaders);
+      }
+      if (request.method === "POST" && path === "/api/leagues/join") {
+        return await handleJoinLeague(request, env, user, corsHeaders);
+      }
+      if (request.method === "GET" && path.startsWith("/api/leagues/") && path.endsWith("/standings")) {
+        return await handleStandings(env, path.split("/")[3], corsHeaders);
+      }
+      if (request.method === "GET" && path.startsWith("/api/leagues/") && path.split("/").length === 4) {
+        return await handleLeagueInfo(env, path.split("/")[3], corsHeaders);
+      }
+      if (request.method === "POST" && path.startsWith("/api/leagues/") && path.endsWith("/team")) {
+        return await handleTeamSubmit(request, env, path.split("/")[3], user, corsHeaders);
+      }
+
+      return jsonResponse({ error: "Não encontrado." }, 404, corsHeaders);
+    } catch (error) {
+      // Não devolver detalhes internos, tokens ou mensagens de infraestrutura ao cliente.
+      console.error("Fantasy Worker error:", error);
+      return jsonResponse({ error: "Erro interno do servidor." }, 500, corsHeaders);
     }
   }
 };
 
-// ==================== HANDLERS ====================
+async function authenticate(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
 
-async function handleCreateLeague(request, env) {
-  const { name } = await request.json();
-
-  if (!name || name.length < 3 || name.length > 50) {
-    return jsonResponse({ error: 'Nome da liga deve ter 3-50 caracteres' }, 400);
+  const baseUrl = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const anonKey = env.SUPABASE_ANON_KEY;
+  if (!baseUrl || !anonKey) {
+    console.error("Fantasy Worker: SUPABASE_URL/SUPABASE_ANON_KEY não configuradas.");
+    return null;
   }
 
-  // Generate 6-char code (A-Z, 0-9, no confusing chars)
-  const code = generateCode();
+  const response = await fetch(baseUrl + "/auth/v1/user", {
+    method: "GET",
+    headers: {
+      "apikey": anonKey,
+      "Authorization": "Bearer " + match[1]
+    }
+  });
+  if (!response.ok) return null;
+  const user = await response.json();
+  return user && typeof user.id === "string" ? user : null;
+}
 
+async function readJson(request) {
+  const text = await request.text();
+  if (!text || text.length > MAX_BODY_BYTES) throw new Error("Pedido inválido.");
+  try {
+    const value = JSON.parse(text);
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+    return value;
+  } catch {
+    throw new Error("JSON inválido.");
+  }
+}
+
+async function handleCreateLeague(request, env, user, headers) {
+  const body = await readJson(request);
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (name.length < 3 || name.length > 50) {
+    return jsonResponse({ error: "Nome da liga deve ter 3-50 caracteres." }, 400, headers);
+  }
+
+  const code = await generateCode(env);
+  const now = new Date().toISOString();
+  const creatorTeamId = generateTeamId();
   const league = {
     code,
-    name: name.slice(0, 50),
-    createdAt: new Date().toISOString(),
-    matchdayLock: 0, // jornada bloqueada (0 = nenhuma)
-    createdBy: generateTeamId(), // creator gets a team ID
-    teams: {} // teamId -> {nickname, teamData, joinedAt}
+    name,
+    createdAt: now,
+    matchdayLock: 0,
+    createdBy: creatorTeamId,
+    teams: {
+      [creatorTeamId]: { nickname: "Admin", joinedAt: now, ownerId: user.id }
+    }
   };
 
-  await env.FANTASY_KV.put(`league:${code.toUpperCase()}`, JSON.stringify(league));
-
-  // Creator auto-joins as first member
-  const creatorTeamId = league.createdBy;
+  await env.FANTASY_KV.put(`league:${code}`, JSON.stringify(league));
   await env.FANTASY_KV.put(`team:${creatorTeamId}`, JSON.stringify({
     teamId: creatorTeamId,
-    leagueCode: code.toUpperCase(),
-    nickname: 'Admin',
-    teamData: { players: [], captainId: null, budget: 100, league: 'all' },
-    joinedAt: new Date().toISOString()
+    ownerId: user.id,
+    leagueCode: code,
+    nickname: "Admin",
+    teamData: { players: [], captainId: null, budget: 100, league: "all" },
+    joinedAt: now
   }));
-
-  // Update league with creator team
-  league.teams[creatorTeamId] = { nickname: 'Admin', joinedAt: new Date().toISOString() };
-  await env.FANTASY_KV.put(`league:${code.toUpperCase()}`, JSON.stringify(league));
 
   return jsonResponse({
     success: true,
-    code: code.toUpperCase(),
+    code,
     teamId: creatorTeamId,
-    message: 'Liga criada! Partilha o código com os amigos.'
-  });
+    message: "Liga criada! Partilha o código com os amigos."
+  }, 200, headers);
 }
 
-async function handleJoinLeague(request, env) {
-  const { code, nickname } = await request.json();
-  const codeUpper = code.toUpperCase();
+async function handleJoinLeague(request, env, user, headers) {
+  const body = await readJson(request);
+  const codeUpper = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+  const nickname = typeof body.nickname === "string" ? body.nickname.trim() : "";
 
-  if (!codeUpper || codeUpper.length !== 6) {
-    return jsonResponse({ error: 'Código inválido (6 caracteres)' }, 400);
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(codeUpper)) {
+    return jsonResponse({ error: "Código inválido (6 caracteres)." }, 400, headers);
   }
-  if (!nickname || nickname.length < 2 || nickname.length > 20) {
-    return jsonResponse({ error: 'Alcunha deve ter 2-20 caracteres' }, 400);
+  if (nickname.length < 2 || nickname.length > 20 || !/^[\p{L}\p{N}_. -]+$/u.test(nickname)) {
+    return jsonResponse({ error: "Alcunha inválida (2-20 caracteres)." }, 400, headers);
   }
 
   const league = await getLeague(env, codeUpper);
-  if (!league) {
-    return jsonResponse({ error: 'Liga não encontrada' }, 404);
-  }
+  if (!league) return jsonResponse({ error: "Liga não encontrada." }, 404, headers);
 
-  // Check if nickname already taken in this league
-  for (const [tid, tdata] of Object.entries(league.teams)) {
-    if (tdata.nickname.toLowerCase() === nickname.toLowerCase()) {
-      return jsonResponse({ error: 'Alcunha já usada nesta liga' }, 400);
+  for (const tdata of Object.values(league.teams || {})) {
+    if (String(tdata.nickname || "").toLowerCase() === nickname.toLowerCase()) {
+      return jsonResponse({ error: "Alcunha já usada nesta liga." }, 409, headers);
     }
   }
 
   const teamId = generateTeamId();
-  const teamData = {
-    players: [],
-    captainId: null,
-    budget: 100,
-    league: 'all',
-    matchdayHistory: {}
-  };
-
+  const now = new Date().toISOString();
   const team = {
     teamId,
+    ownerId: user.id,
     leagueCode: codeUpper,
     nickname,
-    teamData,
-    joinedAt: new Date().toISOString()
+    teamData: { players: [], captainId: null, budget: 100, league: "all", matchdayHistory: {} },
+    joinedAt: now
   };
 
-  // Save team
   await env.FANTASY_KV.put(`team:${teamId}`, JSON.stringify(team));
-
-  // Add to league
-  league.teams[teamId] = { nickname, joinedAt: new Date().toISOString() };
+  league.teams ||= {};
+  league.teams[teamId] = { nickname, joinedAt: now, ownerId: user.id };
   await env.FANTASY_KV.put(`league:${codeUpper}`, JSON.stringify(league));
 
   return jsonResponse({
     success: true,
     teamId,
     leagueCode: codeUpper,
-    message: `Entrou na liga "${league.name}" como "${nickname}"!`
-  });
+    message: `Entraste na liga "${league.name}" como "${nickname}"!`
+  }, 200, headers);
 }
 
-async function handleLeagueInfo(request, env, code) {
-  const league = await getLeague(env, code.toUpperCase());
-  if (!league) return jsonResponse({ error: 'Liga não encontrada' }, 404);
-
-  // Don't expose team IDs in public info
-  const teamsInfo = {};
-  for (const [tid, tdata] of Object.entries(league.teams)) {
-    teamsInfo[tid] = { nickname: tdata.nickname, joinedAt: tdata.joinedAt };
-  }
+async function handleLeagueInfo(env, code, headers) {
+  const league = await getLeague(env, code);
+  if (!league) return jsonResponse({ error: "Liga não encontrada." }, 404, headers);
 
   return jsonResponse({
     code: league.code,
     name: league.name,
     createdAt: league.createdAt,
     matchdayLock: league.matchdayLock,
-    teams: teamsInfo
-  });
+    teams: league.teams || {}
+  }, 200, headers);
 }
 
+async function handleStandings(env, code, headers) {
+  const league = await getLeague(env, code);
+  if (!league) return jsonResponse({ error: "Liga não encontrada." }, 404, headers);
 
-async function handleStandings(request, env, code) {
-  const league = await getLeague(env, code.toUpperCase());
-  if (!league) return jsonResponse({ error: 'Liga não encontrada' }, 404);
-
-  // Get all teams with their matchday history
   const standings = [];
-  for (const [teamId, tdata] of Object.entries(league.teams)) {
-    const team = await getTeam(env, tdata.nickname); // This needs fixing - we need team by teamId
-    // For now, return basic info
-  }
-
-  // Simplified standings - we'll enhance this
-  const teams = [];
-  for (const [teamId, tdata] of Object.entries(league.teams)) {
+  for (const [teamId, member] of Object.entries(league.teams || {})) {
     const team = await getTeamById(env, teamId);
-    if (team) {
-      const totalPoints = Object.values(team.teamData.matchdayHistory || {})
-        .reduce((sum, md) => sum + (md.totalPoints || 0), 0);
-    }
+    if (!team || team.leagueCode !== league.code) continue;
+    const history = team.teamData?.matchdayHistory || {};
+    const totalPoints = Object.values(history).reduce((sum, item) => {
+      const points = Number(item?.totalPoints);
+      return sum + (Number.isFinite(points) ? points : 0);
+    }, 0);
+    standings.push({
+      teamId,
+      nickname: member.nickname,
+      totalPoints,
+      matchdayHistory: history
+    });
   }
-
-  return jsonResponse({ league: league.code, name: league.name, standings: [] });
+  standings.sort((a, b) => b.totalPoints - a.totalPoints || a.nickname.localeCompare(b.nickname));
+  return jsonResponse({ league: league.code, name: league.name, standings }, 200, headers);
 }
 
-async function handleTeamSubmit(request, env, code) {
-  const teamData = await request.json();
-  const { teamId, teamData: data } = teamData;
+async function handleTeamSubmit(request, env, code, user, headers) {
+  const body = await readJson(request);
+  const teamId = typeof body.teamId === "string" ? body.teamId : "";
+  const data = body.teamData;
 
-  const league = await getLeague(env, code.toUpperCase());
-  if (!league || !league.teams[teamId]) {
-    return jsonResponse({ error: 'Equipa não encontrada nesta liga' }, 404);
+  const league = await getLeague(env, code);
+  if (!league || !league.teams?.[teamId]) {
+    return jsonResponse({ error: "Equipa não encontrada nesta liga." }, 404, headers);
   }
 
-  // Validate team data
-  const validation = validateTeamData(teamData);
-  if (!valid) return jsonResponse({ error: validation.error }, 400);
-
-  // Save team data
   const team = await getTeamById(env, teamId);
-  if (!team || team.leagueCode !== code.toUpperCase()) {
-    return jsonResponse({ error: 'Equipa não encontrada' }, 404);
+  // Equipas antigas sem ownerId ficam bloqueadas para edição até serem migradas.
+  if (!team || team.leagueCode !== String(code).toUpperCase() || team.ownerId !== user.id) {
+    return jsonResponse({ error: "Não tens autorização para alterar esta equipa." }, 403, headers);
+  }
+
+  const validation = validateTeamData(data);
+  if (!validation.valid) {
+    return jsonResponse({ error: validation.error }, 400, headers);
   }
 
   team.teamData = { ...team.teamData, ...data };
   await env.FANTASY_KV.put(`team:${teamId}`, JSON.stringify(team));
-
-  return jsonResponse({ success: true, message: 'Equipa guardada!' });
+  return jsonResponse({ success: true, message: "Equipa guardada!" }, 200, headers);
 }
 
-// ==================== HELPERS ====================
-
-function generateCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1
-  let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
+async function generateCode(env) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    const code = Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
+    if (!(await getLeague(env, code))) return code;
   }
-  return code;
+  throw new Error("Não foi possível gerar um código único.");
 }
 
 function generateTeamId() {
-  return 'team_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  return "team_" + crypto.randomUUID();
 }
 
 async function getLeague(env, code) {
-  const data = await env.FANTASY_KV.get(`league:${code.toUpperCase()}`);
-  return data ? JSON.parse(data) : null;
+  const normalized = String(code || "").toUpperCase();
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(normalized)) return null;
+  const data = await env.FANTASY_KV.get(`league:${normalized}`);
+  if (!data) return null;
+  try { return JSON.parse(data); } catch { return null; }
 }
 
 async function getTeamById(env, teamId) {
+  if (typeof teamId !== "string" || !/^team_[a-f0-9-]{36}$/i.test(teamId)) return null;
   const data = await env.FANTASY_KV.get(`team:${teamId}`);
-  return data ? JSON.parse(data) : null;
+  if (!data) return null;
+  try { return JSON.parse(data); } catch { return null; }
 }
 
-function jsonResponse(data, status = 200) {
+function jsonResponse(data, status = 200, corsHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': ALLOWED_ORIGIN }
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
   });
 }
 
-// Validate team data (budget, formation, etc)
 function validateTeamData(data) {
-  const BUDGET = 100;
-  const FORMATION_RULES = { GR: { min: 1, max: 1 }, DEF: { min: 3, max: 5 }, MED: { min: 2, max: 5 }, AVA: { min: 1, max: 3 } };
-  const MAX_PER_CLUB = 3;
-
-  if (!data.players || !Array.isArray(data.players)) return { valid: false, error: 'Players array required' };
-  if (data.players.length > 11) return { valid: false, error: 'Máx. 11 jogadores' };
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return { valid: false, error: "Dados da equipa inválidos." };
+  }
+  if (!Array.isArray(data.players) || data.players.length > 11) {
+    return { valid: false, error: "A lista de jogadores é inválida (máx. 11)." };
+  }
 
   let totalPrice = 0;
   const posCount = { GR: 0, DEF: 0, MED: 0, AVA: 0 };
   const clubCount = {};
+  const ids = new Set();
 
-  for (const p of data.players) {
-    if (!p.price || !p.position) return { valid: false, error: 'Dados de jogador inválidos' };
-    totalPrice += p.price;
-    posCount[p.position] = (posCount[p.position] || 0) + 1;
-    clubCount[p.teamId] = (clubCount[p.teamId] || 0) + 1;
-    if (clubCount[p.teamId] > 3) return { valid: false, error: 'Máx. 3 jogadores do mesmo clube' };
+  for (const player of data.players) {
+    if (!player || typeof player !== "object") return { valid: false, error: "Jogador inválido." };
+    const price = Number(player.price);
+    const position = player.position;
+    const team = String(player.teamId || "");
+    const id = String(player.id || "");
+    if (!Number.isFinite(price) || price <= 0 || !["GR", "DEF", "MED", "AVA"].includes(position) || !team || !id) {
+      return { valid: false, error: "Dados de jogador inválidos." };
+    }
+    if (ids.has(id)) return { valid: false, error: "Existem jogadores repetidos." };
+    ids.add(id);
+    totalPrice += price;
+    posCount[position]++;
+    clubCount[team] = (clubCount[team] || 0) + 1;
+    if (clubCount[team] > 3) return { valid: false, error: "Máx. 3 jogadores do mesmo clube." };
   }
 
-  if (totalPrice > 100) return { valid: false, error: 'Orçamento excedido (100M)' };
-
-  for (const [pos, count] of Object.entries({ GR: 1, DEF: 3, MED: 2, AVA: 1 })) {
-    if (posCount[pos] < count) return { valid: false, error: `Mínimo ${count} ${pos}` };
+  if (totalPrice > 100) return { valid: false, error: "Orçamento excedido (100M)." };
+  const minimums = { GR: 1, DEF: 3, MED: 2, AVA: 1 };
+  const maximums = { GR: 1, DEF: 5, MED: 5, AVA: 3 };
+  for (const position of Object.keys(minimums)) {
+    if (posCount[position] < minimums[position]) return { valid: false, error: `Mínimo ${minimums[position]} ${position}.` };
+    if (posCount[position] > maximums[position]) return { valid: false, error: `Máx. ${maximums[position]} ${position}.` };
   }
-  for (const [pos, count] of Object.entries({ GR: 1, DEF: 5, MED: 5, AVA: 3 })) {
-    if (posCount[pos] > count) return { valid: false, error: `Máx. ${count} ${pos}` };
+  if (data.captainId != null && !ids.has(String(data.captainId))) {
+    return { valid: false, error: "O capitão tem de pertencer à equipa." };
   }
-
   return { valid: true };
 }
