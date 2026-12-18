@@ -560,6 +560,48 @@ export function getCacheStats() {
   };
 }
 
+// ============================================================
+// Live Analytics RPC Functions
+// ============================================================
+
+export async function liveGetCurrentMetrics() {
+  const { data, error } = await supabase.rpc('live_get_current_metrics');
+  if (error) throw error;
+  return data;
+}
+
+export async function liveGetSnapshots(windowLabel, limit = 100) {
+  const { data, error } = await supabase.rpc('live_get_snapshots', {
+    p_window_label: windowLabel,
+    p_limit: limit
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function liveGetRecentCounts(minutes = [5, 15, 30, 60]) {
+  const { data, error } = await supabase.rpc('live_get_recent_counts', {
+    p_minutes: minutes
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function liveCleanupExpiredSessions() {
+  const { data, error } = await supabase.rpc('live_cleanup_expired_sessions');
+  if (error) throw error;
+  return data;
+}
+
+export async function liveGenerateSnapshot(windowLabel = '5m', windowSeconds = 300) {
+  const { data, error } = await supabase.rpc('live_generate_snapshot', {
+    p_window_label: windowLabel,
+    p_window_seconds: windowSeconds
+  });
+  if (error) throw error;
+  return data;
+}
+
 window.__ADMIN_API__ = {
   initSupabase,
   getSupabase,
@@ -604,5 +646,10 @@ window.__ADMIN_API__ = {
   fetchCalendarStatus,
   fetchGitHubActions,
   checkServiceHealth,
-  getCacheStats
+  getCacheStats,
+  liveGetCurrentMetrics,
+  liveGetSnapshots,
+  liveGetRecentCounts,
+  liveCleanupExpiredSessions,
+  liveGenerateSnapshot
 };

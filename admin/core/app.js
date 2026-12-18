@@ -8,6 +8,7 @@ import { initRouter, navigateTo, onRouteChange } from './router.js';
 import { uiStore, dataStore, resetAllStores } from './store.js';
 import { initSupabase } from './api.js';
 import { storage } from '../utils/helpers.js';
+import { initLiveAnalytics, stopLiveAnalytics } from '../sections/liveAnalytics.js';
 
 // Initialize theme from localStorage or system preference
 function initTheme() {
@@ -630,6 +631,24 @@ async function initApp() {
 
   // Initial UI update
   updateUserUI();
+
+  // Initialize Live Analytics (if user has admin permissions)
+  const authState = getAuthState();
+  if (authState.isAdmin) {
+    initLiveAnalytics().catch(err => console.error('[LiveAnalytics] Init failed:', err));
+  }
+
+  // Cleanup live analytics on auth change
+  onAuthChange(({ event, user }) => {
+    if (event === 'SIGNED_OUT' || !user) {
+      stopLiveAnalytics();
+    } else if (event === 'SIGNED_IN' && user) {
+      const newAuthState = getAuthState();
+      if (newAuthState.isAdmin) {
+        initLiveAnalytics().catch(err => console.error('[LiveAnalytics] Init failed:', err));
+      }
+    }
+  });
 
   // Check for redirect after login
   const redirect = sessionStorage.getItem('admin:redirectAfterLogin');

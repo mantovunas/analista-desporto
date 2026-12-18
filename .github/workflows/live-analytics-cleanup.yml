@@ -1,0 +1,27 @@
+name: Live Analytics - Limpeza de Sessões
+
+on:
+  schedule:
+    # A cada 5 minutos
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-analytics-cleanup
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Executar limpeza de sessões expiradas
+        run: |
+          curl -X POST "https://zpxnygxrunamgubnmhwi.supabase.co/functions/v1/live-analytics-cleanup" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json"
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
