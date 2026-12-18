@@ -28,7 +28,9 @@ jobs:
       - name: Instalar bibliotecas
         run: pip install requests pillow
       - name: Descarregar emblemas em falta
-        run: python scripts/emblemas_em_falta.py --refazer scripts/emblemas_errados.txt --max-tsdb "${{ github.event.inputs.max_tsdb || 150 }}"
+        env:
+          MAX_TSDB: ${{ github.event.inputs.max_tsdb || '150' }}
+        run: python scripts/emblemas_em_falta.py --refazer scripts/emblemas_errados.txt --max-tsdb "$MAX_TSDB"
       - name: Guardar no repositório
         run: |
           git config user.name "github-actions[bot]"
