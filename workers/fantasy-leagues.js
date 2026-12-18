@@ -73,6 +73,9 @@ export default {
 
       return jsonResponse({ error: "Não encontrado." }, 404, corsHeaders);
     } catch (error) {
+      if (error instanceof ClientInputError) {
+        return jsonResponse({ error: error.message }, error.status, corsHeaders);
+      }
       // Não devolver detalhes internos, tokens ou mensagens de infraestrutura ao cliente.
       console.error("Fantasy Worker error:", error);
       return jsonResponse({ error: "Erro interno do servidor." }, 500, corsHeaders);
@@ -104,16 +107,53 @@ async function authenticate(request, env) {
   return user && typeof user.id === "string" ? user : null;
 }
 
-async function readJson(request) {
-  const text = await request.text();
-  if (!text || text.length > MAX_BODY_BYTES) throw new Error("Pedido inválido.");
-  try {
-    const value = JSON.parse(text);
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
-    return value;
-  } catch {
-    throw new Error("JSON inválido.");
+class ClientInputError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.name = "ClientInputError";
+    this.status = status;
   }
+}
+
+async function readJson(request) {
+  if (!request.body) throw new ClientInputError("Corpo do pedido em falta.");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new ClientInputError("Pedido demasiado grande.", 413);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let value;
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    value = JSON.parse(text);
+  } catch {
+    throw new ClientInputError("JSON inválido.");
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new ClientInputError("O corpo tem de ser um objeto JSON.");
+  }
+  return value;
 }
 
 async function handleCreateLeague(request, env, user, headers) {
@@ -210,7 +250,12 @@ async function handleLeagueInfo(env, code, user, headers) {
     name: league.name,
     createdAt: league.createdAt,
     matchdayLock: league.matchdayLock,
-    teams: league.teams || {}
+    teams: Object.fromEntries(
+      Object.entries(league.teams || {}).map(([teamId, member]) => [
+        teamId,
+        { nickname: member?.nickname || "", joinedAt: member?.joinedAt || null }
+      ])
+    )
   }, 200, headers);
 }
 
