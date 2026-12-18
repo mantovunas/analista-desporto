@@ -94,7 +94,7 @@ Se o projeto migrar para autenticação baseada em cookies enviados automaticame
 - Alterações ainda não integradas em `main`.
 - Testes automatizados do Worker adicionados à pipeline.
 - A auditoria npm e os testes Playwright são executados pela pipeline do PR.
-- A página `admin.html` existente é um painel de estado de leitura; não é uma consola administrativa com permissões de escrita. Esta branch não implementa ainda roles de administrador nem um Admin Dashboard.
+- A página `admin.html` existente é um painel de estado de leitura, acessível publicamente; `noindex` não é controlo de acesso. Não contém ações administrativas, mas também não é uma área privada. Esta branch não implementa ainda roles de administrador, rotas administrativas protegidas nem um Admin Dashboard. Antes de colocar dados sensíveis ou ações nessa página, criar autorização server-side baseada no UUID do utilizador e numa role guardada no Supabase.
 - A migração SQL não foi aplicada.
 - A publicação do Worker e da Edge Function não foi efetuada por esta alteração.
 - A configuração real de secrets, RLS, Auth, Cloudflare e headers HTTP precisa de verificação no ambiente de produção.
