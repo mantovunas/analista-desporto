@@ -1,0 +1,41 @@
+name: CI
+
+# Só verifica. NÃO publica nada (o site é publicado pelo Cloudflare Workers Builds).
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'dados/**'
+      - 'historico/**'
+      - 'site/data/**'
+      - 'icons/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Montar o site (igual ao Cloudflare)
+        run: node scripts/montar-site.mjs
+      - name: Verificar sintaxe dos JS do site
+        run: |
+          set -e
+          for f in *.js admin/**/*.js; do [ -f "$f" ] && node --check "$f"; done
+      - name: Procurar chaves secretas no código
+        run: |
+          if grep -rIlE "\"eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\"" supabase workers worker scripts 2>/dev/null | head -1 | grep -q .; then
+            echo "::error::Há uma chave (JWT) escrita no código das funções/workers. Usa variáveis/secrets."
+            exit 1
+          fi
