@@ -20,10 +20,6 @@ jobs:
     name: Buscar Jogos (Champions, Europa, Conference, Liga 2, Liga 3)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
-      FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -47,6 +43,9 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Fetch jogos competições europeias
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
         run: |
           echo "📊 A buscar jogos para Champions, Europa League, Conference League, Liga Portugal 2, Liga 3..."
           python scripts/fetch-jogos-europa.py
@@ -80,7 +79,7 @@ jobs:
             echo "📝 Alterações detectadas — a fazer commit..."
             git commit -m "⚽ Atualização jogos competições europeias ($(date -u +'%Y-%m-%d %H:%M'))"
             git pull --rebase --autostash
-            git push --force-with-lease
+            git push
             echo "✅ Push concluído"
             # Commits feitos pelo Actions não disparam outros workflows:
             # pedimos o deploy do site à mão para as alterações aparecerem.

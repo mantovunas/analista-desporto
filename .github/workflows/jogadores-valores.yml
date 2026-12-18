@@ -10,6 +10,8 @@ jobs:
   valores:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      BRANCH_NAME: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,5 +26,5 @@ jobs:
           git add jogadores/valores.json
           if git diff --cached --quiet; then echo "Sem alterações."; exit 0; fi
           git commit -m "Jogadores: valores de mercado"
-          git pull --rebase origin ${{ github.ref_name }}
+          git pull --rebase origin "$BRANCH_NAME"
           git push

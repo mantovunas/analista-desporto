@@ -28,7 +28,7 @@
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com;
   img-src 'self' data: https:;
-  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://site.web.api.espn.com https://sports.core.api.espn.com https://www.thesportsdb.com https://pagead2.googlesyndication.com https://*.google.com https://*.doubleclick.net https://v3.football.api-sports.io https://cdn.jsdelivr.net https://fantasy.premierleague.com https://raw.githubusercontent.com https://radar-golo.mantovunascomercial.workers.dev https://zpxnygxrunamgubnmhwi.supabase.co wss://zpxnygxrunamgubnmhwi.supabase.co;
+  connect-src 'self' https://sports.bzzoiro.com https://api.the-odds-api.com https://generativelanguage.googleapis.com https://site.api.espn.com https://site.web.api.espn.com https://sports.core.api.espn.com https://www.thesportsdb.com https://pagead2.googlesyndication.com https://*.google.com https://*.doubleclick.net https://v3.football.api-sports.io https://cdn.jsdelivr.net https://fantasy.premierleague.com https://raw.githubusercontent.com https://radar-golo.mantovunascomercial.workers.dev https://fantasy-leagues.mantovunascomercial.workers.dev https://zpxnygxrunamgubnmhwi.supabase.co wss://zpxnygxrunamgubnmhwi.supabase.co;
   base-uri 'self';
   form-action 'self';
   object-src 'none';
@@ -5563,7 +5563,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
 
 // ==================== AMIGOS - FANTASY LIGAS PRIVADAS ====================
 
-const AMIGOS_WORKER_URL = "fantasy-leagues.mantovunascomercial.workers.dev"; // TODO: substituir pelo teu Worker URL
+const AMIGOS_WORKER_URL = "https://fantasy-leagues.mantovunascomercial.workers.dev";
 const AMIGOS_KEY = "radar_amigos";
 
 // Load amigos data from localStorage
@@ -5588,10 +5588,21 @@ function saveAmigosData(data) {
 }
 
 async function amigosApi(endpoint, options = {}) {
+  const client = await initSupabase();
+  if (!client) throw new Error("Não foi possível inicializar a autenticação.");
+  const { data: { session }, error: sessionError } = await client.auth.getSession();
+  if (sessionError || !session?.access_token) {
+    throw new Error("A tua sessão expirou. Inicia sessão novamente.");
+  }
+
   const url = `${AMIGOS_WORKER_URL}${endpoint}`;
   const opts = {
-    headers: { 'Content-Type': 'application/json', ...options.headers },
-    ...options
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
+      ...options.headers
+    }
   };
   if (options.body && typeof options.body === 'object') {
     opts.body = JSON.stringify(options.body);

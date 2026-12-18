@@ -35,11 +35,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Fetch fixtures (Grupo ${{ github.event.inputs.group || 'auto' }})
+      - name: Fetch fixtures
         env:
           APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
           FIXTURES_GROUP: ${{ github.event.inputs.group || 'auto' }}
         run: |
+          echo "A buscar fixtures (grupo $FIXTURES_GROUP)"
           python scripts/fetch_fixtures_scheduled.py
       - name: Commit fixtures
         run: |
@@ -49,7 +50,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Sem alterações nos fixtures"
           else
-            git commit -m "Atualizar fixtures (grupo ${{ github.event.inputs.group || 'auto' }})"
+            git commit -m "Atualizar fixtures (grupo $FIXTURES_GROUP)"
             git pull --rebase --autostash
             git push
           fi
