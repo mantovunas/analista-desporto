@@ -11,11 +11,11 @@
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
 
-# emblemas: mudam raramente
+# emblemas: 1 dia (assim uma correção de emblema chega depressa)
 /icons/clubs/*.png
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=86400
 /icons/clubs/*.webp
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=86400
 
 # código: 5 minutos e depois confirma se há versão nova (assim as atualizações chegam sempre)
 /*.js

@@ -1,0 +1,43 @@
+name: Emblemas em falta
+
+on:
+  schedule:
+    - cron: "20 6 * * 1"   # segundas-feiras
+  workflow_dispatch:
+    inputs:
+      max_tsdb:
+        description: "Máximo de pesquisas na TheSportsDB (cada uma demora ~3 s)"
+        default: "150"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: emblemas
+  cancel-in-progress: false
+
+jobs:
+  emblemas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar bibliotecas
+        run: pip install requests pillow
+      - name: Descarregar emblemas em falta
+        run: python scripts/emblemas_em_falta.py --refazer scripts/emblemas_errados.txt --max-tsdb "${{ github.event.inputs.max_tsdb || 150 }}"
+      - name: Guardar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add icons scripts/emblemas_errados.txt
+          if git diff --cached --quiet; then
+            echo "Nada de novo."
+          else
+            git commit -m "chore: emblemas novos (automático)"
+            git pull --rebase origin main
+            git push
+          fi

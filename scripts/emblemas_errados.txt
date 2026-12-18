@@ -1,0 +1,8 @@
+# Emblemas errados: uma linha por clube, no formato:  nome do ficheiro | nome a procurar
+# O workflow descarrega de novo o emblema certo (só se o nome bater certo) ou, se não encontrar, apaga o errado para aparecerem as iniciais.
+red bull bragantino | Red Bull Bragantino
+dundee united | Dundee United
+aljustrelense | Aljustrelense
+o grandolense | O Grandolense
+benfica e castelo branco | Benfica e Castelo Branco
+liga:liga_conferencia
