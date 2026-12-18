@@ -83,6 +83,46 @@ test("cria liga associada ao utilizador autenticado", async () => {
   assert.equal(league.teams[data.teamId].nickname, "Admin");
 });
 
+test("um membro consulta a liga sem receber o UUID do proprietário", async () => {
+  const created = await call("/api/leagues/create", {
+    method: "POST", token: "valid-user-a", body: { name: "Consulta Membro" }
+  });
+  const { response, data } = await call("/api/leagues/" + created.data.code, {
+    token: "valid-user-a"
+  });
+  assert.equal(response.status, 200);
+  assert.equal(data.teams[created.data.teamId].nickname, "Admin");
+  assert.equal(Object.hasOwn(data.teams[created.data.teamId], "ownerId"), false);
+});
+
+test("rejeita JSON inválido com HTTP 400", async () => {
+  const request = new Request("https://fantasy-worker.test/api/leagues/create", {
+    method: "POST",
+    headers: {
+      Origin: "https://mantovunas.github.io",
+      Authorization: "Bearer valid-user-a",
+      "Content-Type": "application/json"
+    },
+    body: "{invalid"
+  });
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 400);
+});
+
+test("rejeita corpos maiores que o limite mesmo sem Content-Length", async () => {
+  const request = new Request("https://fantasy-worker.test/api/leagues/create", {
+    method: "POST",
+    headers: {
+      Origin: "https://mantovunas.github.io",
+      Authorization: "Bearer valid-user-a",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: "x".repeat(17000) })
+  });
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 413);
+});
+
 test("não permite consultar a liga a quem não é membro", async () => {
   const created = await call("/api/leagues/create", {
     method: "POST", token: "valid-user-a", body: { name: "Privada" }
