@@ -62,10 +62,10 @@ export default {
         return await handleJoinLeague(request, env, user, corsHeaders);
       }
       if (request.method === "GET" && path.startsWith("/api/leagues/") && path.endsWith("/standings")) {
-        return await handleStandings(env, path.split("/")[3], corsHeaders);
+        return await handleStandings(env, path.split("/")[3], user, corsHeaders);
       }
       if (request.method === "GET" && path.startsWith("/api/leagues/") && path.split("/").length === 4) {
-        return await handleLeagueInfo(env, path.split("/")[3], corsHeaders);
+        return await handleLeagueInfo(env, path.split("/")[3], user, corsHeaders);
       }
       if (request.method === "POST" && path.startsWith("/api/leagues/") && path.endsWith("/team")) {
         return await handleTeamSubmit(request, env, path.split("/")[3], user, corsHeaders);
@@ -200,9 +200,10 @@ async function handleJoinLeague(request, env, user, headers) {
   }, 200, headers);
 }
 
-async function handleLeagueInfo(env, code, headers) {
+async function handleLeagueInfo(env, code, user, headers) {
   const league = await getLeague(env, code);
   if (!league) return jsonResponse({ error: "Liga não encontrada." }, 404, headers);
+  if (!isLeagueMember(league, user.id)) return jsonResponse({ error: "Não tens acesso a esta liga." }, 403, headers);
 
   return jsonResponse({
     code: league.code,
@@ -213,9 +214,10 @@ async function handleLeagueInfo(env, code, headers) {
   }, 200, headers);
 }
 
-async function handleStandings(env, code, headers) {
+async function handleStandings(env, code, user, headers) {
   const league = await getLeague(env, code);
   if (!league) return jsonResponse({ error: "Liga não encontrada." }, 404, headers);
+  if (!isLeagueMember(league, user.id)) return jsonResponse({ error: "Não tens acesso a esta liga." }, 403, headers);
 
   const standings = [];
   for (const [teamId, member] of Object.entries(league.teams || {})) {
@@ -261,6 +263,10 @@ async function handleTeamSubmit(request, env, code, user, headers) {
   team.teamData = { ...team.teamData, ...data };
   await env.FANTASY_KV.put(`team:${teamId}`, JSON.stringify(team));
   return jsonResponse({ success: true, message: "Equipa guardada!" }, 200, headers);
+}
+
+function isLeagueMember(league, userId) {
+  return Object.values(league?.teams || {}).some(team => team?.ownerId === userId);
 }
 
 async function generateCode(env) {
