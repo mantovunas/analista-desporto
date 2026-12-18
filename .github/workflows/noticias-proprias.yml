@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      BRANCH_NAME: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,6 +25,8 @@ jobs:
           python-version: "3.12"
       - run: pip install requests
       - name: Escrever notícias próprias
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/noticias_proprias.py
       - name: Guardar no repositório
         run: |
@@ -33,5 +35,5 @@ jobs:
           git add site/data/news_proprias.json
           if git diff --cached --quiet; then echo "Sem alterações."; exit 0; fi
           git commit -m "Notícias próprias: resumo da jornada"
-          git pull --rebase origin ${{ github.ref_name }}
+          git pull --rebase origin "$BRANCH_NAME"
           git push
