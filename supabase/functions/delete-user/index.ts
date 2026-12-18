@@ -22,6 +22,14 @@ function reply(body: unknown, status = 200) {
 }
 
 serve(async (req) => {
+  const requestOrigin = req.headers.get("Origin");
+  if (requestOrigin && requestOrigin !== ALLOWED_ORIGIN) {
+    return new Response(JSON.stringify({ error: "Origem não autorizada" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json", "Vary": "Origin" },
+    });
+  }
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders })
   }
@@ -37,9 +45,16 @@ serve(async (req) => {
       return reply({ error: "Sem sessão iniciada" }, 401)
     }
 
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error("Configuração Supabase incompleta na Edge Function.");
+      return reply({ error: "Serviço temporariamente indisponível" }, 503);
+    }
+
     const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      supabaseUrl,
+      serviceRoleKey,
       { auth: { autoRefreshToken: false, persistSession: false } },
     )
 
