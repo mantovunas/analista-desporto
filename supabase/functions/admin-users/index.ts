@@ -32,8 +32,8 @@ async function verifyAdminAuth(req: Request): Promise<{ userId: string; role: st
   const token = authHeader.slice(7)
   try {
     const supabaseAdmin = createClient(
-      "https://zpxnygxrunamgubnmhwi.supabase.co",
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpweG55Z3hydW5hbWd1Ym5taHdpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI5MDA5NSwiZXhwIjoyMTEyNDE2MDk1fQ.8x8KQv7X8Z9v9v9v9v9v9v9v9v9v9v9v9v9v9v9v9",
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
 
@@ -57,8 +57,8 @@ async function verifyAdminAuth(req: Request): Promise<{ userId: string; role: st
 }
 
 const supabaseAdmin = createClient(
-  "https://zpxnygxrunamgubnmhwi.supabase.co",
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpweG55Z3hydW5hbWd1Ym5taHdpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI5MDA5NSwiZXhwIjoyMTEyNDE2MDk1fQ.8x8KQv7X8Z9v9v9v9v9v9v9v9v9v9v9v9v9v9v9",
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   { auth: { persistSession: false } }
 )
 

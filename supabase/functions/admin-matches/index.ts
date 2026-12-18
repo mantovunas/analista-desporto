@@ -23,8 +23,8 @@ async function verifyAdminAuth(req: Request): Promise<{ userId: string; role: st
   try {
     const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.45.4")
     const supabaseAdmin = createClient(
-      "https://zpxnygxrunamgubnmhwi.supabase.co",
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpweG55Z3hydW5hbWd1Ym5taHdpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI5MDA5NSwiZXhwIjoyMTEyNDE2MDk1fQ.8x8KQv7X8Z9v9v9v9v9v9v9v9v9v9v9v9v9v9v9",
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
     const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
@@ -36,8 +36,8 @@ async function verifyAdminAuth(req: Request): Promise<{ userId: string; role: st
   } catch { return null }
 }
 
-const SUPABASE_URL = "https://zpxnygxrunamgubnmhwi.supabase.co"
-const SERVICE_ROLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpweG55Z3hydW5hbWd1Ym5taHdpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjI5MDA5NSwiZXhwIjoyMTEyNDE2MDk1fQ.8x8KQv7X8Z9v9v9v9v9v9v9v9v9v9v9v9v9v9v9"
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
 
 const supabaseAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
 
