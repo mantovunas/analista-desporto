@@ -39,16 +39,6 @@
   "vars": {
     "ENVIRONMENT": "production"
   },
-  "routes": [
-    {
-      "pattern": "analista-desporto.mantovunas.com/*",
-      "zone_name": "mantovunas.com"
-    },
-    {
-      "pattern": "www.analistadesporto.com/*",
-      "zone_name": "analistadesporto.com"
-    }
-  ],
   "pages": {
     "build": {
       "command": "node scripts/montar-site.mjs",
