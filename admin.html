@@ -33,7 +33,7 @@ button{font:inherit;font-weight:600;padding:9px 16px;border-radius:10px;border:1
 "use strict";
 const REPO = "mantovunas/analista-desporto";
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ha = (t) => {
   const ms = Date.now() - new Date(t).getTime(); if (isNaN(ms)) return "—";
   const m = Math.round(ms / 60000); if (m < 1) return "agora mesmo"; if (m < 60) return "há " + m + " min";
