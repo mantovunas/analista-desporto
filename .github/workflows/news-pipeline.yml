@@ -91,7 +91,7 @@ jobs:
           else
             git commit -m "📰 Atualização automática de notícias ($(date -u +'%Y-%m-%d %H:%M'))"
             git pull --rebase --autostash
-            git push --force-with-lease
+            git push
             echo "✅ Push concluído"
             # Commits feitos pelo Actions não disparam outros workflows:
             # pedimos o deploy do site à mão para as notícias novas aparecerem.
