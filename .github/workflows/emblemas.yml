@@ -28,12 +28,12 @@ jobs:
       - name: Instalar bibliotecas
         run: pip install requests pillow
       - name: Descarregar emblemas em falta
-        run: python scripts/emblemas_em_falta.py --max-tsdb "${{ github.event.inputs.max_tsdb || 150 }}"
+        run: python scripts/emblemas_em_falta.py --refazer scripts/emblemas_errados.txt --max-tsdb "${{ github.event.inputs.max_tsdb || 150 }}"
       - name: Guardar no repositório
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add icons
+          git add icons scripts/emblemas_errados.txt
           if git diff --cached --quiet; then
             echo "Nada de novo."
           else
