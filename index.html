@@ -5563,7 +5563,7 @@ document.querySelectorAll("nav button").forEach(btn=>btn.onclick=()=>{
 
 // ==================== AMIGOS - FANTASY LIGAS PRIVADAS ====================
 
-const AMIGOS_WORKER_URL = "fantasy-leagues.mantovunascomercial.workers.dev"; // TODO: substituir pelo teu Worker URL
+const AMIGOS_WORKER_URL = "https://fantasy-leagues.mantovunascomercial.workers.dev";
 const AMIGOS_KEY = "radar_amigos";
 
 // Load amigos data from localStorage
@@ -5588,10 +5588,21 @@ function saveAmigosData(data) {
 }
 
 async function amigosApi(endpoint, options = {}) {
+  const client = await initSupabase();
+  if (!client) throw new Error("Não foi possível inicializar a autenticação.");
+  const { data: { session }, error: sessionError } = await client.auth.getSession();
+  if (sessionError || !session?.access_token) {
+    throw new Error("A tua sessão expirou. Inicia sessão novamente.");
+  }
+
   const url = `${AMIGOS_WORKER_URL}${endpoint}`;
   const opts = {
-    headers: { 'Content-Type': 'application/json', ...options.headers },
-    ...options
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
+      ...options.headers
+    }
   };
   if (options.body && typeof options.body === 'object') {
     opts.body = JSON.stringify(options.body);
