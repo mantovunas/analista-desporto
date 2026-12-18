@@ -350,7 +350,8 @@ function getUserProfile() {
 
 function updateNavVisibility(permissions) {
   const navItems = document.querySelectorAll('.nav-item[data-section]');
-  const isAuthenticated = permissions.length > 0 && permissions !== DEFAULT_USER_ROLE;
+  const DEFAULT_USER_ROLE_FALLBACK = 'read_only';
+  const isAuthenticated = permissions.length > 0 && permissions !== (typeof DEFAULT_USER_ROLE !== 'undefined' ? DEFAULT_USER_ROLE : DEFAULT_USER_ROLE_FALLBACK);
 
   navItems.forEach(item => {
     const section = item.dataset.section;

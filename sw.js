@@ -40,6 +40,10 @@ self.addEventListener('activate', (event) => {
 
 function shouldCacheLong(request) {
   const url = new URL(request.url);
+  // Não cachear módulos ES (imports) que têm query string ou são módulos ES
+  if (url.search.includes('v=') || request.headers.get('Accept')?.includes('module')) {
+    return false;
+  }
   return CACHE_PATTERNS.some((pattern) => pattern.test(url.pathname));
 }
 

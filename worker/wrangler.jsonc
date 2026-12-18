@@ -1,0 +1,36 @@
+{
+  "name": "radar-golo",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "SITE": "https://analistadesporto.com",
+    "SITE_URL": "https://analistadesporto.com/analista-desporto/",
+    "MAX_SUBS": "300",
+    "MAX_IDS": "40"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "RG",
+      "id": "<KV_NAMESPACE_ID_RG>",
+      "preview_id": "<KV_PREVIEW_ID_RG>"
+    }
+  ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "routes": [
+    {
+      "pattern": "radar-golo.mantovunascomercial.workers.dev/*",
+      "zone_name": "mantovunascomercial.workers.dev"
+    },
+    {
+      "pattern": "notifications.analistadesporto.com/*",
+      "zone_name": "analistadesporto.com"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production"
+  }
+}

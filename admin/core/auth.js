@@ -4,8 +4,10 @@
  */
 
 import { initSupabase, getSupabase } from './api.js';
-import { ADMIN_ROLES, DEFAULT_USER_ROLE, hasPermission, getRoleLevel, canManageRole } from './config.js';
+import { ADMIN_ROLES, hasPermission, getRoleLevel, canManageRole } from './config.js';
 import { storage, generateId } from '../utils/helpers.js';
+
+const DEFAULT_USER_ROLE = 'read_only'; // Fallback if config.js export fails
 
 let currentUser = null;
 let currentSession = null;

@@ -363,7 +363,7 @@ async function handleConfig(req: Request, admin: { userId: string; role: string 
     return jsonResponse(data);
   }
 
-  if (req.method === 'PUT' && admin.role !== 'read_only' && admin.role !== 'moderator') {
+  if (req.method === 'PUT' && ['super_admin', 'admin'].includes(admin.role)) {
     let body: { key: string; value: unknown; description?: string };
     try {
       body = await req.json();

@@ -1,15 +1,59 @@
-
 {
   "name": "analista-desporto",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
   "build": {
     "command": "node scripts/montar-site.mjs"
   },
   "assets": {
     "directory": "./dist",
     "exclude": [
-      ".git/**"
-    ]
+      ".git/**",
+      "node_modules/**",
+      ".github/**",
+      "scripts/**",
+      "supabase/**",
+      "tests/**",
+      "playwright-report/**",
+      "test-results/**",
+      "*.md",
+      "*.py",
+      "*.json",
+      "!manifest.webmanifest",
+      "!*.png",
+      "!*.svg",
+      "!*.ico",
+      "!*.webp",
+      "!*.jpg",
+      "!*.jpeg",
+      "!*.xml"
+    ],
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "cache_control": {
+      "browser_ttl": 31536000,
+      "edge_ttl": 31536000,
+      "bypass_on_cookie": "cf-bypass-cache"
+    }
+  },
+  "vars": {
+    "ENVIRONMENT": "production"
+  },
+  "routes": [
+    {
+      "pattern": "analista-desporto.mantovunas.com/*",
+      "zone_name": "mantovunas.com"
+    },
+    {
+      "pattern": "www.analistadesporto.com/*",
+      "zone_name": "analistadesporto.com"
+    }
+  ],
+  "pages": {
+    "build": {
+      "command": "node scripts/montar-site.mjs",
+      "output_dir": "./dist"
+    }
   }
 }
-

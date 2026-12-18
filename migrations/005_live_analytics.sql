@@ -145,15 +145,15 @@ CREATE TABLE IF NOT EXISTS public.live_analytics_config (
 
 -- Configurações padrão
 INSERT INTO public.live_analytics_config (key, value, description) VALUES
-    ('heartbeat_interval_seconds', '15'::jsonb, 'Intervalo entre heartbeats do cliente (segundos)'),
-    ('session_timeout_seconds', '60'::jsonb, 'Tempo sem heartbeat para expirar sessão (segundos)'),
-    ('cleanup_interval_minutes', '5'::jsonb, 'Intervalo do job de limpeza (minutos)'),
+    ('heartbeat_interval_seconds', 15::jsonb, 'Intervalo entre heartbeats do cliente (segundos)'),
+    ('session_timeout_seconds', 60::jsonb, 'Tempo sem heartbeat para expirar sessão (segundos)'),
+    ('cleanup_interval_minutes', 5::jsonb, 'Intervalo do job de limpeza (minutos)'),
     ('snapshot_intervals_seconds', '[300, 900, 1800, 3600]'::jsonb, 'Intervalos para snapshots históricos (segundos): 5m, 15m, 30m, 1h'),
-    ('snapshot_retention_days', '30'::jsonb, 'Retenção de snapshots (dias)'),
-    ('presence_enabled', 'true'::jsonb, 'Ativa/desativa o sistema de presence tracking'),
-    ('track_admins_separately', 'true'::jsonb, 'Tracking separado de admins (não contam em métricas públicas)'),
-    ('anonymize_ips', 'true'::jsonb, 'Anonimizar IPs (não armazenar IP bruto)'),
-    ('require_consent', 'true'::jsonb, 'Requer consentimento para tracking (respeitar GDPR)')
+    ('snapshot_retention_days', 30::jsonb, 'Retenção de snapshots (dias)'),
+    ('presence_enabled', true::jsonb, 'Ativa/desativa o sistema de presence tracking'),
+    ('track_admins_separately', true::jsonb, 'Tracking separado de admins (não contam em métricas públicas)'),
+    ('anonymize_ips', true::jsonb, 'Anonimizar IPs (não armazenar IP bruto)'),
+    ('require_consent', true::jsonb, 'Requer consentimento para tracking (respeitar GDPR)')
 ON CONFLICT (key) DO NOTHING;
 
 -- ============================================================
@@ -171,7 +171,7 @@ CREATE POLICY "Admins can view all presences"
         EXISTS (
             SELECT 1 FROM public.fg_perfis
             WHERE utilizador = auth.uid()
-            AND role IN ('super_admin', 'admin', 'moderator')
+            AND COALESCE(role, 'read_only') IN ('super_admin', 'admin', 'moderator')
         )
     );
 
@@ -194,7 +194,7 @@ CREATE POLICY "Admins can update presences"
         EXISTS (
             SELECT 1 FROM public.fg_perfis
             WHERE utilizador = auth.uid()
-            AND role IN ('super_admin', 'admin')
+            AND COALESCE(role, 'read_only') IN ('super_admin', 'admin')
         )
     );
 
@@ -208,7 +208,7 @@ CREATE POLICY "Admins can view analytics snapshots"
         EXISTS (
             SELECT 1 FROM public.fg_perfis
             WHERE utilizador = auth.uid()
-            AND role IN ('super_admin', 'admin', 'moderator', 'read_only')
+            AND COALESCE(role, 'read_only') IN ('super_admin', 'admin', 'moderator', 'read_only')
         )
     );
 
@@ -222,7 +222,7 @@ CREATE POLICY "Admins can manage analytics config"
         EXISTS (
             SELECT 1 FROM public.fg_perfis
             WHERE utilizador = auth.uid()
-            AND role IN ('super_admin', 'admin')
+            AND COALESCE(role, 'read_only') IN ('super_admin', 'admin')
         )
     );
 
@@ -673,6 +673,17 @@ $$;
 -- Publicar mudanças em live_presences para realtime (apenas para admins via filtros)
 ALTER PUBLICATION supabase_realtime ADD TABLE public.live_presences;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.live_analytics_snapshots;
+
+-- ============================================================
+-- Índices Adicionais
+-- ============================================================
+
+-- Índice composto para queries de sessões ativas por tipo
+CREATE INDEX IF NOT EXISTS idx_live_presences_type_active
+    ON public.live_presences (visitor_type, is_active) WHERE is_active = true;
+
+-- Garantir que fg_perfis tem coluna role (aplicar antes das RLS policies)
+ALTER TABLE public.fg_perfis ADD COLUMN IF NOT EXISTS role text DEFAULT 'read_only';
 
 -- ============================================================
 -- Comentários de documentação

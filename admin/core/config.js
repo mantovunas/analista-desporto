@@ -128,7 +128,7 @@ export const ADMIN_ROLES = {
 };
 
 // Default role for new users
-export const DEFAULT_USER_ROLE = 'user';
+export const DEFAULT_USER_ROLE = 'read_only';
 
 // Permission checking helper
 export function hasPermission(userRole, permission) {
@@ -143,7 +143,15 @@ export function getRoleLevel(role) {
 }
 
 export function canManageRole(currentUserRole, targetRole) {
-  return getRoleLevel(currentUserRole) > getRoleLevel(targetRole);
+  const currentLevel = getRoleLevel(currentUserRole);
+  const targetLevel = getRoleLevel(targetRole);
+
+  // Super admin não pode gerir outros super admins (previne auto-promoção)
+  if (currentUserRole === 'super_admin' && targetRole === 'super_admin') {
+    return false;
+  }
+
+  return currentLevel > targetLevel;
 }
 
 // UI Configuration

@@ -1,0 +1,32 @@
+{
+  "name": "radar-golo-fantasy",
+  "main": "fantasy-leagues.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "ALLOWED_ORIGIN": "https://analistadesporto.com"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "FANTASY_KV",
+      "id": "<KV_NAMESPACE_ID_FANTASY>",
+      "preview_id": "<KV_PREVIEW_ID_FANTASY>"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "SUPABASE_URL": "https://zpxnygxrunamgubnmhwi.supabase.co",
+    "SUPABASE_SERVICE_ROLE_KEY": "<SUPABASE_SERVICE_ROLE_KEY>"
+  },
+  "routes": [
+    {
+      "pattern": "radar-golo-fantasy.mantovunascomercial.workers.dev/*",
+      "zone_name": "mantovunascomercial.workers.dev"
+    },
+    {
+      "pattern": "fantasy.analistadesporto.com/*",
+      "zone_name": "analistadesporto.com"
+    }
+  ]
+}

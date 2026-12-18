@@ -564,14 +564,22 @@ export function getCacheStats() {
 // Live Analytics RPC Functions
 // ============================================================
 
+function getSupabaseClient() {
+  const client = getSupabase();
+  if (!client) throw new Error('Supabase client not initialized');
+  return client;
+}
+
 export async function liveGetCurrentMetrics() {
-  const { data, error } = await supabase.rpc('live_get_current_metrics');
+  const client = getSupabaseClient();
+  const { data, error } = await client.rpc('live_get_current_metrics');
   if (error) throw error;
   return data;
 }
 
 export async function liveGetSnapshots(windowLabel, limit = 100) {
-  const { data, error } = await supabase.rpc('live_get_snapshots', {
+  const client = getSupabaseClient();
+  const { data, error } = await client.rpc('live_get_snapshots', {
     p_window_label: windowLabel,
     p_limit: limit
   });
@@ -580,7 +588,8 @@ export async function liveGetSnapshots(windowLabel, limit = 100) {
 }
 
 export async function liveGetRecentCounts(minutes = [5, 15, 30, 60]) {
-  const { data, error } = await supabase.rpc('live_get_recent_counts', {
+  const client = getSupabaseClient();
+  const { data, error } = await client.rpc('live_get_recent_counts', {
     p_minutes: minutes
   });
   if (error) throw error;
@@ -588,13 +597,15 @@ export async function liveGetRecentCounts(minutes = [5, 15, 30, 60]) {
 }
 
 export async function liveCleanupExpiredSessions() {
-  const { data, error } = await supabase.rpc('live_cleanup_expired_sessions');
+  const client = getSupabaseClient();
+  const { data, error } = await client.rpc('live_cleanup_expired_sessions');
   if (error) throw error;
   return data;
 }
 
 export async function liveGenerateSnapshot(windowLabel = '5m', windowSeconds = 300) {
-  const { data, error } = await supabase.rpc('live_generate_snapshot', {
+  const client = getSupabaseClient();
+  const { data, error } = await client.rpc('live_generate_snapshot', {
     p_window_label: windowLabel,
     p_window_seconds: windowSeconds
   });
