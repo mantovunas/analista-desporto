@@ -309,8 +309,8 @@ function validateTeamData(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     return { valid: false, error: "Dados da equipa inválidos." };
   }
-  if (!Array.isArray(data.players) || data.players.length > 11) {
-    return { valid: false, error: "A lista de jogadores é inválida (máx. 11)." };
+  if (!Array.isArray(data.players) || data.players.length !== 11) {
+    return { valid: false, error: "A equipa tem de ter exatamente 11 jogadores." };
   }
 
   let totalPrice = 0;
@@ -342,8 +342,8 @@ function validateTeamData(data) {
     if (posCount[position] < minimums[position]) return { valid: false, error: `Mínimo ${minimums[position]} ${position}.` };
     if (posCount[position] > maximums[position]) return { valid: false, error: `Máx. ${maximums[position]} ${position}.` };
   }
-  if (data.captainId != null && !ids.has(String(data.captainId))) {
-    return { valid: false, error: "O capitão tem de pertencer à equipa." };
+  if (data.captainId == null || !ids.has(String(data.captainId))) {
+    return { valid: false, error: "Escolhe um capitão que pertença à equipa." };
   }
   return { valid: true };
 }
