@@ -20,10 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    env:
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL }}
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -52,6 +48,9 @@ jobs:
           python scripts/fetch-news.py
 
       - name: Process News (IA)
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL }}
         run: |
           echo "🤖 A processar notícias com OpenRouter..."
           python scripts/process-news.py
