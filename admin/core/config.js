@@ -6,7 +6,7 @@
 // Supabase Configuration (public anon key - safe for browser)
 export const SUPABASE_CONFIG = {
   url: 'https://zpxnygxrunamgubnmhwi.supabase.co',
-  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpweG55Z3hydW5hbWd1Ym5taHdpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTAwOTUsImV4cCI6MjExMTg2NjA5NX0.hPo_eyWigNvuuFDLEXegmsSOHE7F_3hHbPXEqR4Qwcc'
+  anonKey: 'sb_publishable_QR2pJL9IYDx6vWzVFm0Hag_Zv5TS-Fj'
 };
 
 // API Endpoints
