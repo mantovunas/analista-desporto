@@ -180,11 +180,39 @@ def main():
     ap.add_argument("--dry", action="store_true", help="só lista o que falta")
     ap.add_argument("--max-tsdb", type=int, default=150, help="máximo de pesquisas na TheSportsDB por execução")
     ap.add_argument("--max-espn-extra", type=int, default=600, help="máximo de emblemas extra vindos das listas da ESPN")
+    ap.add_argument("--refazer", help="ficheiro com emblemas errados: linhas 'nome do ficheiro | nome a procurar'")
     ap.add_argument("--so-ligas", action="store_true")
     ap.add_argument("--so-clubes", action="store_true")
     a = ap.parse_args()
     CLUBES.mkdir(parents=True, exist_ok=True); LIGAS.mkdir(parents=True, exist_ok=True)
     rel = {"clubes_novos": [], "clubes_sem_correspondencia": [], "clubes_ambiguos": [], "ligas_novas": [], "ligas_sem_emblema": [], "erros": []}
+
+    # ===== emblemas errados: descarrega de novo (só nome exato) ou apaga, para ficarem as iniciais =====
+    if a.refazer and not a.dry and Path(a.refazer).exists():
+        linhas = [l.strip() for l in Path(a.refazer).read_text(encoding="utf-8").splitlines() if l.strip() and not l.strip().startswith("#")]
+        if linhas:
+            idx_r, _eq = indice_espn(sorted(set(LIGAS_ESPN.values())))
+            for l in linhas:
+                fich, _, procura = [x.strip() for x in l.partition("|")]
+                if fich.startswith("liga:"):      # emblema de liga errado: apaga, e a parte das ligas descarrega o certo
+                    nome_l = fich[5:].strip()
+                    for ext in (".png", ".webp"): (LIGAS / (nome_l + ext)).unlink(missing_ok=True)
+                    rel.setdefault("refeitos", []).append("liga " + nome_l); continue
+                procura = procura or fich
+                url = None
+                urls = idx_r.get(core(procura))
+                if urls and len(urls) == 1 and not ambiguo(procura): url = next(iter(urls))
+                if not url:
+                    url = tsdb_procura(procura); time.sleep(2.5)
+                dados = baixa_img(url) if url else None
+                try:
+                    if not dados: raise ValueError("sem correspondência exata")
+                    processa(dados, 128, dest_base=CLUBES / fich); rel.setdefault("refeitos", []).append(fich)
+                except Exception:
+                    for ext in (".png", ".webp"):
+                        (CLUBES / (fich + ext)).unlink(missing_ok=True)
+                    rel.setdefault("apagados_errados", []).append(fich)
+            Path(a.refazer).write_text("# Emblemas errados: uma linha por clube, no formato:  nome do ficheiro | nome a procurar\n", encoding="utf-8")
 
     # ===== clubes =====
     if not a.so_ligas:
@@ -265,7 +293,7 @@ def main():
                 rel["erros"].append(f"liga {nome}: {e}")
 
     # ===== índice =====
-    if not a.dry and (rel["clubes_novos"] or a.so_ligas is False):
+    if not a.dry and (rel["clubes_novos"] or rel.get("refeitos") or rel.get("apagados_errados") or a.so_ligas is False):
         sys.path.insert(0, str(ROOT / "scripts"))
         import regenerar_index; regenerar_index.main()
 
@@ -278,7 +306,7 @@ def main():
     L.append(f"- Clubes novos: **{len(rel['clubes_novos'])}** · Ligas/competições novas: **{len(rel['ligas_novas'])}**")
     L.append(f"- Clubes sem correspondência exata (ficam com iniciais): {len(rel['clubes_sem_correspondencia'])}")
     L.append(f"- Nomes ambíguos ignorados de propósito: {len(rel['clubes_ambiguos'])}")
-    for t, k in (("Clubes novos", "clubes_novos"), ("Ligas novas", "ligas_novas"), ("Ligas sem emblema", "ligas_sem_emblema"),
+    for t, k in (("Emblemas errados refeitos", "refeitos"), ("Emblemas errados apagados (ficam iniciais)", "apagados_errados"), ("Clubes novos", "clubes_novos"), ("Ligas novas", "ligas_novas"), ("Ligas sem emblema", "ligas_sem_emblema"),
                  ("Sem correspondência", "clubes_sem_correspondencia"), ("Ambíguos", "clubes_ambiguos"), ("Erros", "erros")):
         if rel[k]: L += ["", f"### {t}"] + [f"- {x}" for x in rel[k][:200]]
     txt = "\n".join(L); print(txt)
