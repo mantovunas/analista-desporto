@@ -1,6 +1,6 @@
 {
-  "atualizado": "2026-12-17T11:49:20+00:00",
-  "pedidos": 315,
+  "atualizado": "2026-12-18T11:29:59+00:00",
+  "pedidos": 313,
   "ligas": {
     "Liga Portugal 2": {
       "jogos": 306,
@@ -122,13 +122,13 @@
     },
     "Liga Escocesa": {
       "jogos": 198,
-      "futuros": 90,
+      "futuros": 93,
       "ultimo_jogo": "2027-04-10",
       "fonte": "TheSportsDB",
       "acao": "atualizado",
       "tentativas": [
         "ESPN: 3 jogos (0 futuros)",
-        "TheSportsDB: 198 jogos (90 futuros)"
+        "TheSportsDB: 198 jogos (93 futuros)"
       ]
     },
     "Liga Belga": {
