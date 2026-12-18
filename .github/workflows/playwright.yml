@@ -4,6 +4,8 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+permissions:
+  contents: read
 jobs:
   test:
     timeout-minutes: 60
@@ -15,6 +17,8 @@ jobs:
         node-version: lts/*
     - name: Install dependencies
       run: npm ci
+    - name: Auditar dependências npm
+      run: npm audit --audit-level=high
     - name: Verificar sintaxe JavaScript da Fantasy
       run: |
         node --check fantasy.js
