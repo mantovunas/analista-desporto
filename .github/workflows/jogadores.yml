@@ -19,8 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120  # 2 horas (suficiente para 5.000 pedidos com pausas)
 
-    env:
-      BZZOIRO_TOKEN: ${{ secrets.BZZOIRO_TOKEN }}
 
     steps:
       - name: Checkout repository
@@ -53,6 +51,8 @@ jobs:
           echo "✅ Token presente"
 
       - name: Executar recolha de plantéis
+        env:
+          BZZOIRO_TOKEN: ${{ secrets.BZZOIRO_TOKEN }}
         run: |
           echo "🚀 A iniciar recolha de plantéis (Premier League)..."
           python scripts/jogadores.py
