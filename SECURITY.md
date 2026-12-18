@@ -46,6 +46,8 @@ O Worker valida o bearer token no Supabase e verifica a propriedade da equipa no
 
 As alterações no ficheiro do Worker não o publicam automaticamente. Confirmar o processo de deploy do Worker antes de o atualizar em produção.
 
+O Worker legado usa KV para guardar ligas. KV não fornece uma operação atómica de contador adequada a rate limiting rigoroso. **Esta versão ainda não tem rate limiting robusto por IP no Worker**; configurar Cloudflare Rate Limiting ou Durable Objects antes de expor amplamente estas rotas. O limite SQL da Fantasy é por utilizador autenticado, não por IP.
+
 ## Fantasy — migração SQL
 
 A migração `supabase/migrations/20261218_security_hardening_fantasy.sql`:
@@ -64,6 +66,8 @@ A migração `supabase/migrations/20261218_security_hardening_fantasy.sql`:
 5. Depois de aplicar, testar criar liga, entrar numa liga válida, código inválido, limite de tentativas, sair de liga e classificações.
 
 A função `fg_entrar_liga` passa a devolver um objeto JSON com a propriedade `erro` para erros de validação/limite. O frontend foi atualizado para apresentar essa mensagem.
+
+A classificação geral pública inclui atualmente o UUID de cada utilizador no JSON, usado pelo frontend como identificador ao pedir a visualização de equipas. O UUID não é um token de autenticação, mas continua a ser um identificador pessoal pseudónimo exposto publicamente; a remoção exige adaptar o fluxo de visualização de equipas.
 
 ## Domínio, CORS e headers
 
@@ -90,6 +94,7 @@ Se o projeto migrar para autenticação baseada em cookies enviados automaticame
 - Alterações ainda não integradas em `main`.
 - Testes automatizados do Worker adicionados à pipeline.
 - A auditoria npm e os testes Playwright são executados pela pipeline do PR.
+- A página `admin.html` existente é um painel de estado de leitura; não é uma consola administrativa com permissões de escrita. Esta branch não implementa ainda roles de administrador nem um Admin Dashboard.
 - A migração SQL não foi aplicada.
 - A publicação do Worker e da Edge Function não foi efetuada por esta alteração.
 - A configuração real de secrets, RLS, Auth, Cloudflare e headers HTTP precisa de verificação no ambiente de produção.
