@@ -674,7 +674,7 @@ body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
      NOTA: Google Fonts CSS não usa SRI pois o conteúdo pode mudar.
      ATENÇÃO: hashes abaixo são placeholders - substituir pelos reais em produção. -->
 <script src="config.js"></script>
-<script src="fallbacks.js?v=20261223"></script>
+<script src="fallbacks.js?v=20261224"></script>
 </head>
 <body>
 <div class="wrap">
@@ -1904,130 +1904,6 @@ function preloadClubIcons(teams) {
   });
 }
 
-/* ---------- Ícones das competições (WebP em /icons/leagues/) ---------- */
-const ICON_BASE_LEAGUES = "icons/leagues/";
-
-function leagueIconFileName(leagueName) {
-  // Normaliza para nome de ficheiro
-  return leagueName.trim()
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[/\\:*?"<>|]/g, "")
-    .replace(/[._-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim() + ".webp";
-}
-
-/* Mapa de aliases: nome normalizado -> nome real do ficheiro (sem .webp) */
-const LEAGUE_ICON_ALIASES = {
-  // UEFA Competitions
-  "liga dos campeões": "liga_dos_campeoes",
-  "liga europa": "liga_europa",
-  "liga conferência": "liga_conferencia",
-  "liga das nações": "liga_das_nacoes",
-
-  // Top 5 Leagues
-  "premier league": "premier_league",
-  "la liga": "la_liga",
-  "serie a": "serie_a",
-  "bundesliga": "bundesliga",
-  "ligue 1": "ligue_1",
-
-  // Portugal
-  "liga portugal": "liga_portugal",
-  "liga portugal 2": "liga_portugal_2",
-
-  // Other Major Leagues
-  "eredivisie": "eredivisie",
-  "championship": "championship",
-  "brasileirão": "brasileirao",
-  "liga argentina": "liga_argentina",
-  "liga turca": "liga_turca",
-  "liga belga": "liga_belga",
-  "liga escocesa": "liga_escocesa",
-  "mls": "mls",
-  "2. bundesliga": "2_bundesliga",
-  "liga 3": "liga_3",
-
-  // National Cups
-  "taça de portugal": "taca_de_portugal",
-  "taça da liga": "taca_da_liga",
-  "taça de inglaterra": "taca_de_inglaterra",
-  "taça da liga inglesa": "taca_da_liga_inglesa",
-  "taça de espanha": "taca_de_espanha",
-  "taça de itália": "taca_de_italia",
-  "taça da alemanha": "taca_da_alemanha",
-  "taça de frança": "taca_de_franca",
-};
-
-function leagueIconUrl(leagueName) {
-  const normalized = leagueName.trim()
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-
-  let actualFile = LEAGUE_ICON_ALIASES[normalized];
-
-  if (!actualFile) {
-    // Try variations
-    const variations = [
-      normalized,
-      normalized.replace(/\btaça\b/g, "taca").trim(),
-      normalized.replace(/\bliga\b/g, "").trim(),
-      normalized.replace(/\bde\b/g, "").trim(),
-      normalized.replace(/\bda\b/g, "").trim(),
-      normalized.replace(/\bdo\b/g, "").trim(),
-    ];
-
-    for (const v of variations) {
-      if (LEAGUE_ICON_ALIASES[v]) {
-        actualFile = LEAGUE_ICON_ALIASES[v];
-        break;
-      }
-    }
-  }
-
-  return ICON_BASE_LEAGUES + encodeURIComponent((actualFile || normalized) + ".webp");
-}
-
-function leagueIconImg(leagueName, size = 28, options = {}) {
-  const url = leagueIconUrl(leagueName);
-  const { noBg = true, radius, shadow, noWrap = false, lazy = true } = options;
-  const effectiveRadius = noBg ? 0 : (radius ?? 6);
-  const effectiveShadow = noBg ? false : (shadow ?? true);
-  const bgStyle = noBg ? '' : `background:var(--card);`;
-  const borderStyle = noBg ? '' : `border:1px solid var(--line);`;
-  const radiusStyle = `border-radius:${effectiveRadius}px;`;
-  const shadowStyle = effectiveShadow ? 'box-shadow:0 1px 2px rgba(0,0,0,.08);' : '';
-  const loadingAttr = lazy ? 'loading="lazy" decoding="async"' : '';
-  const imgStyle = `width:${size}px;height:${size}px;${radiusStyle}object-fit:contain;${bgStyle}${borderStyle}${shadowStyle}`;
-
-  // Placeholder com iniciais da competição
-  const initials = leagueName
-    .split(' ')
-    .map(w => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 3);
-  const placeholderStyle = `width:${size}px;height:${size}px;${radiusStyle}background:var(--line);display:none;align-items:center;justify-content:center;color:var(--muted);font-weight:700;font-size:${Math.max(10, size * 0.35)}px;`;
-  const onError = `this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';`;
-
-  if (noWrap) {
-    return `<img src="${url}" class="league-icon" alt="${escHtml(leagueName)}" style="${imgStyle}" ${loadingAttr} onerror="${onError}"><span class="league-placeholder" style="${placeholderStyle}" aria-hidden="true">${escHtml(initials)}</span>`;
-  }
-  return `<span class="league-icon-wrap" style="display:inline-flex;align-items:center;vertical-align:middle;line-height:0;position:relative"><img src="${url}" class="league-icon" alt="${escHtml(leagueName)}" style="${imgStyle}" ${loadingAttr} onerror="${onError}"><span class="league-placeholder" style="${placeholderStyle}" aria-hidden="true">${escHtml(initials)}</span></span>`;
-}
-
-// Pré-carrega ícones de competições
-function preloadLeagueIcons(leagues) {
-  const seen = new Set();
-  leagues.forEach(l => {
-    const k = l.trim();
-    if (!seen.has(k)) { seen.add(k); new Image().src = leagueIconUrl(k); }
-  });
-}
-
 /* ---------- Fotos de jogadores (Bzzoiro) ---------- */
 // Cache dos jogadores carregados
 let JOGADORES_CACHE = null;
@@ -2956,7 +2832,7 @@ function renderHoje(P){
     const porLigaHoje=new Map();
     todosComPrevisao.forEach(r=>{const l=ligaCanon(r.liga);(porLigaHoje.get(l)||porLigaHoje.set(l,[]).get(l)).push(r)});
     h+=`<h2>Jogos de ${esc(nomeDia)} (${todosComPrevisao.length} ${todosComPrevisao.length===1?"jogo":"jogos"})</h2>`+[...porLigaHoje.keys()].sort(ligaCmp).map(l=>
-      `<h3 class="liga-h" style="display:flex;align-items:center;gap:8px">${leagueIconImg(l, 24, {noWrap:true})}${esc(l||"Outros jogos")}</h3>`+porLigaHoje.get(l).map(gameCard).join("")).join("");
+      `<h3 class="liga-h">${esc(l||"Outros jogos")}</h3>`+porLigaHoje.get(l).map(gameCard).join("")).join("");
   } else {
     h+=empty("Não há jogos agendados em "+nomeDia+" nas competições que seguimos (pausa de calendário ou jogos ainda por marcar).");
   }
@@ -3047,7 +2923,7 @@ function renderPlacar(PL){
   let x=`<div class="lead" style="padding-bottom:6px"><div class="k"><span style="color:var(--bad)">● Agora a decorrer</span></div><div class="big"><span class="n" style="font-size:clamp(90px,28vw,150px)">${J.length}</span></div><div class="cap">${J.length===1?"jogo":"jogos"} em direto</div></div>`;
 
   for(const l of sortedLeagues){
-    x+=`<h2 style="display:flex;align-items:center;gap:8px">${leagueIconImg(l, 24, {noWrap:true})}${esc(l)}</h2><div class="card">`+byL[l].map(j=>{
+    x+=`<h2>${esc(l)}</h2><div class="card">`+byL[l].map(j=>{
       const t=new Date(j.inicio_utc);
       const st=esp?(j.ht?"Intervalo":`<b style="color:var(--bad)">${esc(j.relogio)}</b>`):(j.estado==="HT"?"Intervalo":"Em jogo");
       const att=esp&&j.id?` data-ev="${esc(j.id)}" data-slug="${esc(j.slug)}" style="cursor:pointer"`:"";
@@ -3507,7 +3383,7 @@ function renderLigas(){
   // Dois grupos (Ligas | Taças e Europa) para a lista de botões não ficar enorme
   const ehTaca=l=>/^Taça/.test(l)||["Liga dos Campeões","Liga Europa","Liga Conferência"].includes(l);
   const ligasL=ligas.filter(l=>!ehTaca(l)), ligasT=ligas.filter(ehTaca);
-  const chipHtml=(l,g)=>`<button class="liga-chip" data-g="${g}" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px">${leagueIconImg(l, 18, {noWrap:true, noBg:false, radius:4})}${escHtml(l)}</button>`;
+  const chipHtml=(l,g)=>`<button class="liga-chip" data-g="${g}" data-liga="${escHtml(l)}" style="flex:0 0 auto;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">${escHtml(l)}</button>`;
   h += `<div class="card" style="margin-bottom:16px">
     ${ligasT.length&&ligasL.length?`<div id="ligasGrupos" style="display:flex;gap:8px;margin-bottom:10px"><button class="liga-grupo active" data-g="L" style="flex:1;padding:10px 14px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Ligas <span class="muted">(${ligasL.length})</span></button><button class="liga-grupo" data-g="T" style="flex:1;padding:10px 14px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer">Taças e Europa <span class="muted">(${ligasT.length})</span></button></div>`:""}
     <div id="ligasFilterChips" style="display:flex;gap:8px;flex-wrap:wrap;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none">
@@ -3560,7 +3436,7 @@ function renderLigas(){
         const isHoje = jogosLiga.some(j => dayKey(new Date(j.inicio_utc)) === dayKey(new Date()));
 
         h += `<h2 style="margin:20px 0 10px;display:flex;justify-content:space-between;align-items:center">
-          <span style="font-weight:800;color:${isHoje ? 'var(--accent)' : 'var(--ink)'};display:flex;align-items:center;gap:8px">${leagueIconImg(liga, 24, {noWrap:true})}${esc(liga)}${isHoje ? ' (Hoje)' : ''}</span>
+          <span style="font-weight:800;color:${isHoje ? 'var(--accent)' : 'var(--ink)'}">${esc(liga)}${isHoje ? ' (Hoje)' : ''}</span>
           <span style="font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap">${jogosLiga.length} jogo${jogosLiga.length!==1?'s':''} · até ${new Date(jogosLiga[jogosLiga.length-1].inicio_utc).toLocaleDateString('pt-PT',{day:'numeric',month:'short',year:'numeric',timeZone:TZ})}</span>
         </h2>`;
 
@@ -5878,23 +5754,24 @@ async function amigosOpenTeamEditor() {
   scan();
 })();
 </script>
-<script src="penaltis.js?v=20261223"></script>
-<script src="fotos.js?v=20261223"></script>
-<script src="resultados.js?v=20261223"></script>
-<script src="ficha.js?v=20261223"></script>
-<script src="homem.js?v=20261223"></script>
-<script src="fantasy/fantasy.js?v=20261223"></script>
-<script src="tacas.js?v=20261223"></script>
-<script src="emblemas-fix.js?v=20261223"></script>
-<script src="emblemas-seguro.js?v=20261223"></script>
-<script src="noticias-pt.js?v=20261223"></script>
-<script src="liga23.js?v=20261223"></script>
-<script src="equipa.js?v=20261223"></script>
-<script src="epoca.js?v=20261223"></script>
-<script src="pesquisa.js?v=20261223"></script>
-<script src="perfil.js?v=20261223"></script>
-<script src="ajustes.js?v=20261223"></script>
-<script src="anuncios.js?v=20261223"></script>
+<script src="penaltis.js?v=20261224"></script>
+<script src="fotos.js?v=20261224"></script>
+<script src="resultados.js?v=20261224"></script>
+<script src="ficha.js?v=20261224"></script>
+<script src="homem.js?v=20261224"></script>
+<script src="fantasy/fantasy.js?v=20261224"></script>
+<script src="tacas.js?v=20261224"></script>
+<script src="emblemas-fix.js?v=20261224"></script>
+<script src="emblemas-seguro.js?v=20261224"></script>
+<script src="noticias-pt.js?v=20261224"></script>
+<script src="liga23.js?v=20261224"></script>
+<script src="equipa.js?v=20261224"></script>
+<script src="epoca.js?v=20261224"></script>
+<script src="pesquisa.js?v=20261224"></script>
+<script src="perfil.js?v=20261224"></script>
+<script src="ajustes.js?v=20261224"></script>
+<script src="anuncios.js?v=20261224"></script>
+<script src="reportar.js?v=20261224"></script>
 <link rel="stylesheet" href="tema-suave.css?v=20261219">
 
 </body>

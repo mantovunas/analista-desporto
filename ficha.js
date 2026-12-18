@@ -193,10 +193,11 @@
     if (!ev && g && g.id && g.slug && !/^ts/.test(String(g.id))) ev = { id: g.id, slug: g.slug };
     var vezes = 0;
     async function lerEspn() {
-      if (!ev && !(g && g.tsid) && window.__acharEventoEspn && g) { var ach = await window.__acharEventoEspn(g); if (ach) ev = ach; }
+      if (!ev && window.__acharEventoEspn && g) { var ach = await window.__acharEventoEspn(g); if (ach) ev = ach; }
       var box = document.getElementById("fjOnze"); if (!box) { clearInterval(FICHA_T); return; }
       var tsid = (ev && ev.tsid) || (g && g.tsid);
       if (tsid && !(ev && ev.id) && window.__tsdbFicha) {
+        /* só chega aqui se a ESPN não tem este jogo */
         var T = await window.__tsdbFicha(tsid, casa, fora);
         var lv0 = document.getElementById("fjLive");
         if (lv0) lv0.innerHTML = T.live || '<div class="card muted" style="margin-top:12px">Para este jogo ainda não há estatísticas em direto (a fonte gratuita nem sempre as tem em jogos destas competições).</div>';
@@ -226,8 +227,8 @@
         box.innerHTML = px ? px + suplentes(rh, ra, short(casa), short(fora)) : '<span class="muted">O onze ainda não foi divulgado. Costuma sair cerca de 1 hora antes do jogo.</span>';
         if (px) box.style.padding = "8px 0 30px";
         /* taças: se a ESPN não tem onze/estatísticas, tenta a TheSportsDB */
-        if ((!px || !lv || !lh0) && window.__tsdbAchar && window.__tsdbFicha && es.t !== "pre") {
-          var tid = await window.__tsdbAchar({ casa: casa, fora: fora, liga: lg, inicio_utc: iniISO });
+        if ((!px || !lv || !lh0) && window.__tsdbFicha && es.t !== "pre") {
+          var tid = (g && g.tsid) || (window.__tsdbAchar ? await window.__tsdbAchar({ casa: casa, fora: fora, liga: lg, inicio_utc: iniISO }) : null);
           if (tid) {
             var T2 = await window.__tsdbFicha(tid, casa, fora);
             if (!px && T2.onze) { box = document.getElementById("fjOnze"); if (box) { box.classList.remove("muted"); box.innerHTML = T2.onze; } }
@@ -300,30 +301,94 @@
     var A = col(rh, hn), B = col(ra, an);
     return A || B ? '<details open class="card" style="margin-top:10px"><summary><b>Suplentes ▾</b></summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;font-size:13px">' + A + B + "</div></details>" : "";
   };
+  /* junta os lances de todas as fontes que a ESPN tem (keyEvents, details do cabeçalho, jogadas dos plantéis) */
+  function lancesEspn(js, Hc) {
+    var comp = ((js.header || {}).competitions || [{}])[0] || {}, out = [], vistos = {};
+    function lado(e) { var id = e.team && e.team.id != null ? String(e.team.id) : ""; return id && Hc.team && id === String(Hc.team.id) ? "c" : (id ? "f" : ""); }
+    function tipo(e) {
+      var t = String((e.type || {}).text || "").toLowerCase();
+      if (e.redCard || /red/.test(t)) return "red";
+      if (e.yellowCard || /yellow/.test(t)) return "yellow";
+      if (e.ownGoal || /own goal/.test(t)) return "og";
+      if (e.penaltyKick && e.scoringPlay) return "pen";
+      if (e.scoringPlay || /goal/.test(t)) return "goal";
+      if (/penalty/.test(t)) return "pen";
+      return "";
+    }
+    function add(e, nomeJog) {
+      var t = tipo(e); if (!t) return;
+      var min = (e.clock && e.clock.displayValue) || (e.time && e.time.displayValue) || "";
+      var nm = nomeJog || (((e.athletesInvolved || e.participants || [])[0]) || {}).displayName || ((((e.participants || [])[0]) || {}).athlete || {}).displayName || "";
+      var k = t + "|" + min + "|" + String(nm).toLowerCase() + "|" + lado(e);
+      if (vistos[k]) return; vistos[k] = 1;
+      out.push({ t: t, min: min, nome: nm, lado: lado(e), txt: e.shortText || e.text || "", shoot: !!e.shootout || /shootout/i.test((e.type || {}).text || "") });
+    }
+    (js.keyEvents || []).forEach(function (e) { add(e); });
+    (comp.details || []).forEach(function (e) { add(e); });
+    /* cartões/golos por jogador (plantéis) quando as listas acima vêm vazias */
+    (js.rosters || []).forEach(function (r) {
+      var ld = r.homeAway === "home" ? "c" : "f";
+      (r.roster || []).forEach(function (p) {
+        (p.plays || []).forEach(function (x) {
+          var t = x.redCard ? "red" : x.yellowCard ? "yellow" : (x.scoringPlay ? (x.ownGoal ? "og" : x.penaltyKick ? "pen" : "goal") : "");
+          if (!t) return;
+          var min = (x.clock && x.clock.displayValue) || "", nm = (p.athlete || {}).displayName || (p.athlete || {}).shortName || "";
+          var k = t + "|" + min + "|" + nm.toLowerCase() + "|" + ld;
+          var k2 = t + "|" + min + "|" + nm.toLowerCase() + "|";
+          if (vistos[k] || vistos[k2]) return; vistos[k] = 1;
+          /* já existe o mesmo lance vindo de outra fonte (nome com outra grafia)? compara pelo minuto e tipo */
+          if (out.some(function (o) { return o.t === t && o.min === min && o.lado === ld; })) return;
+          out.push({ t: t, min: min, nome: nm, lado: ld, txt: "", shoot: false });
+        });
+      });
+    });
+    out.sort(function (a, b) { return (parseInt(a.min, 10) || 0) - (parseInt(b.min, 10) || 0); });
+    return out;
+  }
+  var IC_L = { goal: "⚽", pen: "⚽", og: "⚽", yellow: "🟨", red: "🟥" };
   function liveHtml(js, casa, fora) {
     var h = "";
     var comp = ((js.header || {}).competitions || [{}])[0] || {}, C = comp.competitors || [];
     var Hc = C.find(function (x) { return x.homeAway === "home"; }) || {};
-    var ev = (js.keyEvents || []).filter(function (e) { return e && e.type && /goal|card|penalty|red|yellow/i.test(e.type.text || "") && !/shootout/i.test(e.type.text || ""); });
-    if (ev.length) {
-      h += "<h2>Lances</h2><div class=\"card\">" + ev.map(function (e) {
-        var casaLado = e.team && Hc.team && String(e.team.id) === String(Hc.team.id);
-        var txt = String(e.shortText || e.text || "").replace(/\s*(Goal|Yellow Card|Red Card|Penalty).*$/i, "").trim();
-        return '<div class="fev"><b>' + esc((e.clock && e.clock.displayValue) || "") + "</b><span>" + EV_ICON((e.type || {}).text) + " " + esc(txt) + ' <span class="muted">(' + esc(short(casaLado ? casa : fora)) + ")</span></span></div>";
+    var L = lancesEspn(js, Hc), jogo = L.filter(function (x) { return !x.shoot; });
+    if (jogo.length) {
+      h += "<h2>Lances</h2><div class=\"card\">" + jogo.map(function (e) {
+        var txt = e.nome ? e.nome : String(e.txt || "").replace(/\s*(Goal|Yellow Card|Red Card|Penalty).*$/i, "").trim();
+        var extra = e.t === "pen" ? " (penálti)" : e.t === "og" ? " (autogolo)" : "";
+        return '<div class="fev"><b>' + esc(e.min) + "</b><span>" + IC_L[e.t] + " " + esc(txt) + extra + (e.lado ? ' <span class="muted">(' + esc(short(e.lado === "c" ? casa : fora)) + ")</span>" : "") + "</span></div>";
       }).join("") + "</div>";
     }
     var T = (js.boxscore || {}).teams || [];
     var tid = function (x) { return String(((x || {}).team || {}).id); };
     var TH = T.find(function (t) { return tid(t) === String((Hc.team || {}).id); }) || T[0], TA = T.find(function (t) { return t !== TH; });
+    var rows = [], a = {}, b = {};
     if (TH && TA) {
-      var mp = function (t) { var o = {}; (t.statistics || []).forEach(function (s) { o[s.name] = s; }); return o; }, a = mp(TH), b = mp(TA);
-      var rows = STAT_X.filter(function (x) { return a[x[0]] && b[x[0]]; });
-      if (rows.length) {
-        h += "<h2>Estatísticas</h2><div class=\"card\">" + rows.map(function (x) {
-          var va = a[x[0]].displayValue, vb = b[x[0]].displayValue, na = parseFloat(va) || 0, nb = parseFloat(vb) || 0, tot = na + nb, pc = tot > 0 ? na / tot * 100 : 50;
-          return '<div class="fst"><div class="r"><span>' + esc(va) + "</span><span>" + x[1] + "</span><span>" + esc(vb) + '</span></div><div class="b"><i style="width:' + pc.toFixed(0) + '%;background:#2b6cff"></i><i style="width:' + (100 - pc).toFixed(0) + '%;background:#ff7a2b"></i></div></div>';
-        }).join("") + '<div class="muted" style="margin-top:8px;font-size:12px">Azul: ' + esc(short(casa)) + " · Laranja: " + esc(short(fora)) + ". Fonte: ESPN, atualiza sozinho durante o jogo.</div></div>";
-      }
+      var mp = function (t) { var o = {}; (t.statistics || []).forEach(function (s) { o[s.name] = s; }); return o; }; a = mp(TH); b = mp(TA);
+      rows = STAT_X.filter(function (x) { return a[x[0]] && b[x[0]]; }).map(function (x) { return [x[1], a[x[0]].displayValue, b[x[0]].displayValue]; });
+    }
+    /* estatísticas derivadas dos lances quando a ESPN não envia a tabela, ou lhe faltam os cartões */
+    if (jogo.length || (js.rosters || []).length) {
+      var cnt = function (t, ld) { return L.filter(function (x) { return !x.shoot && x.lado === ld && (Array.isArray(t) ? t.indexOf(x.t) >= 0 : x.t === t); }).length; };
+      var tem = function (nome) { return rows.some(function (r) { return r[0] === nome; }); };
+      var subs = function (r) { return ((r && r.roster) || []).filter(function (p) { return p.subbedIn; }).length; };
+      var R = js.rosters || [], rh = R.find(function (x) { return x.homeAway === "home"; }), ra = R.find(function (x) { return x.homeAway === "away"; });
+      var ad = function (nome, va, vb) { if (!tem(nome) && (va || vb)) rows.push([nome, String(va), String(vb)]); };
+      if (!tem("Golos") && !rows.length) ad("Golos", cnt(["goal", "pen"], "c") + cnt("og", "f"), cnt(["goal", "pen"], "f") + cnt("og", "c"));
+      ad("Cartões amarelos", cnt("yellow", "c"), cnt("yellow", "f"));
+      ad("Cartões vermelhos", cnt("red", "c"), cnt("red", "f"));
+      if (!tem("Substituições")) ad("Substituições", subs(rh), subs(ra));
+    }
+    if (rows.length) {
+      h += "<h2>Estatísticas</h2><div class=\"card\">" + rows.map(function (x) {
+        var va = x[1], vb = x[2], na = parseFloat(va) || 0, nb = parseFloat(vb) || 0, tot = na + nb, pc = tot > 0 ? na / tot * 100 : 50;
+        return '<div class="fst"><div class="r"><span>' + esc(va) + "</span><span>" + x[0] + "</span><span>" + esc(vb) + '</span></div><div class="b"><i style="width:' + pc.toFixed(0) + '%;background:#2b6cff"></i><i style="width:' + (100 - pc).toFixed(0) + '%;background:#ff7a2b"></i></div></div>';
+      }).join("") + '<div class="muted" style="margin-top:8px;font-size:12px">Azul: ' + esc(short(casa)) + " · Laranja: " + esc(short(fora)) + ". Fonte: ESPN, atualiza sozinho durante o jogo." + (TH && TA && Object.keys(a).length ? "" : " Em jogos de taça a ESPN nem sempre envia a tabela completa; os valores acima foram contados a partir dos lances.") + "</div></div>";
+    }
+    var pn = L.filter(function (x) { return x.shoot; });
+    if (pn.length) {
+      h += "<h2>Desempate por penáltis</h2><div class=\"card\">" + pn.map(function (e) {
+        return '<div class="fev"><b>' + (e.t === "goal" || e.t === "pen" ? "⚽" : "❌") + "</b><span>" + esc(e.nome || e.txt) + (e.lado ? ' <span class="muted">(' + esc(short(e.lado === "c" ? casa : fora)) + ")</span>" : "") + "</span></div>";
+      }).join("") + "</div>";
     }
     return h;
   }
