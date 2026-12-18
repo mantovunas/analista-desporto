@@ -289,26 +289,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from enum import Enum
 
-class Source(Enum):
-    API_FOOTBALL = "API-Football"
-    FOOTBALL_DATA = "football-data.org"
-    OPENLIGADB = "OpenLigaDB"
-    THESPORTSDB = "TheSportsDB"
-    ESPN = "ESPN"
-    CACHE = "CACHE"
-
-@dataclass
-class CompetitionConfig:
-    key: str
-    nome_pt: str
-    nome_curto: str
-    apifootball_id: Optional[int] = None
-    footballdata_code: Optional[str] = None
-    thesportsdb_id: Optional[int] = None
-    openligadb_league: Optional[str] = None
-    espn_slug: Optional[str] = None
-    cache_file: str = ""
-    source_priority: List = None
+# (cópia repetida de Source/CompetitionConfig removida)
 
 COMPETITIONS = {
     "champions": CompetitionConfig(
@@ -380,26 +361,7 @@ MAX_CACHE_AGE_HOURS = 48
 REQUEST_DELAY = 0.3
 MAX_RETRIES = 5
 
-class Source(Enum):
-    API_FOOTBALL = "API-Football"
-    FOOTBALL_DATA = "football-data.org"
-    OPENLIGADB = "OpenLigaDB"
-    THESPORTSDB = "TheSportsDB"
-    ESPN = "ESPN"
-    CACHE = "CACHE"
-
-@dataclass
-class CompetitionConfig:
-    key: str
-    nome_pt: str
-    nome_curto: str
-    apifootball_id: Optional[int] = None
-    footballdata_code: Optional[str] = None
-    thesportsdb_id: Optional[int] = None
-    openligadb_league: Optional[str] = None
-    espn_slug: Optional[str] = None
-    cache_file: str = ""
-    source_priority: List = None
+# (cópia repetida de Source/CompetitionConfig removida)
 
 RATE_LIMITS = {
     Source.API_FOOTBALL: {"calls": 0, "reset": 0, "max_per_day": 100, "max_per_minute": 10},
@@ -851,14 +813,21 @@ def fetch_espn(comp: CompetitionConfig) -> List[Dict]:
     slug = comp.espn_slug
     if not slug: return []
     url = f"{ESPN_BASE}/{slug}/scoreboard"
-    resp = http_get_with_retry(url, source=Source.ESPN)
-    time.sleep(REQUEST_DELAY)
-    if resp.status_code != 200: return []
-    data = safe_json(resp)
-    all_games = []
-    for e in data.get("events", []):
-        game = parse_espn_event(e)
-        if game: all_games.append(game)
+    all_games, vistos = [], set()
+    # a ESPN só devolve "hoje" se não lhe pedirmos datas: pedimos a época toda, em blocos de ~2 meses
+    ano = current_season()
+    inicio = date(ano, 7, 1); fim = date(ano + 1, 6, 30)
+    d = inicio
+    while d <= fim:
+        d2 = min(d + timedelta(days=60), fim)
+        resp = http_get_with_retry(url, params={"dates": f"{d:%Y%m%d}-{d2:%Y%m%d}", "limit": 500}, source=Source.ESPN)
+        time.sleep(REQUEST_DELAY)
+        if resp.status_code == 200:
+            for e in safe_json(resp).get("events", []):
+                game = parse_espn_event(e)
+                if game and game["id"] not in vistos:
+                    vistos.add(game["id"]); all_games.append(game)
+        d = d2 + timedelta(days=1)
     print(f"  ESPN ({comp.espn_slug}): {len(all_games)} jogos")
     return all_games
 
@@ -955,6 +924,11 @@ def fetch_competition(comp_key: str) -> Dict:
     fallbacks = [v for k, v in all_games_by_source.items() if k != list(all_games_by_source.keys())[0]]
     all_games = merge_game_data(primary, *fallbacks)
     all_games = validate_games(all_games)
+    # cache acumulativo: jogos antigos que as fontes já não devolvem (ou ainda não devolvem) ficam, os novos mandam
+    if all_games and cache.get("jogos"):
+        chaves = {(g["casa"].lower(), g["fora"].lower(), g["inicio_utc"][:10]) for g in all_games}
+        velhos = [g for g in cache["jogos"] if (g.get("casa", "").lower(), g.get("fora", "").lower(), str(g.get("inicio_utc", ""))[:10]) not in chaves]
+        all_games = sorted(all_games + velhos, key=lambda x: x["inicio_utc"])
     if not all_games:
         if cache.get("jogos"):
             print(f"  ⚠️ Falha total — a manter cache antigo ({len(cache['jogos'])} jogos)")
