@@ -89,6 +89,8 @@ O frontend utiliza Supabase Auth com bearer tokens enviados em `Authorization`. 
 
 Se o projeto migrar para autenticação baseada em cookies enviados automaticamente pelo browser, implementar proteção CSRF adequada (SameSite, validação de Origin e token CSRF) antes de ativar operações de escrita.
 
+O frontend ainda contém scripts inline e pontos que constroem HTML com `innerHTML`; esta branch não substitui uma auditoria completa de todos esses sinks por `textContent`/DOM API. A CSP atual permite `unsafe-inline` para preservar o site e não elimina o risco de XSS. Não considerar XSS completamente resolvido até rever cada valor dinâmico e testar a política CSP sem permissões desnecessárias.
+
 ## Estado desta branch
 
 - Alterações ainda não integradas em `main`.
