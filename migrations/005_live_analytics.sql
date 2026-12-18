@@ -83,6 +83,10 @@ CREATE INDEX IF NOT EXISTS idx_live_presences_user_id
 CREATE INDEX IF NOT EXISTS idx_live_presences_admin
     ON public.live_presences (visitor_type) WHERE visitor_type = 'admin';
 
+-- Índice composto para queries de sessões ativas por tipo
+CREATE INDEX IF NOT EXISTS idx_live_presences_type_active
+    ON public.live_presences (visitor_type, is_active) WHERE is_active = true;
+
 -- ============================================================
 -- Tabela de agregados históricos (live_analytics_snapshots)
 -- Armazena snapshots periódicos para gráficos temporais
@@ -145,16 +149,129 @@ CREATE TABLE IF NOT EXISTS public.live_analytics_config (
 
 -- Configurações padrão
 INSERT INTO public.live_analytics_config (key, value, description) VALUES
-    ('heartbeat_interval_seconds', 15::jsonb, 'Intervalo entre heartbeats do cliente (segundos)'),
-    ('session_timeout_seconds', 60::jsonb, 'Tempo sem heartbeat para expirar sessão (segundos)'),
-    ('cleanup_interval_minutes', 5::jsonb, 'Intervalo do job de limpeza (minutos)'),
+    ('heartbeat_interval_seconds', '15'::jsonb, 'Intervalo entre heartbeats do cliente (segundos)'),
+    ('session_timeout_seconds', '60'::jsonb, 'Tempo sem heartbeat para expirar sessão (segundos)'),
+    ('cleanup_interval_minutes', '5'::jsonb, 'Intervalo do job de limpeza (minutos)'),
     ('snapshot_intervals_seconds', '[300, 900, 1800, 3600]'::jsonb, 'Intervalos para snapshots históricos (segundos): 5m, 15m, 30m, 1h'),
-    ('snapshot_retention_days', 30::jsonb, 'Retenção de snapshots (dias)'),
-    ('presence_enabled', true::jsonb, 'Ativa/desativa o sistema de presence tracking'),
-    ('track_admins_separately', true::jsonb, 'Tracking separado de admins (não contam em métricas públicas)'),
-    ('anonymize_ips', true::jsonb, 'Anonimizar IPs (não armazenar IP bruto)'),
-    ('require_consent', true::jsonb, 'Requer consentimento para tracking (respeitar GDPR)')
+    ('snapshot_retention_days', '30'::jsonb, 'Retenção de snapshots (dias)'),
+    ('presence_enabled', 'true'::jsonb, 'Ativa/desativa o sistema de presence tracking'),
+    ('track_admins_separately', 'true'::jsonb, 'Tracking separado de admins (não contam em métricas públicas)'),
+    ('anonymize_ips', 'true'::jsonb, 'Anonimizar IPs (não armazenar IP bruto)'),
+    ('require_consent', 'true'::jsonb, 'Requer consentimento para tracking (respeitar GDPR)')
 ON CONFLICT (key) DO NOTHING;
+
+-- ============================================================
+-- Tabela de perfis de utilizadores (fg_perfis)
+-- ============================================================
+DO $$
+DECLARE
+    table_exists boolean;
+    col_exists boolean;
+    pk_exists boolean;
+BEGIN
+    -- Verificar se a tabela existe
+    SELECT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name = 'fg_perfis'
+    ) INTO table_exists;
+
+    IF NOT table_exists THEN
+        -- Criar tabela se não existir
+        CREATE TABLE public.fg_perfis (
+            utilizador      uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+            alcunha         text,
+            role            text DEFAULT 'read_only',
+            avatar_url      text,
+            created_at      timestamptz NOT NULL DEFAULT now(),
+            updated_at      timestamptz NOT NULL DEFAULT now()
+        );
+    ELSE
+        -- Se existe, garantir que as colunas necessárias existem
+        -- Verificar e adicionar coluna 'role'
+        IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'fg_perfis' AND column_name = 'role'
+        ) THEN
+            ALTER TABLE public.fg_perfis ADD COLUMN role text DEFAULT 'read_only';
+        END IF;
+
+        -- Verificar e adicionar coluna 'alcunha'
+        IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'fg_perfis' AND column_name = 'alcunha'
+        ) THEN
+            ALTER TABLE public.fg_perfis ADD COLUMN alcunha text;
+        END IF;
+
+        -- Verificar e adicionar coluna 'avatar_url'
+        IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'fg_perfis' AND column_name = 'avatar_url'
+        ) THEN
+            ALTER TABLE public.fg_perfis ADD COLUMN avatar_url text;
+        END IF;
+
+        -- Verificar e adicionar coluna 'created_at'
+        IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'fg_perfis' AND column_name = 'created_at'
+        ) THEN
+            ALTER TABLE public.fg_perfis ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
+        END IF;
+
+        -- Verificar e adicionar coluna 'updated_at'
+        IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'fg_perfis' AND column_name = 'updated_at'
+        ) THEN
+            ALTER TABLE public.fg_perfis ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
+        END IF;
+
+        -- Verificar se a coluna 'utilizador' existe e é PK
+        SELECT EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'fg_perfis' AND column_name = 'utilizador'
+        ) INTO col_exists;
+
+        IF NOT col_exists THEN
+            -- Adicionar coluna utilizador
+            ALTER TABLE public.fg_perfis ADD COLUMN utilizador uuid;
+
+            -- Tentar definir como PK (pode falhar se já houver PK)
+            BEGIN
+                ALTER TABLE public.fg_perfis ADD PRIMARY KEY (utilizador);
+            EXCEPTION WHEN others THEN
+                -- Ignorar se já houver PK
+            END;
+
+            -- Adicionar FK
+            ALTER TABLE public.fg_perfis
+                ADD CONSTRAINT fk_fg_perfis_utilizador
+                FOREIGN KEY (utilizador) REFERENCES auth.users(id) ON DELETE CASCADE;
+        END IF;
+
+        -- Garantir default na role
+        ALTER TABLE public.fg_perfis ALTER COLUMN role SET DEFAULT 'read_only';
+    END IF;
+END $$;
+
+-- Índice para queries por role
+CREATE INDEX IF NOT EXISTS idx_fg_perfis_role ON public.fg_perfis (role);
+
+-- Trigger para atualizar updated_at automaticamente
+CREATE OR REPLACE FUNCTION public.update_updated_at_column()
+RETURNS TRIGGER LANGUAGE plpgsql
+AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS update_fg_perfis_updated_at ON public.fg_perfis;
+CREATE TRIGGER update_fg_perfis_updated_at
+    BEFORE UPDATE ON public.fg_perfis
+    FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
 -- ============================================================
 -- Row Level Security (RLS)
@@ -164,6 +281,7 @@ ON CONFLICT (key) DO NOTHING;
 ALTER TABLE public.live_presences ENABLE ROW LEVEL SECURITY;
 
 -- Policy: admins podem ver todas as presenças
+DROP POLICY IF EXISTS "Admins can view all presences" ON public.live_presences;
 CREATE POLICY "Admins can view all presences"
     ON public.live_presences
     FOR SELECT
@@ -178,6 +296,7 @@ CREATE POLICY "Admins can view all presences"
 -- Policy: cliente pode inserir sua própria sessão (via RPC com service role)
 -- A inserção real é feita via Edge Function com service role key
 -- Aqui apenas permitimos que o owner da sessão veja seu próprio registro (opcional)
+DROP POLICY IF EXISTS "Users can view own presence" ON public.live_presences;
 CREATE POLICY "Users can view own presence"
     ON public.live_presences
     FOR SELECT
@@ -187,6 +306,7 @@ CREATE POLICY "Users can view own presence"
     );
 
 -- Policy: admins podem atualizar (ex: marcar como inativo via cleanup)
+DROP POLICY IF EXISTS "Admins can update presences" ON public.live_presences;
 CREATE POLICY "Admins can update presences"
     ON public.live_presences
     FOR UPDATE
@@ -201,6 +321,7 @@ CREATE POLICY "Admins can update presences"
 -- live_analytics_snapshots: apenas admins podem ler
 ALTER TABLE public.live_analytics_snapshots ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Admins can view analytics snapshots" ON public.live_analytics_snapshots;
 CREATE POLICY "Admins can view analytics snapshots"
     ON public.live_analytics_snapshots
     FOR SELECT
@@ -215,6 +336,7 @@ CREATE POLICY "Admins can view analytics snapshots"
 -- live_analytics_config: admins leitura/escrita
 ALTER TABLE public.live_analytics_config ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Admins can manage analytics config" ON public.live_analytics_config;
 CREATE POLICY "Admins can manage analytics config"
     ON public.live_analytics_config
     FOR ALL
@@ -236,8 +358,8 @@ CREATE OR REPLACE FUNCTION public.live_heartbeat(
     p_session_id      uuid,
     p_visitor_hash    text,
     p_visitor_type    text,
-    p_user_id         uuid DEFAULT NULL,
     p_page_path       text,
+    p_user_id         uuid DEFAULT NULL,
     p_page_title      text DEFAULT NULL,
     p_section         text DEFAULT NULL,
     p_match_id        text DEFAULT NULL,
@@ -675,17 +797,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.live_presences;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.live_analytics_snapshots;
 
 -- ============================================================
--- Índices Adicionais
--- ============================================================
-
--- Índice composto para queries de sessões ativas por tipo
-CREATE INDEX IF NOT EXISTS idx_live_presences_type_active
-    ON public.live_presences (visitor_type, is_active) WHERE is_active = true;
-
--- Garantir que fg_perfis tem coluna role (aplicar antes das RLS policies)
-ALTER TABLE public.fg_perfis ADD COLUMN IF NOT EXISTS role text DEFAULT 'read_only';
-
--- ============================================================
 -- Comentários de documentação
 -- ============================================================
 COMMENT ON TABLE public.live_presences IS 'Sessões de presença em tempo real (heartbeat-based). RLS: apenas admins leem; escrita via Edge Function.';
@@ -698,7 +809,7 @@ COMMENT ON FUNCTION public.live_cleanup_expired_sessions IS 'Job de limpeza: mar
 COMMENT ON FUNCTION public.live_generate_snapshot IS 'Gera snapshot histórico agregado para janela temporal.';
 COMMENT ON FUNCTION public.live_get_current_metrics IS 'Retorna métricas atuais em tempo real para dashboard.';
 COMMENT ON FUNCTION public.live_get_snapshots IS 'Retorna snapshots históricos para gráficos temporais.';
-COMMENT ON FUNCTION public.live_get_recent_counts IS 'Retorna contagem de visitantes nos últimos N minutos.';
+COMMENT ON FUNCTION public.live_get_recent_counts IS 'Retorna contagem de visitantes nos últimos N minutos.'
 
 -- ============================================================
 -- Fim da migração 005
