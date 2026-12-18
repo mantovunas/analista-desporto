@@ -661,8 +661,12 @@
       catch (e) { lmsg(erroPT(e)); }
     };
     var en = $("lgEntrar"); if (en) en.onclick = async function () {
-      try { var r = await rpc("fg_entrar_liga", { p_codigo: $("lgCod").value }); FG.ligas = null; FG.ligaAberta = r.id; await renderFantasyHub(); lmsg(r.ja_membro ? "Já estavas nesta liga." : "Entraste na liga " + r.nome + " ✅", true); }
-      catch (e) { lmsg(erroPT(e)); }
+      try {
+        var r = await rpc("fg_entrar_liga", { p_codigo: $("lgCod").value });
+        if (r && r.erro) throw new Error(r.erro);
+        FG.ligas = null; FG.ligaAberta = r.id; await renderFantasyHub();
+        lmsg(r.ja_membro ? "Já estavas nesta liga." : "Entraste na liga " + r.nome + " ✅", true);
+      } catch (e) { lmsg(erroPT(e)); }
     };
     document.querySelectorAll("[data-abrir]").forEach(function (b) {
       b.onclick = async function () {
