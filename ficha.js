@@ -396,8 +396,24 @@
   /* ============================================================
      AO VIVO: todos os jogos de hoje; passam a "ao vivo" quando começam
      ============================================================ */
-  [["por.2", "Liga Portugal 2"], ["ger.2", "2. Bundesliga"], ["tur.1", "Liga Turca"], ["bel.1", "Liga Belga"], ["sco.1", "Liga Escocesa"], ["usa.1", "MLS"], ["arg.1", "Liga Argentina"]]
-    .forEach(function (x) { if (!ESPN.some(function (e) { return e[0] === x[0]; })) ESPN.push(x); });
+  function addExtraLeagues() {
+    var extra = [["por.2", "Liga Portugal 2"], ["ger.2", "2. Bundesliga"], ["tur.1", "Liga Turca"], ["bel.1", "Liga Belga"], ["sco.1", "Liga Escocesa"], ["usa.1", "MLS"], ["arg.1", "Liga Argentina"]];
+    if (window.ESPN && Array.isArray(window.ESPN)) {
+      extra.forEach(function (x) { if (!window.ESPN.some(function (e) { return e[0] === x[0]; })) window.ESPN.push(x); });
+    }
+  }
+  // Chama a função se ESPN já existe, senão aguarda
+  if (window.ESPN && Array.isArray(window.ESPN)) {
+    addExtraLeagues();
+  } else {
+    // Aguarda ESPN ser definido
+    var checkESPN = setInterval(function () {
+      if (window.ESPN && Array.isArray(window.ESPN)) {
+        clearInterval(checkESPN);
+        addExtraLeagues();
+      }
+    }, 50);
+  }
 
   function jogosHoje() {
     var hoje = dayKey(new Date()), out = [];

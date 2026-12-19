@@ -23,7 +23,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
-  script-src 'self' 'sha384-5SDlH5su5K+25RGt+vnjQUf0G3HvbBYi0h+krWm8KEzvcsx89+aAoHslboiWIswB' 'sha384-1PZKD7pWetMYZT/lGfOJR8DI5eBVw48VVQIEToPDdcsst1G/JMm7OnQMINKUk7C3' https://cdn.jsdelivr.net https://pagead2.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://*.googlesyndication.com;
+  script-src 'self' 'sha256-uK/YRQAnnnu8x4wsDrnsykICOgSQwol1htzddQJpePI=' 'sha256-lCbyB1CfI1YoCGbzRrskrK/lhTKki7GN1TCCYY28wxw=' 'sha384-5SDlH5su5K+25RGt+vnjQUf0G3HvbBYi0h+krWm8KEzvcsx89+aAoHslboiWIswB' 'sha384-1PZKD7pWetMYZT/lGfOJR8DI5eBVw48VVQIEToPDdcsst1G/JMm7OnQMINKUk7C3' https://cdn.jsdelivr.net https://pagead2.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://*.googlesyndication.com;
   frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://www.google.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com;
@@ -32,7 +32,7 @@
   base-uri 'self';
   form-action 'self';
   object-src 'none';
-  frame-ancestors 'none';
+  /* frame-ancestors 'none'; -- ignored in meta tag, must be set via HTTP header */
 ">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="Referrer-Policy" content="strict-origin">
