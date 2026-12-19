@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0  # precisa do histórico para git push
 
@@ -54,7 +54,7 @@ jobs:
           git push
 
       - name: Build WASM (Rust)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         if: false  # desativado por enquanto; ativar quando Rust estiver pronto
         # Para ativar: remover if: false e adicionar step wasm-pack build
 
@@ -65,7 +65,7 @@ jobs:
     if: false  # desativado por padrão
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
