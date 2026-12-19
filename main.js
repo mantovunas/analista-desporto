@@ -40,47 +40,7 @@ async function checkRateLimit(apiName) {
  * @param {string} url - URL a chamar
  * @param {object} options - Opções do fetch
  * @param {number} timeoutMs - Timeout em milissegundos (default: 10000)
- * @returns {Promise<Response>}
- */
-async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    return response;
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-async function fetchWithRetry(url, options = {}, apiName = 'default', retries = 3) {
-  await checkRateLimit(apiName);
-
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    try {
-      const response = await fetchWithTimeout(url, options);
-      if (!response.ok) {
-        if (response.status === 429) {
-          const retryAfter = response.headers.get('Retry-After');
-          const waitTime = retryAfter ? parseInt(retryAfter) * 1000 : Math.pow(2, attempt) * 1000;
-          console.warn(`Rate limited, waiting ${waitTime}ms`);
-          await new Promise(r => setTimeout(r, waitTime));
-          continue;
-        }
-        if (response.status >= 500 && attempt < 3) {
-          await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
-          continue;
-        }
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      return response;
-    } catch (e) {
-      if (attempt === retries) throw e;
-      await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
-    }
-  }
-  throw new Error(`Failed after ${retries} retries`);
-}
+// fetchWithTimeout and fetchWithRetry are now defined in config.js (loaded before this script)
 
 function parseCSV(t){
   const rows=[];let row=[],f="",q=false;
@@ -2130,10 +2090,8 @@ async function loadLive(){
 }
 /* Fonte "ao segundo": o próprio telemóvel pergunta à ESPN (API pública não oficial, sem chave, com CORS) de 30 em 30 s.
    Dá o minuto do jogo. Se falhar, usa o placar.json que o GitHub grava de 10 em 10 min. */
-window.ESPN=[["por.1","Primeira Liga"],["eng.1","Premier League"],["eng.2","Championship"],["esp.1","La Liga"],["ita.1","Serie A"],["ger.1","Bundesliga"],["fra.1","Ligue 1"],["ned.1","Eredivisie"],["bra.1","Brasileirão"],["uefa.champions","Champions League"],["uefa.europa","Liga Europa"],["uefa.europa.conf","Liga Conferência"],
-  ["por.taca.portugal","Taça de Portugal"],["eng.fa","Taça de Inglaterra"],["eng.league_cup","Taça da Liga Inglesa"],["esp.copa_del_rey","Taça de Espanha"],["ita.coppa_italia","Taça de Itália"],["ger.dfb_pokal","Taça da Alemanha"],["fra.coupe_de_france","Taça de França"]];
-const ESPN_TACA=new Set(["por.taca.portugal","eng.fa","eng.league_cup","esp.copa_del_rey","ita.coppa_italia","ger.dfb_pokal","fra.coupe_de_france"]);
-let ESPN_CACHE={},ESPN_LAST={},ESPN_LIVE=new Set();
+// ESPN is now defined in config.js (loaded before this script)
+// ESPN_TACA, ESPN_CACHE, ESPN_LAST, ESPN_LIVE are also in config.js
 async function loadEspn(){
   const now=Date.now();
   // ligas com jogos a decorrer: de 8 em 8 s; as outras só de 60 em 60 s (poupa pedidos)
@@ -2998,3 +2956,45 @@ function teamBanner(team){
 function renderEquipa(){
   const team=getTeam();
   if(!team) return `<div class="lead"><div class="k">A tua edição</div><div class="big"><span class="n" style="font-size:clamp(90px,28vw,160px)">★</span></div><div class="cap">Escolhe a tua equipa favorita e esta página passa a ser só dela: o próximo jogo, a forma recente e as hipóteses na época.</div><div class="ctas" style="justify-content:center;margin-top:14px"><button class="btn" id="pick">Escolher equipa</button></div></div>`;
+  return teamBanner(team)+teamPanel(team);
+}
+function bindTeamButtons(){const b=document.getElementById("pick");if(b)b.onclick=()=>openTeamDialog(false)}
+
+/* ==================== FANTASY (Premier League MVP) ==================== */
+// Configuração
+const FANTASY_KEY = "radar_fantasy";
+const BUDGET = 100.0; // milhões
+const FORMATION_RULES = {GR: {min: 1, max: 1}, DEF: {min: 3, max: 5}, MED: {min: 2, max: 5}, AVA: {min: 1, max: 3}};
+const MAX_PER_CLUB = 3;
+
+// Ligas disponíveis no Fantasy (carregadas dinamicamente de ligas.json)
+// Estrutura: {id_bzzoiro, nome, pais, epoca_atual, fantasy_id, fantasy_short}
+// O array abaixo é fallback caso ligas.json não carregue
+const FANTASY_LEAGUES = [
+    {id: 39, name: "Premier League", short: "PL", fantasy_id: 39},
+    {id: 140, name: "La Liga", short: "LL", fantasy_id: 140},
+    {id: 135, name: "Serie A", short: "SA", fantasy_id: 135},
+    {id: 78, name: "Bundesliga", short: "BL", fantasy_id: 78},
+    {id: 61, name: "Ligue 1", short: "FL", fantasy_id: 61},
+    {id: 94, name: "Liga Portugal", short: "LP", fantasy_id: 94},
+    {id: 88, name: "Eredivisie", short: "ED", fantasy_id: 88}
+];
+
+// Positions mapping Bzzoiro -> Fantasy
+const POS_MAP = {G: "GR", D: "DEF", M: "MED", A: "AVA"};
+
+// Preços base por posição (médias de mercado, ajustados depois por rating)
+const BASE_PRICES = {GR: 4.5, DEF: 5.0, MED: 6.5, AVA: 7.5};
+
+// Pontuação fantasy
+const FANTASY_POINTS = {
+  appearance_1_59: 1,
+  appearance_60_plus: 2,
+  goal_GR: 6, goal_DEF: 6, goal_MED: 5, goal_AVA: 4,
+  assist: 3,
+  clean_sheet_GR: 4, clean_sheet_DEF: 4, clean_sheet_MED: 1,
+  saves_3: 1, // 3 defesas = 1pt (GR)
+  yellow_card: -1,
+  red_card: -3,
+  own_goal: -2,
+  penalty_missed: -2,

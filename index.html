@@ -23,7 +23,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
-  script-src 'self' 'sha384-5SDlH5su5K+25RGt+vnjQUf0G3HvbBYi0h+krWm8KEzvcsx89+aAoHslboiWIswB' 'sha384-I5CswNAArT8FsjHLzARQ5jD0GoSLhPWMDW+kb6UbPAxkfkUWis+Salgb0o0s7s4b' https://cdn.jsdelivr.net https://pagead2.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://*.googlesyndication.com;
+  script-src 'self' 'sha384-5SDlH5su5K+25RGt+vnjQUf0G3HvbBYi0h+krWm8KEzvcsx89+aAoHslboiWIswB' 'sha384-1PZKD7pWetMYZT/lGfOJR8DI5eBVw48VVQIEToPDdcsst1G/JMm7OnQMINKUk7C3' https://cdn.jsdelivr.net https://pagead2.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://*.googlesyndication.com;
   frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://www.google.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com;
@@ -787,47 +787,7 @@ async function checkRateLimit(apiName) {
  * @param {string} url - URL a chamar
  * @param {object} options - Opções do fetch
  * @param {number} timeoutMs - Timeout em milissegundos (default: 10000)
- * @returns {Promise<Response>}
- */
-async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    return response;
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-async function fetchWithRetry(url, options = {}, apiName = 'default', retries = 3) {
-  await checkRateLimit(apiName);
-
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    try {
-      const response = await fetchWithTimeout(url, options);
-      if (!response.ok) {
-        if (response.status === 429) {
-          const retryAfter = response.headers.get('Retry-After');
-          const waitTime = retryAfter ? parseInt(retryAfter) * 1000 : Math.pow(2, attempt) * 1000;
-          console.warn(`Rate limited, waiting ${waitTime}ms`);
-          await new Promise(r => setTimeout(r, waitTime));
-          continue;
-        }
-        if (response.status >= 500 && attempt < 3) {
-          await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
-          continue;
-        }
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      return response;
-    } catch (e) {
-      if (attempt === retries) throw e;
-      await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
-    }
-  }
-  throw new Error(`Failed after ${retries} retries`);
-}
+// fetchWithTimeout and fetchWithRetry are now defined in config.js (loaded before this script)
 
 function parseCSV(t){
   const rows=[];let row=[],f="",q=false;
@@ -2877,10 +2837,8 @@ async function loadLive(){
 }
 /* Fonte "ao segundo": o próprio telemóvel pergunta à ESPN (API pública não oficial, sem chave, com CORS) de 30 em 30 s.
    Dá o minuto do jogo. Se falhar, usa o placar.json que o GitHub grava de 10 em 10 min. */
-window.ESPN=[["por.1","Primeira Liga"],["eng.1","Premier League"],["eng.2","Championship"],["esp.1","La Liga"],["ita.1","Serie A"],["ger.1","Bundesliga"],["fra.1","Ligue 1"],["ned.1","Eredivisie"],["bra.1","Brasileirão"],["uefa.champions","Champions League"],["uefa.europa","Liga Europa"],["uefa.europa.conf","Liga Conferência"],
-  ["por.taca.portugal","Taça de Portugal"],["eng.fa","Taça de Inglaterra"],["eng.league_cup","Taça da Liga Inglesa"],["esp.copa_del_rey","Taça de Espanha"],["ita.coppa_italia","Taça de Itália"],["ger.dfb_pokal","Taça da Alemanha"],["fra.coupe_de_france","Taça de França"]];
-const ESPN_TACA=new Set(["por.taca.portugal","eng.fa","eng.league_cup","esp.copa_del_rey","ita.coppa_italia","ger.dfb_pokal","fra.coupe_de_france"]);
-let ESPN_CACHE={},ESPN_LAST={},ESPN_LIVE=new Set();
+// ESPN is now defined in config.js (loaded before this script)
+// ESPN_TACA, ESPN_CACHE, ESPN_LAST, ESPN_LIVE are also in config.js
 async function loadEspn(){
   const now=Date.now();
   // ligas com jogos a decorrer: de 8 em 8 s; as outras só de 60 em 60 s (poupa pedidos)
