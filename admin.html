@@ -1,2400 +1,527 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0f1318">
-<meta http-equiv="Content-Security-Policy" content="
-  default-src 'self';
-  script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src 'self' https://fonts.gstatic.com;
-  img-src 'self' data: https:;
-  connect-src 'self' https://zpxnygxrunamgubnmhwi.supabase.co https://radar-golo.mantovunascomercial.workers.dev https://site.api.espn.com https://www.thesportsdb.com https://api.github.com https://cdn.jsdelivr.net wss://zpxnygxrunamgubnmhwi.supabase.co;
-  base-uri 'self';
-  form-action 'self';
-  frame-ancestors 'none';
-">
-<meta http-equiv="X-Content-Type-Options" content="nosniff">
-<meta http-equiv="Referrer-Policy" content="strict-origin">
-<meta http-equiv="Permissions-Policy" content="accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), fullscreen=()">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#070b14">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://zpxnygxrunamgubnmhwi.supabase.co https://api.github.com; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>Admin — Radar do Golo</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236d4aff'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='22' cy='10' r='2.4' fill='%23ffd23f'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2338bdf8'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23070b14'/%3E%3Ccircle cx='18' cy='14' r='2' fill='%23fb923c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* ============================================================
-   DESIGN SYSTEM — RADAR DO GOLO ADMIN
-   ============================================================ */
-:root {
-  /* Cores Base - Tema Escuro (Principal) */
-  --bg: #0f1318;
-  --bg-elevated: #181d24;
-  --bg-hover: #1e242d;
-  --card: #181d24;
-  --card-border: #262d36;
-  --ink: #eef1f4;
-  --ink-secondary: #9aa4b0;
-  --ink-muted: #6b7280;
-  --line: #262d36;
-  --line-hover: #374151;
-
-  /* Brand - Azul Elétrico Radar do Golo */
-  --accent: #6d4aff;
-  --accent-hover: #8f78ff;
-  --accent-light: rgba(109, 74, 255, 0.12);
-  --accent-glow: rgba(109, 74, 255, 0.35);
-
-  /* Semânticas */
-  --success: #3ecf78;
-  --success-light: rgba(62, 207, 120, 0.12);
-  --warning: #ffb020;
-  --warning-light: rgba(255, 176, 32, 0.12);
-  --danger: #ff6b6b;
-  --danger-light: rgba(255, 107, 107, 0.12);
-  --info: #5bb3ff;
-  --info-light: rgba(91, 179, 255, 0.12);
-
-  /* Desporto */
-  --home: #3fbf68;
-  --draw: #e8b923;
-  --away: #5b95f0;
-
-  /* Sombras */
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.35);
-  --shadow-lg: 0 12px 32px rgba(0,0,0,0.4);
-  --shadow-xl: 0 20px 60px rgba(0,0,0,0.5);
-
-  /* Raios */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --radius-full: 999px;
-
-  /* Espaçamento (base 4px) */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-
-  /* Tipografia */
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-  --text-xs: 11px;
-  --text-sm: 13px;
-  --text-base: 14px;
-  --text-lg: 16px;
-  --text-xl: 18px;
-  --text-2xl: 22px;
-  --text-3xl: 28px;
-  --text-4xl: 36px;
-
-  /* Transições */
-  --transition-fast: 120ms ease;
-  --transition-base: 200ms ease;
-  --transition-slow: 300ms ease;
-
-  /* Z-index */
-  --z-dropdown: 100;
-  --z-sticky: 200;
-  --z-modal-backdrop: 300;
-  --z-modal: 310;
-  --z-toast: 400;
-  --z-tooltip: 500;
-}
-
-/* Tema Claro (opcional) */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f5f6f8;
-    --bg-elevated: #ffffff;
-    --bg-hover: #ebedef;
-    --card: #ffffff;
-    --card-border: #e3e6ea;
-    --ink: #15191f;
-    --ink-secondary: #5d6672;
-    --ink-muted: #9aa4b0;
-    --line: #e3e6ea;
-    --line-hover: #d1d5db;
-    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
-    --shadow-lg: 0 12px 32px rgba(0,0,0,0.1);
-    --shadow-xl: 0 20px 60px rgba(0,0,0,0.12);
-  }
-}
-
-:root[data-theme="light"] {
-  --bg: #f5f6f8;
-  --bg-elevated: #ffffff;
-  --bg-hover: #ebedef;
-  --card: #ffffff;
-  --card-border: #e3e6ea;
-  --ink: #15191f;
-  --ink-secondary: #5d6672;
-  --ink-muted: #9aa4b0;
-  --line: #e3e6ea;
-  --line-hover: #d1d5db;
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
-  --shadow-lg: 0 12px 32px rgba(0,0,0,0.1);
-  --shadow-xl: 0 20px 60px rgba(0,0,0,0.12);
-}
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* ============================================================
-   RESET & BASE
-   ============================================================ */
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; font-size: 14px; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: 1.5;
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* Scrollbar */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; border: 2px solid var(--bg); }
-::-webkit-scrollbar-thumb:hover { background: var(--line-hover); }
-::-webkit-scrollbar-corner { background: transparent; }
-
-/* Selection */
-::selection { background: var(--accent-light); color: var(--ink); }
-
-/* Focus visible */
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* ============================================================
-   LAYOUT - APP SHELL
-   ============================================================ */
-.admin-app {
-  display: grid;
-  grid-template-columns: var(--sidebar-width) 1fr;
-  grid-template-rows: var(--header-height) 1fr;
-  grid-template-areas:
-    "sidebar header"
-    "sidebar main";
-  min-height: 100vh;
-  transition: grid-template-columns var(--transition-base);
-}
-
-.admin-app.sidebar-collapsed {
-  grid-template-columns: var(--sidebar-collapsed-width) 1fr;
-}
-
-/* Sidebar */
-.admin-sidebar {
-  grid-area: sidebar;
-  background: var(--bg-elevated);
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  z-index: var(--z-sticky);
-  transition: width var(--transition-base), transform var(--transition-base);
-}
-
-.admin-sidebar::-webkit-scrollbar { width: 6px; }
-
-.sidebar-header {
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--header-height);
-}
-
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  text-decoration: none;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.sidebar-brand-icon {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-md);
-}
-
-.sidebar-brand-icon svg { width: 20px; height: 20px; stroke: #fff; }
-
-.sidebar-brand-text {
-  font-weight: 700;
-  font-size: var(--text-lg);
-  letter-spacing: -0.02em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: opacity var(--transition-fast), width var(--transition-base);
-}
-
-.sidebar-collapsed .sidebar-brand-text { opacity: 0; width: 0; pointer-events: none; }
-
-.sidebar-toggle {
-  display: none;
-  padding: var(--space-2);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  color: var(--ink-secondary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-.sidebar-toggle:hover { background: var(--bg-hover); color: var(--ink); border-color: var(--line-hover); }
-
-.sidebar-nav { flex: 1; padding: var(--space-3); overflow-y: auto; }
-
-.nav-section { margin-bottom: var(--space-5); }
-.nav-section:last-child { margin-bottom: 0; }
-
-.nav-section-title {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-  padding: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-collapsed .nav-section-title { opacity: 0; pointer-events: none; }
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--ink-secondary);
-  text-decoration: none;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  transition: all var(--transition-fast);
-  white-space: nowrap;
-  border: 1px solid transparent;
-}
-.nav-item:hover { background: var(--bg-hover); color: var(--ink); }
-.nav-item.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
-.nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-
-.nav-item-icon {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  stroke-width: 2;
-}
-
-.nav-item-badge {
-  margin-left: auto;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: var(--radius-full);
-  background: var(--accent-light);
-  color: var(--accent);
-  white-space: nowrap;
-}
-
-.sidebar-collapsed .nav-item { justify-content: center; padding: var(--space-2); }
-.sidebar-collapsed .nav-item-text { display: none; }
-.sidebar-collapsed .nav-item-badge { display: none; }
-
-.sidebar-footer {
-  padding: var(--space-4);
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.sidebar-user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-  transition: background var(--transition-fast);
-}
-.sidebar-user:hover { background: var(--bg-hover); }
-
-.user-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: var(--text-sm);
-  color: #fff;
-  flex-shrink: 0;
-}
-
-.user-info { flex: 1; min-width: 0; overflow: hidden; }
-.user-name { font-weight: 600; font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.user-role { font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-
-.sidebar-collapsed .user-info { display: none; }
-.sidebar-collapsed .sidebar-user { justify-content: center; }
-
-/* Header */
-.admin-header {
-  grid-area: header;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: var(--header-height);
-  padding: 0 var(--space-6);
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
-  gap: var(--space-4);
-}
-
-.header-left { display: flex; align-items: center; gap: var(--space-4); flex: 1; min-width: 0; }
-.header-right { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
-
-.breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--ink-secondary);
-  flex-wrap: wrap;
-}
-.breadcrumb-item { display: flex; align-items: center; gap: var(--space-2); }
-.breadcrumb-separator { color: var(--ink-muted); font-size: var(--text-xs); }
-.breadcrumb-link { color: var(--ink-secondary); text-decoration: none; transition: color var(--transition-fast); }
-.breadcrumb-link:hover { color: var(--accent); }
-.breadcrumb-current { color: var(--ink); font-weight: 500; }
-
-.page-title { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* Global Search */
-.global-search {
-  position: relative;
-  flex: 0 0 320px;
-  max-width: 480px;
-}
-.global-search-input {
-  width: 100%;
-  padding: var(--space-2) var(--space-4) var(--space-2) 40px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-sm);
-  transition: all var(--transition-fast);
-}
-.global-search-input::placeholder { color: var(--ink-muted); }
-.global-search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
-.global-search-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 18px;
-  height: 18px;
-  color: var(--ink-muted);
-  pointer-events: none;
-}
-.global-search-results {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
-  display: none;
-  z-index: var(--z-dropdown);
-  max-height: 400px;
-  overflow-y: auto;
-}
-.global-search-results.open { display: block; animation: slideDown var(--transition-fast); }
-@keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
-.search-results-section { padding: var(--space-2); border-bottom: 1px solid var(--line); }
-.search-results-section:last-child { border-bottom: none; }
-.search-results-title { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); padding: var(--space-1) var(--space-2); margin-bottom: var(--space-1); }
-.search-result-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; transition: background var(--transition-fast); }
-.search-result-item:hover { background: var(--bg-hover); }
-.search-result-icon { width: 16px; height: 16px; color: var(--ink-muted); flex-shrink: 0; }
-.search-result-info { flex: 1; min-width: 0; }
-.search-result-name { font-weight: 500; font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.search-result-meta { font-size: var(--text-xs); color: var(--ink-muted); }
-
-/* Header Actions */
-.header-actions { display: flex; align-items: center; gap: var(--space-2); }
-.icon-btn {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  color: var(--ink-secondary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  position: relative;
-}
-.icon-btn:hover { background: var(--bg-hover); color: var(--ink); border-color: var(--line-hover); }
-.icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.icon-btn svg { width: 20px; height: 20px; }
-.badge-dot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--danger);
-  border: 2px solid var(--bg-elevated);
-}
-
-/* Main Content */
-.admin-main {
-  grid-area: main;
-  padding: var(--space-6);
-  overflow-y: auto;
-  background: var(--bg);
-}
-
-.page-header { margin-bottom: var(--space-6); }
-.page-title-main { font-size: var(--text-3xl); font-weight: 700; letter-spacing: -0.02em; margin: 0 0 var(--space-1); }
-.page-description { color: var(--ink-secondary); font-size: var(--text-base); margin: 0; }
-
-/* ============================================================
-   COMPONENTS - CARDS
-   ============================================================ */
-.card {
-  background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow var(--transition-base), border-color var(--transition-base);
-}
-.card:hover { box-shadow: var(--shadow-md); border-color: var(--line-hover); }
-
-.card-header { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
-.card-title { font-size: var(--text-lg); font-weight: 600; margin: 0; }
-.card-subtitle { font-size: var(--text-sm); color: var(--ink-secondary); margin: var(--space-1) 0 0; }
-.card-actions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
-
-.card-body { padding: var(--space-5); }
-.card-footer { padding: var(--space-4) var(--space-5); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
-
-/* Stat Card */
-.stat-card { display: flex; flex-direction: column; gap: var(--space-2); }
-.stat-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; background: var(--accent-light); color: var(--accent); }
-.stat-icon svg { width: 20px; height: 20px; }
-.stat-value { font-size: var(--text-3xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.stat-label { font-size: var(--text-sm); color: var(--ink-secondary); font-weight: 500; }
-.stat-trend { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); }
-.stat-trend.up { background: var(--success-light); color: var(--success); }
-.stat-trend.down { background: var(--danger-light); color: var(--danger); }
-.stat-trend.neutral { background: var(--info-light); color: var(--info); }
-
-/* ============================================================
-   COMPONENTS - BUTTONS
-   ============================================================ */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.4;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: all var(--transition-fast);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn svg { width: 16px; height: 16px; flex-shrink: 0; }
-.btn-sm { padding: var(--space-1) var(--space-3); font-size: var(--text-xs); }
-.btn-lg { padding: var(--space-3) var(--space-6); font-size: var(--text-base); }
-.btn-icon { padding: var(--space-2); width: 40px; height: 40px; }
-
-.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); box-shadow: 0 4px 16px var(--accent-glow); }
-.btn-secondary { background: var(--bg-hover); color: var(--ink); border-color: var(--line); }
-.btn-secondary:hover:not(:disabled) { background: var(--bg); border-color: var(--line-hover); }
-.btn-ghost { background: transparent; color: var(--ink-secondary); border-color: transparent; }
-.btn-ghost:hover:not(:disabled) { background: var(--bg-hover); color: var(--ink); }
-.btn-danger { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
-.btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; border-color: var(--danger); box-shadow: 0 4px 16px rgba(255,107,107,0.3); }
-.btn-success { background: var(--success-light); color: var(--success); border-color: var(--success); }
-.btn-success:hover:not(:disabled) { background: var(--success); color: #fff; border-color: var(--success); }
-.btn-outline { background: transparent; color: var(--accent); border-color: var(--accent); }
-.btn-outline:hover:not(:disabled) { background: var(--accent-light); }
-
-/* ============================================================
-   COMPONENTS - FORMS
-   ============================================================ */
-.form-group { margin-bottom: var(--space-4); }
-.form-label { display: block; font-size: var(--text-sm); font-weight: 500; color: var(--ink); margin-bottom: var(--space-2); }
-.form-input, .form-select, .form-textarea {
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-sm);
-  transition: all var(--transition-fast);
-}
-.form-input::placeholder { color: var(--ink-muted); }
-.form-input:focus, .form-select:focus, .form-textarea:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-light);
-  outline: none;
-}
-.form-input:disabled, .form-select:disabled { opacity: 0.5; cursor: not-allowed; }
-.form-select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa4b0' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right var(--space-3) center; padding-right: 40px; }
-.form-textarea { min-height: 100px; resize: vertical; }
-.form-help { font-size: var(--text-xs); color: var(--ink-muted); margin-top: var(--space-1); }
-.form-error { font-size: var(--text-xs); color: var(--danger); margin-top: var(--space-1); }
-.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
-
-.input-with-icon { position: relative; }
-.input-with-icon .form-input { padding-left: 40px; }
-.input-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--ink-muted); pointer-events: none; }
-
-/* Checkbox/Radio */
-.form-check { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
-.form-check-input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-.form-check-label { font-size: var(--text-sm); color: var(--ink); cursor: pointer; }
-
-/* ============================================================
-   COMPONENTS - TABLE
-   ============================================================ */
-.table-container { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--line); }
-.table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.table th, .table td { padding: var(--space-3) var(--space-4); text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.table th { background: var(--bg); font-weight: 600; color: var(--ink-secondary); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; position: sticky; top: 0; z-index: 1; }
-.table td { color: var(--ink); }
-.table tbody tr { transition: background var(--transition-fast); }
-.table tbody tr:hover { background: var(--bg-hover); }
-.table tbody tr:last-child td { border-bottom: none; }
-.table .text-right { text-align: right; }
-.table .text-center { text-align: center; }
-.table .font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.table .truncate { max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
-.table-actions { display: flex; align-items: center; gap: var(--space-1); }
-.table-action-btn { padding: var(--space-1); color: var(--ink-muted); background: transparent; border: none; border-radius: var(--radius-sm); cursor: pointer; transition: all var(--transition-fast); }
-.table-action-btn:hover { background: var(--bg-hover); color: var(--ink); }
-.table-action-btn.danger:hover { background: var(--danger-light); color: var(--danger); }
-.table-empty { text-align: center; padding: var(--space-10); color: var(--ink-muted); }
-.table-loading { text-align: center; padding: var(--space-10); color: var(--ink-muted); }
-
-/* Table Skeleton */
-.table-skeleton { display: grid; gap: var(--space-2); }
-.skeleton-row { display: grid; grid-template-columns: var(--table-col-widths); gap: var(--space-4); padding: var(--space-3) var(--space-4); }
-.skeleton-cell { height: 16px; border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--line) 25%, var(--bg-hover) 50%, var(--line) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
-@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-
-/* ============================================================
-   COMPONENTS - MODAL
-   ============================================================ */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.6);
-  backdrop-filter: blur(2px);
-  z-index: var(--z-modal-backdrop);
-  display: none;
-  animation: fadeIn var(--transition-fast);
-}
-.modal-backdrop.open { display: block; }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-.modal {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) scale(0.95);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
-  z-index: var(--z-modal);
-  max-width: 90vw;
-  max-height: 85vh;
-  display: none;
-  flex-direction: column;
-  animation: modalIn var(--transition-base);
-}
-.modal.open { display: flex; }
-@keyframes modalIn { from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-
-.modal-sm { width: 400px; }
-.modal-md { width: 560px; }
-.modal-lg { width: 800px; }
-.modal-xl { width: 960px; }
-.modal-full { width: 95vw; max-width: 1200px; }
-
-.modal-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
-.modal-title { font-size: var(--text-lg); font-weight: 600; margin: 0; }
-.modal-close { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: transparent; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink-secondary); cursor: pointer; transition: all var(--transition-fast); }
-.modal-close:hover { background: var(--bg-hover); color: var(--ink); border-color: var(--line-hover); }
-.modal-close svg { width: 20px; height: 20px; }
-
-.modal-body { padding: var(--space-5); overflow-y: auto; flex: 1; }
-.modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--line); }
-
-/* ============================================================
-   COMPONENTS - TOAST
-   ============================================================ */
-.toast-container {
-  position: fixed;
-  bottom: var(--space-6);
-  right: var(--space-6);
-  z-index: var(--z-toast);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  pointer-events: none;
-  max-width: 400px;
-}
-.toast {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  pointer-events: auto;
-  animation: toastIn var(--transition-base);
-  min-width: 300px;
-  max-width: 100%;
-}
-@keyframes toastIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
-.toast.removing { animation: toastOut var(--transition-base) forwards; }
-@keyframes toastOut { to { opacity: 0; transform: translateX(100%); } }
-.toast-icon { width: 24px; height: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-full); }
-.toast-success .toast-icon { background: var(--success-light); color: var(--success); }
-.toast-error .toast-icon { background: var(--danger-light); color: var(--danger); }
-.toast-warning .toast-icon { background: var(--warning-light); color: var(--warning); }
-.toast-info .toast-icon { background: var(--info-light); color: var(--info); }
-.toast-icon svg { width: 16px; height: 16px; }
-.toast-content { flex: 1; min-width: 0; }
-.toast-title { font-weight: 600; font-size: var(--text-sm); margin-bottom: var(--space-1); }
-.toast-message { font-size: var(--text-sm); color: var(--ink-secondary); line-height: 1.4; }
-.toast-close { padding: var(--space-1); color: var(--ink-muted); background: transparent; border: none; border-radius: var(--radius-sm); cursor: pointer; transition: all var(--transition-fast); flex-shrink: 0; }
-.toast-close:hover { background: var(--bg-hover); color: var(--ink); }
-
-/* ============================================================
-   COMPONENTS - BADGES & STATUS
-   ============================================================ */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-.badge-success { background: var(--success-light); color: var(--success); }
-.badge-warning { background: var(--warning-light); color: var(--warning); }
-.badge-danger { background: var(--danger-light); color: var(--danger); }
-.badge-info { background: var(--info-light); color: var(--info); }
-.badge-neutral { background: var(--line); color: var(--ink-secondary); }
-.badge-accent { background: var(--accent-light); color: var(--accent); }
-
-.status-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-.status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.status-operational .status-dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
-.status-degraded .status-dot { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
-.status-down .status-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
-.status-unknown .status-dot { background: var(--ink-muted); }
-
-/* ============================================================
-   COMPONENTS - TABS
-   ============================================================ */
-.tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); margin-bottom: var(--space-5); overflow-x: auto; padding-bottom: 1px; }
-.tab-btn { padding: var(--space-2) var(--space-4); background: transparent; border: none; color: var(--ink-secondary); font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; border-radius: var(--radius-md) var(--radius-md) 0 0; margin-bottom: -1px; border-bottom: 2px solid transparent; transition: all var(--transition-fast); white-space: nowrap; }
-.tab-btn:hover { color: var(--ink); background: var(--bg-hover); }
-.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-light); }
-
-/* ============================================================
-   COMPONENTS - DROPDOWN
-   ============================================================ */
-.dropdown { position: relative; display: inline-block; }
-.dropdown-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  min-width: 200px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-2);
-  display: none;
-  z-index: var(--z-dropdown);
-  animation: slideDown var(--transition-fast);
-}
-.dropdown.open .dropdown-menu { display: block; }
-.dropdown-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-3); background: transparent; border: none; border-radius: var(--radius-md); color: var(--ink); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; transition: background var(--transition-fast); }
-.dropdown-item:hover { background: var(--bg-hover); }
-.dropdown-item.danger { color: var(--danger); }
-.dropdown-item.danger:hover { background: var(--danger-light); }
-.dropdown-divider { height: 1px; background: var(--line); margin: var(--space-2) 0; }
-.dropdown-header { padding: var(--space-2) var(--space-3); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); }
-
-/* ============================================================
-   COMPONENTS - PAGINATION
-   ============================================================ */
-.pagination { display: flex; align-items: center; justify-content: center; gap: var(--space-1); margin-top: var(--space-4); }
-.pagination-btn { min-width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-3); background: transparent; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink-secondary); font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: all var(--transition-fast); }
-.pagination-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--ink); border-color: var(--line-hover); }
-.pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.pagination-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.pagination-ellipsis { color: var(--ink-muted); padding: 0 var(--space-2); }
-.pagination-info { font-size: var(--text-sm); color: var(--ink-secondary); margin-left: var(--space-4); }
-
-/* ============================================================
-   SECTION - OVERVIEW
-   ============================================================ */
-.overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-5); margin-bottom: var(--space-6); }
-.overview-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: var(--space-5); margin-bottom: var(--space-6); }
-@media (max-width: 1024px) { .overview-charts { grid-template-columns: 1fr; } }
-
-.activity-section { margin-top: var(--space-6); }
-.activity-list { display: grid; gap: var(--space-3); }
-.activity-item { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-4); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); transition: all var(--transition-fast); }
-.activity-item:hover { border-color: var(--line-hover); box-shadow: var(--shadow-sm); }
-.activity-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.activity-icon svg { width: 20px; height: 20px; }
-.activity-content { flex: 1; min-width: 0; }
-.activity-title { font-weight: 500; font-size: var(--text-sm); margin-bottom: var(--space-1); }
-.activity-meta { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-xs); color: var(--ink-muted); }
-.activity-time { font-family: var(--font-mono); }
-
-.health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
-.health-card { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); }
-.health-info { flex: 1; }
-.health-name { font-weight: 500; font-size: var(--text-sm); }
-.health-desc { font-size: var(--text-xs); color: var(--ink-muted); margin-top: var(--space-1); }
-
-/* ============================================================
-   SECTION - USERS
-   ============================================================ */
-.users-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5); }
-.toolbar-search { flex: 1; min-width: 280px; }
-.toolbar-filters { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.toolbar-actions { display: flex; gap: var(--space-2); flex-shrink: 0; }
-
-.user-row { transition: background var(--transition-fast); }
-.user-row:hover { background: var(--bg-hover); }
-.user-cell { display: flex; align-items: center; gap: var(--space-3); }
-.user-avatar-sm { width: 32px; height: 32px; border-radius: var(--radius-full); background: linear-gradient(135deg, var(--accent), var(--accent-hover)); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--text-xs); color: #fff; flex-shrink: 0; }
-.user-name { font-weight: 500; }
-.user-email { font-size: var(--text-xs); color: var(--ink-muted); }
-.user-role-badge { font-size: var(--text-xs); }
-.user-status { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); }
-.user-status-dot { width: 6px; height: 6px; border-radius: 50%; }
-.user-status.active .user-status-dot { background: var(--success); }
-.user-status.suspended .user-status-dot { background: var(--danger); }
-.user-status.pending .user-status-dot { background: var(--warning); }
-.user-last-active { font-size: var(--text-xs); color: var(--ink-muted); font-family: var(--font-mono); }
-
-/* ============================================================
-   SECTION - MATCHES
-   ============================================================ */
-.match-row { transition: background var(--transition-fast); }
-.match-row:hover { background: var(--bg-hover); }
-.match-status { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px 8px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 600; }
-.match-status.scheduled { background: var(--info-light); color: var(--info); }
-.match-status.live { background: var(--danger-light); color: var(--danger); animation: pulse 2s infinite; }
-.match-status.finished { background: var(--success-light); color: var(--success); }
-.match-status.postponed { background: var(--warning-light); color: var(--warning); }
-.match-status.cancelled { background: var(--line); color: var(--ink-muted); }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-
-.match-teams { display: flex; align-items: center; gap: var(--space-3); }
-.match-team { display: flex; align-items: center; gap: var(--space-2); }
-.match-team-logo { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--bg); }
-.match-team-name { font-weight: 500; font-size: var(--text-sm); }
-.match-score { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-lg); color: var(--ink-secondary); min-width: 60px; text-align: center; }
-.match-score.finished { color: var(--ink); }
-.match-competition { font-size: var(--text-xs); color: var(--ink-muted); white-space: nowrap; }
-.match-date { font-size: var(--text-xs); color: var(--ink-muted); font-family: var(--font-mono); white-space: nowrap; }
-
-/* ============================================================
-   SECTION - FANTASY
-   ============================================================ */
-.fantasy-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
-.fantasy-rounds { display: grid; gap: var(--space-3); }
-.round-card { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); flex-wrap: wrap; }
-.round-info { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
-.round-id { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-lg); color: var(--accent); }
-.round-dates { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-xs); color: var(--ink-secondary); }
-.round-stats { display: flex; gap: var(--space-4); font-size: var(--text-sm); color: var(--ink-secondary); }
-.round-actions { display: flex; gap: var(--space-2); flex-shrink: 0; }
-
-.league-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
-.league-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); background: var(--bg); }
-.league-name { font-weight: 600; font-size: var(--text-base); }
-.league-code { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-muted); background: var(--bg-hover); padding: 2px 8px; border-radius: var(--radius-sm); }
-.league-members { font-size: var(--text-sm); color: var(--ink-secondary); }
-.league-body { padding: var(--space-4) var(--space-5); }
-.league-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.league-table th, .league-table td { padding: var(--space-2) var(--space-3); text-align: left; border-bottom: 1px solid var(--line); }
-.league-table th { font-weight: 600; color: var(--ink-secondary); font-size: var(--text-xs); text-transform: uppercase; }
-.league-table .pos { font-weight: 700; color: var(--accent); }
-.league-table .me { background: var(--accent-light); font-weight: 600; }
-.league-table .points { font-family: var(--font-mono); font-weight: 600; }
-
-/* ============================================================
-   SECTION - MONITORING
-   ============================================================ */
-.service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); }
-.service-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
-.service-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4); border-bottom: 1px solid var(--line); background: var(--bg); }
-.service-name { font-weight: 600; font-size: var(--text-base); }
-.service-status { display: flex; align-items: center; gap: var(--space-2); }
-.service-body { padding: var(--space-4); }
-.service-metric { display: flex; justify-content: space-between; padding: var(--space-2) 0; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
-.service-metric:last-child { border-bottom: none; }
-.service-metric-label { color: var(--ink-secondary); }
-.service-metric-value { font-family: var(--font-mono); font-weight: 500; }
-.service-latency { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px 8px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 600; }
-.service-latency.fast { background: var(--success-light); color: var(--success); }
-.service-latency.medium { background: var(--warning-light); color: var(--warning); }
-.service-latency.slow { background: var(--danger-light); color: var(--danger); }
-.service-latency.unknown { background: var(--line); color: var(--ink-muted); }
-
-/* ============================================================
-   SECTION - LOGS
-   ============================================================ */
-.logs-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4); }
-.log-entry { font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.6; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); background: var(--bg); }
-.log-entry:first-child { border-radius: var(--radius-md) var(--radius-md) 0 0; }
-.log-entry:last-child { border-bottom: none; border-radius: 0 0 var(--radius-md) var(--radius-md); }
-.log-entry:hover { background: var(--bg-hover); }
-.log-time { color: var(--ink-muted); margin-right: var(--space-3); }
-.log-level { display: inline-block; width: 60px; font-weight: 600; text-transform: uppercase; font-size: var(--text-xs); }
-.log-level.error { color: var(--danger); }
-.log-level.warn { color: var(--warning); }
-.log-level.info { color: var(--info); }
-.log-level.debug { color: var(--ink-muted); }
-.log-source { color: var(--accent); margin: 0 var(--space-3); }
-.log-message { color: var(--ink); }
-
-/* ============================================================
-   SECTION - AUDIT
-   ============================================================ */
-.audit-entry { transition: background var(--transition-fast); }
-.audit-entry:hover { background: var(--bg-hover); }
-.audit-action { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px 8px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; }
-.audit-action.create { background: var(--success-light); color: var(--success); }
-.audit-action.update { background: var(--info-light); color: var(--info); }
-.audit-action.delete { background: var(--danger-light); color: var(--danger); }
-.audit-action.suspend { background: var(--warning-light); color: var(--warning); }
-.audit-action.other { background: var(--line); color: var(--ink-secondary); }
-.audit-resource { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); }
-.audit-admin { font-size: var(--text-sm); }
-.audit-time { font-size: var(--text-xs); color: var(--ink-muted); font-family: var(--font-mono); }
-.audit-result { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); font-weight: 600; }
-.audit-result.success { color: var(--success); }
-.audit-result.failed { color: var(--danger); }
-
-/* ============================================================
-   SECTION - ANALYTICS
-   ============================================================ */
-.analytics-period { display: flex; gap: var(--space-2); margin-bottom: var(--space-5); flex-wrap: wrap; }
-.period-btn { padding: var(--space-2) var(--space-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink-secondary); font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: all var(--transition-fast); }
-.period-btn:hover { background: var(--bg-hover); color: var(--ink); border-color: var(--line-hover); }
-.period-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-.analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-5); }
-
-/* ============================================================
-   EMPTY STATES
-   ============================================================ */
-.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-12); text-align: center; color: var(--ink-secondary); }
-.empty-icon { width: 64px; height: 64px; color: var(--ink-muted); margin-bottom: var(--space-4); opacity: 0.5; }
-.empty-title { font-size: var(--text-lg); font-weight: 600; margin: 0 0 var(--space-2); color: var(--ink); }
-.empty-message { font-size: var(--text-base); margin: 0 0 var(--space-5); max-width: 320px; }
-.empty-action { margin-top: var(--space-2); }
-
-/* ============================================================
-   LOADING STATES
-   ============================================================ */
-.loading-overlay { position: fixed; inset: 0; background: rgba(15,19,24,0.8); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); display: none; }
-.loading-overlay.open { display: flex; }
-.loading-spinner { width: 48px; height: 48px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* ============================================================
-   CONFIRM DIALOG
-   ============================================================ */
-.confirm-dialog .modal-body { text-align: center; padding: var(--space-8) var(--space-6); }
-.confirm-icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-4); background: var(--danger-light); color: var(--danger); }
-.confirm-icon svg { width: 28px; height: 28px; }
-.confirm-title { font-size: var(--text-xl); font-weight: 600; margin: 0 0 var(--space-2); }
-.confirm-message { color: var(--ink-secondary); margin: 0 0 var(--space-6); }
-.confirm-checkbox { margin-bottom: var(--space-4); }
-
-/* ============================================================
-   RESPONSIVE
-   ============================================================ */
-@media (max-width: 1024px) {
-  :root {
-    --sidebar-width: 280px;
-    --header-height: 64px;
-  }
-  .admin-sidebar { transform: translateX(-100%); width: var(--sidebar-width); }
-  .admin-sidebar.open { transform: translateX(0); }
-  .sidebar-toggle { display: flex; }
-  .global-search { flex: 0 0 200px; }
-}
-
-@media (max-width: 768px) {
-  :root {
-    --sidebar-width: 100vw;
-    --sidebar-collapsed-width: 72px;
-  }
-  .admin-main { padding: var(--space-4); }
-  .admin-header { padding: 0 var(--space-4); }
-  .page-title-main { font-size: var(--text-2xl); }
-  .card-body { padding: var(--space-4); }
-  .card-header { padding: var(--space-3) var(--space-4); }
-  .overview-grid { grid-template-columns: 1fr; }
-  .overview-charts { grid-template-columns: 1fr; }
-  .users-toolbar { flex-direction: column; align-items: stretch; }
-  .toolbar-search { min-width: 0; }
-  .toolbar-filters { justify-content: flex-start; }
-  .modal { margin: var(--space-4); max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); width: auto; }
-  .toast-container { left: var(--space-4); right: var(--space-4); bottom: var(--space-4); max-width: none; }
-  .toast { min-width: 0; }
-  .table-container { border: none; border-radius: 0; }
-  .table th, .table td { padding: var(--space-2) var(--space-3); }
-  .pagination { flex-wrap: wrap; gap: var(--space-2); }
-  .pagination-info { margin-left: 0; width: 100%; text-align: center; order: 3; }
-}
-
-@media (max-width: 480px) {
-  :root { --header-height: 56px; }
-  .sidebar-brand-text { font-size: var(--text-base); }
-  .nav-item { padding: var(--space-3); }
-  .header-actions .btn-text { display: none; }
-  .header-actions .btn-icon { width: 44px; height: 44px; }
-  .stat-value { font-size: var(--text-2xl); }
-}
-
-/* Print */
-@media print {
-  .admin-sidebar, .admin-header, .btn, .pagination, .toast-container { display: none !important; }
-  .admin-app { display: block; }
-  .admin-main { padding: 0; }
-  .card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
-}
-
-/* ============================================================
-   UTILITIES
-   ============================================================ */
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-.hidden { display: none !important; }
-.invisible { visibility: hidden; }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.gap-2 { gap: var(--space-2); }
-.gap-3 { gap: var(--space-3); }
-.gap-4 { gap: var(--space-4); }
-.w-full { width: 100%; }
-.text-center { text-align: center; }
-.text-right { text-align: right; }
-.mt-4 { margin-top: var(--space-4); }
-.mb-4 { margin-bottom: var(--space-4); }
-
-/* Locked nav items */
-.nav-item-locked {
-  opacity: 0.5;
-  cursor: not-allowed;
-  position: relative;
-}
-.nav-item-locked::after {
-  content: '';
-  position: absolute;
-  right: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  width: 16px;
-  height: 16px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa4b0' stroke-width='2'%3E%3Crect x='3' y='11' width='18' height='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
-  background-size: contain;
-  background-repeat: no-repeat;
-  opacity: 0.7;
-}
-.nav-item-locked:hover {
-  background: var(--bg-hover);
-}
-.nav-item-locked .nav-item-text {
-  pointer-events: none;
-}
-
-/* ============================================================
-   LIVE ANALYTICS STYLES
-   ============================================================ */
-
-/* Live indicator animation */
-.live-indicator {
-  background: var(--danger);
-  color: #fff;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
-  animation: livePulse 1.5s ease-in-out infinite;
-}
-@keyframes livePulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--danger); }
-  50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(255, 107, 107, 0); }
-}
-
-/* Live stats cards */
-.live-stat-card {
-  position: relative;
-  overflow: hidden;
-}
-.live-stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--success), var(--warning), var(--info));
-}
-.live-stat-card.authenticated::before { background: var(--info); }
-.live-stat-card.anonymous::before { background: var(--warning); }
-.live-stat-card.admin::before { background: var(--danger); }
-
-/* Live chart containers */
-.live-chart-wrapper {
-  position: relative;
-  height: 100%;
-  min-height: 250px;
-}
-
-/* Live pages table */
-.live-page-row:hover {
-  background: var(--bg-hover);
-}
-.live-page-path {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.live-page-url {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--ink);
-}
-.live-page-title {
-  font-size: var(--text-xs);
-  color: var(--ink-muted);
-  max-width: 300px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.live-page-section {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  background: var(--accent-light);
-  color: var(--accent);
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-.live-page-count {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: var(--text-lg);
-  color: var(--accent);
-}
-.live-page-devices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.live-device-badge {
-  font-size: var(--text-xs);
-  padding: 2px 6px;
-  border-radius: var(--radius-full);
-  background: var(--line);
-  color: var(--ink-secondary);
-}
-.live-device-badge.desktop { background: var(--info-light); color: var(--info); }
-.live-device-badge.mobile { background: var(--success-light); color: var(--success); }
-.live-device-badge.tablet { background: var(--warning-light); color: var(--warning); }
-
-/* Live matches table */
-.live-match-row:hover {
-  background: var(--bg-hover);
-}
-.live-match-teams {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.live-match-team {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.live-match-team-name {
-  font-weight: 500;
-  font-size: var(--text-sm);
-}
-.live-match-score {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-.live-match-spectators {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--danger);
-}
-
-/* Live indicator dot */
-.live-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--danger);
-  box-shadow: 0 0 8px var(--danger);
-  animation: liveDotPulse 2s ease-in-out infinite;
-  flex-shrink: 0;
-}
-@keyframes liveDotPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(0.9); }
-}
-
-/* Config section */
-.config-section {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-4);
-  margin-top: var(--space-4);
-}
-.config-section:first-child {
-  border-top: none;
-  padding-top: 0;
-  margin-top: 0;
-}
-
-/* Live status badge */
-.live-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 4px 12px;
-  border-radius: var(--radius-full);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  background: var(--danger-light);
-  color: var(--danger);
-}
-.live-status.connected {
-  background: var(--success-light);
-  color: var(--success);
-}
-.live-status.disconnected {
-  background: var(--danger-light);
-  color: var(--danger);
-}
-.live-status.warning {
-  background: var(--warning-light);
-  color: var(--warning);
-}
-
-/* Progress ring for live stats */
-.live-progress-ring {
-  width: 80px;
-  height: 80px;
-  transform: rotate(-90deg);
-}
-.live-progress-ring-bg {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 6;
-}
-.live-progress-ring-fill {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 6;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.5s ease;
-}
-
-/* Responsive adjustments for live analytics */
-@media (max-width: 768px) {
-  .overview-charts {
-    grid-template-columns: 1fr !important;
-  }
-  .live-stat-card .stat-value {
-    font-size: var(--text-2xl);
-  }
-  .live-page-url {
-    font-size: var(--text-xs);
-  }
-}
-
-/* Loading skeleton for live tables */
-.live-skeleton-row td {
-  height: 40px;
-}
-.live-skeleton-cell {
-  height: 16px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, var(--line) 25%, var(--bg-hover) 50%, var(--line) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-/* Empty state for live */
-.live-empty {
-  text-align: center;
-  padding: var(--space-8);
-  color: var(--ink-muted);
-}
-.live-empty-icon {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto var(--space-4);
-  opacity: 0.5;
-  color: var(--ink-muted);
-}
+:root{
+  --bg:#070b14; --ink:#f4f7ff; --mut:rgba(244,247,255,.62); --dim:rgba(244,247,255,.38);
+  --glass:rgba(255,255,255,.07); --glass2:rgba(255,255,255,.11); --line:rgba(255,255,255,.14);
+  --cyan:#38bdf8; --violet:#a78bfa; --orange:#fb923c; --green:#4ade80; --pink:#f472b6; --red:#fb7185; --amber:#fbbf24;
+  --r:22px; --sb:252px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;font-size:14px;line-height:1.45}
+body::before,body::after{content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(90px);pointer-events:none}
+body::before{width:60vmax;height:60vmax;left:-20vmax;top:-25vmax;background:radial-gradient(circle,rgba(14,165,233,.55),rgba(14,165,233,0) 65%)}
+body::after{width:55vmax;height:55vmax;right:-18vmax;bottom:-22vmax;background:radial-gradient(circle,rgba(139,92,246,.5),rgba(139,92,246,0) 65%)}
+.orb{position:fixed;z-index:0;width:32vmax;height:32vmax;right:12vw;top:-8vmax;border-radius:50%;filter:blur(80px);background:radial-gradient(circle,rgba(251,146,60,.28),rgba(251,146,60,0) 65%);pointer-events:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--cyan)}
+.hidden{display:none!important}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);box-shadow:0 10px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08)}
+
+/* ---------- login ---------- */
+#login{position:relative;z-index:2;min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-card{width:min(420px,100%);padding:34px 30px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:grid;place-items:center;box-shadow:0 6px 20px rgba(56,189,248,.35)}
+.logo i{width:16px;height:16px;border-radius:50%;background:#070b14;position:relative;display:block}
+.logo i::after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:var(--orange);right:2px;top:3px}
+.login-card h1{font-size:26px;letter-spacing:-.02em;margin:26px 0 6px}
+.login-card p{color:var(--mut);margin-bottom:22px}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:14px 0 6px;letter-spacing:.02em}
+.inp{width:100%;padding:13px 15px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid var(--line);outline:none;transition:.15s}
+.inp:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,189,248,.2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:14px;font-weight:700;background:linear-gradient(135deg,var(--cyan),#6366f1);color:#04101c;transition:.15s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.btn:disabled{opacity:.55;cursor:wait;transform:none}
+.btn.full{width:100%;margin-top:22px;padding:14px}
+.btn.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:linear-gradient(135deg,var(--red),#e11d48);color:#fff}
+.btn.sm{padding:7px 12px;border-radius:11px;font-size:12px}
+.err{margin-top:14px;padding:11px 14px;border-radius:12px;background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.4);color:#ffd2da;font-size:13px}
+
+/* ---------- app shell ---------- */
+#app{position:relative;z-index:2;display:grid;grid-template-columns:var(--sb) minmax(0,1fr);gap:18px;padding:18px;min-height:100vh}
+.side{position:sticky;top:18px;height:calc(100vh - 36px);display:flex;flex-direction:column;padding:20px 14px;overflow-y:auto}
+.side .brand{padding:0 8px 18px}
+.nav-l{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:16px 12px 8px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:14px;color:var(--mut);font-weight:600;text-align:left;transition:.15s;position:relative}
+.nav svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav:hover{background:var(--glass);color:var(--ink)}
+.nav.on{background:linear-gradient(135deg,rgba(56,189,248,.3),rgba(99,102,241,.28));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 6px 18px rgba(56,189,248,.18)}
+.nav .badge{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(74,222,128,.2);color:var(--green)}
+.side .grow{flex:1}
+.me{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--glass);border:1px solid var(--line);margin-top:10px}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--orange));display:grid;place-items:center;font-weight:800;color:#1a0b05;flex:none}
+.me b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.me small{color:var(--mut);font-size:11px}
+main{min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:18px}
+.burger{display:none;width:42px;height:42px;border-radius:13px;background:var(--glass2);border:1px solid var(--line);place-items:center}
+.burger svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.search{flex:1;max-width:460px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.search svg{width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2}
+.search input{flex:1;background:none;border:0;outline:none;min-width:0}
+.search input::placeholder{color:var(--dim)}
+.top .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:var(--glass2);border:1px solid var(--line);font-weight:600;font-size:12.5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.iconbtn{width:42px;height:42px;border-radius:50%;background:var(--glass2);border:1px solid var(--line);display:grid;place-items:center}
+.iconbtn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 4px 20px}
+.head h1{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.03em;font-weight:800;line-height:1.1}
+.head p{color:var(--mut);margin-top:6px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.g2e{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mt{margin-top:16px}
+.card{padding:20px 22px}
+.card h3{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.card .sub{color:var(--mut);font-size:12.5px;margin-top:3px}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+
+/* tiles coloridos */
+.tile{position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 16px;min-height:168px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid rgba(255,255,255,.18);box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);color:#fff}
+.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.28));pointer-events:none}
+.tile>*{position:relative;z-index:1}
+.t1{background:linear-gradient(160deg,#f59e0b,#7c2d12)}
+.t2{background:linear-gradient(160deg,#6366f1,#1e1b4b)}
+.t3{background:linear-gradient(160deg,#ef4444,#4c0519)}
+.t4{background:linear-gradient(160deg,#22c55e,#052e16)}
+.t5{background:linear-gradient(160deg,#14b8a6,#042f2e)}
+.t6{background:linear-gradient(160deg,#ec4899,#500724)}
+.tile .tt{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.9}
+.tile .tt span.p{padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.18);text-transform:none;letter-spacing:0}
+.tile .vz{display:flex;align-items:center;justify-content:center;flex:1;margin:6px 0}
+.tile .val{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.tile .lb{font-size:12px;opacity:.82;margin-top:4px}
+.ringwrap{position:relative;width:86px;height:86px}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringwrap b{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:800;transform:none}
+
+/* tabelas */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:12px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+.tbl tr:hover td{background:rgba(255,255,255,.035)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.1)}
+.pill.g{background:rgba(74,222,128,.17);color:var(--green)}
+.pill.r{background:rgba(251,113,133,.17);color:var(--red)}
+.pill.o{background:rgba(251,146,60,.17);color:var(--orange)}
+.pill.v{background:rgba(167,139,250,.2);color:var(--violet)}
+.pill.c{background:rgba(56,189,248,.18);color:var(--cyan)}
+.pill.y{background:rgba(251,191,36,.18);color:var(--amber)}
+select.inp.sm{padding:7px 10px;border-radius:11px;font-size:12.5px;width:auto}
+select.inp option{background:#101827;color:#fff}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.toolbar .inp{max-width:340px}
+.muted{color:var(--mut)}
+.empty{padding:34px 10px;text-align:center;color:var(--mut)}
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.row:last-child{border:0}
+.row .grow{flex:1;min-width:0}
+.row b{font-weight:600}
+.row small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;font-size:12px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:6px}
+.chartbox{width:100%}
+.chartbox svg{width:100%;height:auto;display:block;overflow:visible}
+.chartbox.lc svg{max-height:300px}
+.big{font-size:54px;font-weight:800;letter-spacing:-.04em;line-height:1}
+
+/* modal + toast */
+.modal-b{position:fixed;inset:0;z-index:50;background:rgba(3,6,12,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}
+.modal{width:min(440px,100%);padding:26px;background:rgba(20,28,46,.9)}
+.modal h3{font-size:18px;margin-bottom:8px}
+.modal p{color:var(--mut);margin-bottom:20px}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end}
+#toasts{position:fixed;z-index:60;right:18px;bottom:18px;display:flex;flex-direction:column;gap:10px}
+.toast{padding:12px 16px;border-radius:14px;background:rgba(20,28,46,.92);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:340px;font-size:13px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.toast.ok{border-color:rgba(74,222,128,.5)}
+.toast.bad{border-color:rgba(251,113,133,.6)}
+.skel{border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.12),rgba(255,255,255,.05));background-size:200% 100%;animation:sh 1.3s infinite;min-height:18px}
+@keyframes sh{to{background-position:-200% 0}}
+.scrim{display:none}
+
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
+@media (max-width:900px){
+  #app{grid-template-columns:minmax(0,1fr);padding:12px;gap:0}
+  .side{position:fixed;z-index:40;left:10px;top:10px;bottom:10px;height:auto;width:min(300px,86vw);transform:translateX(-120%);transition:transform .28s ease;background:rgba(14,20,36,.92)}
+  .side.open{transform:none}
+  .scrim.on{display:block;position:fixed;inset:0;z-index:39;background:rgba(3,6,12,.55)}
+  .burger{display:grid}
+  .search{display:none}
+  .g2e,.g3{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .tile{min-height:150px;padding:14px}
+  .tile .val{font-size:25px}
+  .card{padding:16px}
+  .chip.hide-s{display:none}
+  .big{font-size:44px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="admin-app" id="app">
-  <!-- Sidebar -->
-  <aside class="admin-sidebar" id="sidebar" role="navigation" aria-label="Navegação principal">
-    <div class="sidebar-header">
-      <a href="#overview" class="sidebar-brand" aria-label="Radar do Golo Admin">
-        <div class="sidebar-brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="32" height="32" rx="8" fill="currentColor"/>
-            <circle cx="16" cy="16" r="9" stroke="currentColor" stroke-width="2"/>
-            <circle cx="16" cy="16" r="4" stroke="currentColor" stroke-width="2"/>
-            <circle cx="22" cy="10" r="2.4" fill="#ffd23f"/>
-          </svg>
-        </div>
-        <span class="sidebar-brand-text">Radar do Golo</span>
-      </a>
-      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Fechar menu" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
+<div class="orb"></div>
 
-    <nav class="sidebar-nav" aria-label="Secções administrativas">
-      <div class="nav-section">
-        <div class="nav-section-title">Geral</div>
-        <a href="#overview" class="nav-item" data-section="overview">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
-          <span class="nav-item-text">Overview</span>
-        </a>
-        <a href="#analytics" class="nav-item" data-section="analytics">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
-          <span class="nav-item-text">Analytics</span>
-        </a>
-      </div>
+<!-- LOGIN -->
+<section id="login" class="hidden">
+  <form class="login-card glass" id="loginForm" autocomplete="on">
+    <div class="brand"><div class="logo"><i></i></div>Radar do Golo</div>
+    <h1>Painel de administração</h1>
+    <p>Entra com a tua conta de administrador.</p>
+    <label class="f" for="lEmail">Email</label>
+    <input class="inp" id="lEmail" type="email" autocomplete="username" required>
+    <label class="f" for="lPass">Palavra-passe</label>
+    <input class="inp" id="lPass" type="password" autocomplete="current-password" required>
+    <div class="err hidden" id="lErr"></div>
+    <button class="btn full" id="lBtn" type="submit">Entrar</button>
+  </form>
+</section>
 
-      <div class="nav-section">
-        <div class="nav-section-title">Conteúdo</div>
-        <a href="#users" class="nav-item" data-section="users">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-          <span class="nav-item-text">Utilizadores</span>
-        </a>
-        <a href="#matches" class="nav-item" data-section="matches">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5"/><path d="M16 19h6"/><path d="M4 12v5"/><circle cx="18" cy="18" r="2"/><circle cx="6" cy="18" r="2"/></svg></span>
-          <span class="nav-item-text">Jogos</span>
-        </a>
-        <a href="#competitions" class="nav-item" data-section="competitions">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
-          <span class="nav-item-text">Competições</span>
-        </a>
-        <a href="#teams" class="nav-item" data-section="teams">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-          <span class="nav-item-text">Equipas</span>
-        </a>
-        <a href="#news" class="nav-item" data-section="news">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2Z"/><path d="M16 14H4"/><path d="M12 18H4"/><path d="M8 10H4"/></svg></span>
-          <span class="nav-item-text">Notícias</span>
-        </a>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-section-title">Fantasy</div>
-        <a href="#fantasy" class="nav-item" data-section="fantasy">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
-          <span class="nav-item-text">Fantasy</span>
-        </a>
-        <a href="#features" class="nav-item" data-section="features">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></span>
-          <span class="nav-item-text">Funcionalidades</span>
-        </a>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-section-title">Sistema</div>
-        <a href="#monitoring" class="nav-item" data-section="monitoring">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-          <span class="nav-item-text">Monitorização</span>
-        </a>
-        <a href="#live-analytics" class="nav-item" data-section="live-analytics">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M22 12h-4l-3 9-3-9H2"/></svg></span>
-          <span class="nav-item-text">Live Analytics</span>
-          <span class="nav-item-badge live-indicator" style="display:none">LIVE</span>
-        </a>
-        <a href="#logs" class="nav-item" data-section="logs">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 17H20"/><path d="M6.5 17v-7a2.5 2.5 0 0 1 5 0v7"/><path d="M10 22h.01"/><path d="M14 22h.01"/><path d="M18 22h.01"/></svg></span>
-          <span class="nav-item-text">Logs Técnicos</span>
-        </a>
-        <a href="#audit" class="nav-item" data-section="audit">
-          <span class="nav-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span>
-          <span class="nav-item-text">Auditoria</span>
-        </a>
-      </div>
-    </nav>
-
-    <div class="sidebar-footer">
-      <div class="sidebar-user">
-        <div class="user-avatar" id="sidebarAvatar">?</div>
-        <div class="user-info">
-          <div class="user-name" id="sidebarUserName">—</div>
-          <div class="user-role" id="sidebarUserRole">—</div>
-        </div>
-      </div>
-      <button class="btn btn-secondary btn-sm" id="sidebarLogout" style="width: 100%;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span class="btn-text">Sair</span>
-      </button>
-    </div>
+<!-- APP -->
+<div id="app" class="hidden">
+  <aside class="side glass" id="side">
+    <div class="brand"><div class="logo"><i></i></div>Radar do Golo</div>
+    <div class="nav-l">Geral</div>
+    <button class="nav on" data-r="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Visão geral</button>
+    <button class="nav" data-r="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.5 4.5a10.6 10.6 0 0 0 0 15M19.5 4.5a10.6 10.6 0 0 1 0 15"/></svg>Ao vivo<span class="badge" id="liveBadge">0</span></button>
+    <div class="nav-l">Comunidade</div>
+    <button class="nav" data-r="users"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .5 3.2 2.3 3.5 5.2"/></svg>Utilizadores</button>
+    <button class="nav" data-r="fantasy"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Fantasy</button>
+    <div class="nav-l">Sistema</div>
+    <button class="nav" data-r="health"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Dados &amp; saúde</button>
+    <button class="nav" data-r="audit"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Auditoria</button>
+    <div class="grow"></div>
+    <div class="me"><div class="av" id="meAv">?</div><div style="min-width:0"><b id="meName">—</b><small id="meRole">—</small></div></div>
+    <button class="btn ghost full" id="logout" style="margin-top:10px;padding:11px">Terminar sessão</button>
   </aside>
+  <div class="scrim" id="scrim"></div>
 
-  <!-- Mobile Sidebar Backdrop -->
-  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
-
-  <!-- Header -->
-  <header class="admin-header" role="banner">
-    <div class="header-left">
-      <button class="sidebar-toggle" id="mobileSidebarToggle" aria-label="Abrir menu" aria-expanded="false">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-      <nav class="breadcrumbs" aria-label="Navegação estrutural" id="breadcrumbs">
-        <ol class="breadcrumb-item">
-          <li class="breadcrumb-current" id="breadcrumbCurrent">Overview</li>
-        </ol>
-      </nav>
-      <h1 class="page-title" id="pageTitle">Overview</h1>
+  <main>
+    <div class="top glass">
+      <button class="burger" id="burger" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gsearch" placeholder="Procurar utilizador por nome ou email…" autocomplete="off"></label>
+      <div class="sp"></div>
+      <span class="chip hide-s"><span class="dot"></span><span id="liveChip">0 ao vivo</span></span>
+      <button class="iconbtn" id="refresh" aria-label="Atualizar"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
     </div>
-
-    <div class="header-right">
-      <div class="global-search" id="globalSearch">
-        <svg class="global-search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="search" class="global-search-input" placeholder="Pesquisar utilizadores, jogos, equipas..." aria-label="Pesquisa global" id="globalSearchInput">
-        <div class="global-search-results" id="globalSearchResults" role="listbox"></div>
-      </div>
-
-      <div class="header-actions">
-        <div class="dropdown" id="notificationsDropdown">
-          <button class="icon-btn" aria-label="Notificações" aria-expanded="false" aria-haspopup="true" id="notificationsBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            <span class="badge-dot" id="notificationsBadge" style="display: none;"></span>
-          </button>
-          <div class="dropdown-menu" role="menu">
-            <div class="dropdown-header">Notificações</div>
-            <div class="dropdown-item" role="menuitem" id="notificationEmpty" style="display: none; padding: var(--space-3); color: var(--ink-secondary); text-align: center;">Sem notificações</div>
-          </div>
-        </div>
-
-        <div class="dropdown" id="userDropdown">
-          <button class="icon-btn" aria-label="Menu do utilizador" aria-expanded="false" aria-haspopup="true" id="userMenuBtn">
-            <div class="user-avatar" id="headerAvatar" style="width: 32px; height: 32px;">?</div>
-          </button>
-          <div class="dropdown-menu" role="menu">
-            <div class="dropdown-header">
-              <div id="userMenuName" style="font-weight: 600;">—</div>
-              <div id="userMenuEmail" style="font-size: var(--text-xs); color: var(--ink-muted);">—</div>
-            </div>
-            <div class="dropdown-divider"></div>
-            <button class="dropdown-item" role="menuitem" data-action="profile">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-              Perfil
-            </button>
-            <button class="dropdown-item" role="menuitem" data-action="settings">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-              Definições
-            </button>
-            <div class="dropdown-divider"></div>
-            <button class="dropdown-item danger" role="menuitem" data-action="logout">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-              Sair
-            </button>
-          </div>
-        </div>
-
-        <button class="btn btn-primary btn-sm" id="themeToggle" aria-label="Alternar tema">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="themeIconSun" style="display: none;"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="themeIconMoon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="admin-main" id="mainContent" role="main">
-    <!-- Section: Overview -->
-    <section id="section-overview" class="admin-section" aria-labelledby="overview-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="overview-title">Overview</h1>
-        <p class="page-description">Centro de controlo da plataforma Radar do Golo — métricas chave, saúde dos serviços e atividade recente.</p>
-      </header>
-
-      <div class="overview-grid" id="overviewStats"></div>
-
-      <div class="overview-charts" id="overviewCharts">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Utilizadores — Últimos 30 dias</h2>
-          </div>
-          <div class="card-body" style="height: 300px;">
-            <canvas id="chartUsers" aria-label="Gráfico de evolução de utilizadores"></canvas>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Jogos por Competição</h2>
-          </div>
-          <div class="card-body" style="height: 300px;">
-            <canvas id="chartMatchesComp" aria-label="Gráfico de jogos por competição"></canvas>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Estados dos Jogos</h2>
-          </div>
-          <div class="card-body" style="height: 300px;">
-            <canvas id="chartMatchesStatus" aria-label="Gráfico de distribuição de estados dos jogos"></canvas>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Fantasy — Equipas por Ronda</h2>
-          </div>
-          <div class="card-body" style="height: 300px;">
-            <canvas id="chartFantasyRounds" aria-label="Gráfico de equipas Fantasy por ronda"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <section class="activity-section">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Atividade Recente</h2>
-            <div class="card-actions">
-              <button class="btn btn-ghost btn-sm" id="refreshActivity">Atualizar</button>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="activity-list" id="activityList">
-              <div class="empty-state">
-                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                <p class="empty-title">A carregar atividade...</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="health-grid" style="margin-top: var(--space-6);">
-        <h2 style="font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--space-4);">Saúde dos Serviços</h2>
-        <div id="healthGrid" class="health-grid">
-          <div class="health-card">
-            <div class="health-info">
-              <div class="health-name">Supabase</div>
-              <div class="health-desc">Autenticação, Base de Dados, Edge Functions</div>
-            </div>
-            <span class="status-indicator status-unknown" id="healthSupabase"><span class="status-dot"></span> A verificar...</span>
-          </div>
-          <div class="health-card">
-            <div class="health-info">
-              <div class="health-name">Worker Notificações</div>
-              <div class="health-desc">Push notifications, cron jobs</div>
-            </div>
-            <span class="status-indicator status-unknown" id="healthWorker"><span class="status-dot"></span> A verificar...</span>
-          </div>
-          <div class="health-card">
-            <div class="health-info">
-              <div class="health-name">ESPN API</div>
-              <div class="health-desc">Resultados, calendários, estatísticas</div>
-            </div>
-            <span class="status-indicator status-unknown" id="healthESPN"><span class="status-dot"></span> A verificar...</span>
-          </div>
-          <div class="health-card">
-            <div class="health-info">
-              <div class="health-name">TheSportsDB</div>
-              <div class="health-desc">Dados de equipas, ligas, jogadores</div>
-            </div>
-            <span class="status-indicator status-unknown" id="healthSportsDB"><span class="status-dot"></span> A verificar...</span>
-          </div>
-          <div class="health-card">
-            <div class="health-info">
-              <div class="health-name">GitHub Actions</div>
-              <div class="health-desc">Automatismos diários, placar, fantasy</div>
-            </div>
-            <span class="status-indicator status-unknown" id="healthGitHub"><span class="status-dot"></span> A verificar...</span>
-          </div>
-          <div class="health-card">
-            <div class="health-info">
-              <div class="health-name">Worker Fantasy Ligas</div>
-              <div class="health-desc">Ligas privadas, classificações</div>
-            </div>
-            <span class="status-indicator status-unknown" id="healthFantasyWorker"><span class="status-dot"></span> A verificar...</span>
-          </div>
-        </div>
-      </section>
-    </section>
-
-    <!-- Section: Analytics -->
-    <section id="section-analytics" class="admin-section" aria-labelledby="analytics-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="analytics-title">Analytics</h1>
-        <p class="page-description">Estatísticas avançadas de utilização da plataforma.</p>
-      </header>
-
-      <div class="analytics-period" role="tablist" aria-label="Período de análise">
-        <button class="period-btn active" data-period="today" role="tab" aria-selected="true">Hoje</button>
-        <button class="period-btn" data-period="7d" role="tab" aria-selected="false">7 dias</button>
-        <button class="period-btn" data-period="30d" role="tab" aria-selected="false">30 dias</button>
-        <button class="period-btn" data-period="90d" role="tab" aria-selected="false">90 dias</button>
-        <button class="period-btn" data-period="custom" role="tab" aria-selected="false">Personalizado</button>
-      </div>
-
-      <div class="overview-grid" id="analyticsStats"></div>
-
-      <div class="analytics-grid" id="analyticsCharts">
-        <div class="card">
-          <div class="card-header"><h2 class="card-title">Utilizadores Ativos Diários</h2></div>
-          <div class="card-body" style="height: 300px;"><canvas id="chartDAU" aria-label="Utilizadores ativos diários"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-header"><h2 class="card-title">Crescimento da Plataforma</h2></div>
-          <div class="card-body" style="height: 300px;"><canvas id="chartGrowth" aria-label="Crescimento de registos"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-header"><h2 class="card-title">Funcionalidades Mais Utilizadas</h2></div>
-          <div class="card-body" style="height: 300px;"><canvas id="chartFeatures" aria-label="Uso de funcionalidades"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-header"><h2 class="card-title">Distribuição por Dispositivo</h2></div>
-          <div class="card-body" style="height: 300px;"><canvas id="chartDevices" aria-label="Dispositivos utilizados"></canvas></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: Users -->
-    <section id="section-users" class="admin-section" aria-labelledby="users-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="users-title">Gestão de Utilizadores</h1>
-        <p class="page-description">Administração de contas, permissões e acessos.</p>
-      </header>
-
-      <div class="users-toolbar">
-        <div class="toolbar-search">
-          <div class="input-with-icon">
-            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" class="form-input" placeholder="Pesquisar por nome, email, alcunha..." id="usersSearch">
-          </div>
-        </div>
-        <div class="toolbar-filters">
-          <select class="form-select" id="usersFilterRole" style="width: auto;">
-            <option value="">Todas as roles</option>
-            <option value="super_admin">Super Admin</option>
-            <option value="admin">Admin</option>
-            <option value="editor">Editor</option>
-            <option value="moderator">Moderador</option>
-            <option value="read_only">Apenas Leitura</option>
-            <option value="user">Utilizador</option>
-          </select>
-          <select class="form-select" id="usersFilterStatus" style="width: auto;">
-            <option value="">Todos os estados</option>
-            <option value="active">Ativo</option>
-            <option value="suspended">Suspenso</option>
-            <option value="pending">Pendente</option>
-          </select>
-        </div>
-        <div class="toolbar-actions">
-          <button class="btn btn-primary" id="btnCreateUser">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span class="btn-text">Novo Utilizador</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body" style="padding: 0;">
-          <div class="table-container">
-            <table class="table" id="usersTable" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Utilizador</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Última Atividade</th>
-                  <th scope="col">Registo</th>
-                  <th scope="col"><span class="sr-only">Ações</span></th>
-                </tr>
-              </thead>
-              <tbody id="usersTableBody">
-                <tr><td colspan="7" class="table-loading">A carregar utilizadores...</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="card-footer">
-            <div class="pagination" id="usersPagination"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: Matches -->
-    <section id="section-matches" class="admin-section" aria-labelledby="matches-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="matches-title">Gestão de Jogos</h1>
-        <p class="page-description">Acompanhamento e correção de jogos, resultados e calendários.</p>
-      </header>
-
-      <div class="users-toolbar">
-        <div class="toolbar-search">
-          <div class="input-with-icon">
-            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" class="form-input" placeholder="Pesquisar por equipa, competição..." id="matchesSearch">
-          </div>
-        </div>
-        <div class="toolbar-filters">
-          <select class="form-select" id="matchesFilterCompetition" style="width: auto; min-width: 200px;"><option value="">Todas as competições</option></select>
-          <select class="form-select" id="matchesFilterStatus" style="width: auto;"><option value="">Todos os estados</option><option value="scheduled">Agendado</option><option value="live">Ao Vivo</option><option value="finished">Terminado</option><option value="postponed">Adiado</option><option value="cancelled">Cancelado</option></select>
-          <input type="date" class="form-input" id="matchesFilterDate" style="width: auto;">
-        </div>
-        <div class="toolbar-actions">
-          <button class="btn btn-secondary" id="btnRefreshMatches">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            <span class="btn-text">Atualizar</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body" style="padding: 0;">
-          <div class="table-container">
-            <table class="table" id="matchesTable" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Competição</th>
-                  <th scope="col">Jogo</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Resultado</th>
-                  <th scope="col">Data / Hora</th>
-                  <th scope="col">Ronda</th>
-                  <th scope="col">Fonte</th>
-                  <th scope="col"><span class="sr-only">Ações</span></th>
-                </tr>
-              </thead>
-              <tbody id="matchesTableBody">
-                <tr><td colspan="8" class="table-loading">A carregar jogos...</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="card-footer">
-            <div class="pagination" id="matchesPagination"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: Competitions -->
-    <section id="section-competitions" class="admin-section" aria-labelledby="competitions-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="competitions-title">Gestão de Competições</h1>
-        <p class="page-description">Configuração de ligas, taças e torneios disponíveis na plataforma.</p>
-      </header>
-
-      <div class="users-toolbar">
-        <div class="toolbar-search">
-          <div class="input-with-icon">
-            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" class="form-input" placeholder="Pesquisar competição..." id="competitionsSearch">
-          </div>
-        </div>
-        <div class="toolbar-filters">
-          <select class="form-select" id="competitionsFilterCountry" style="width: auto; min-width: 180px;"><option value="">Todos os países</option></select>
-          <select class="form-select" id="competitionsFilterType" style="width: auto;"><option value="">Todos os tipos</option><option value="league">Liga</option><option value="cup">Taça</option><option value="international">Internacional</option></select>
-        </div>
-        <div class="toolbar-actions">
-          <button class="btn btn-primary" id="btnCreateCompetition">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span class="btn-text">Nova Competição</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body" style="padding: 0;">
-          <div class="table-container">
-            <table class="table" id="competitionsTable" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Competição</th>
-                  <th scope="col">País</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Época Ativa</th>
-                  <th scope="col">Equipas</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Próximo Jogo</th>
-                  <th scope="col"><span class="sr-only">Ações</span></th>
-                </tr>
-              </thead>
-              <tbody id="competitionsTableBody">
-                <tr><td colspan="8" class="table-loading">A carregar competições...</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="card-footer">
-            <div class="pagination" id="competitionsPagination"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: Teams -->
-    <section id="section-teams" class="admin-section" aria-labelledby="teams-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="teams-title">Gestão de Equipas</h1>
-        <p class="page-description">Catálogo de clubes, logótipos e metadados.</p>
-      </header>
-
-      <div class="users-toolbar">
-        <div class="toolbar-search">
-          <div class="input-with-icon">
-            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" class="form-input" placeholder="Pesquisar equipa..." id="teamsSearch">
-          </div>
-        </div>
-        <div class="toolbar-filters">
-          <select class="form-select" id="teamsFilterCompetition" style="width: auto; min-width: 200px;"><option value="">Todas as competições</option></select>
-          <select class="form-select" id="teamsFilterCountry" style="width: auto; min-width: 160px;"><option value="">Todos os países</option></select>
-        </div>
-        <div class="toolbar-actions">
-          <button class="btn btn-primary" id="btnCreateTeam">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span class="btn-text">Nova Equipa</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body" style="padding: 0;">
-          <div class="table-container">
-            <table class="table" id="teamsTable" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Logótipo</th>
-                  <th scope="col">Equipa</th>
-                  <th scope="col">País</th>
-                  <th scope="col">Competição</th>
-                  <th scope="col">Estatísticas</th>
-                  <th scope="col"><span class="sr-only">Ações</span></th>
-                </tr>
-              </thead>
-              <tbody id="teamsTableBody">
-                <tr><td colspan="6" class="table-loading">A carregar equipas...</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="card-footer">
-            <div class="pagination" id="teamsPagination"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: News -->
-    <section id="section-news" class="admin-section" aria-labelledby="news-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="news-title">Gestão de Notícias</h1>
-        <p class="page-description">Administração de conteúdos editoriais e notícias próprias.</p>
-      </header>
-
-      <div class="users-toolbar">
-        <div class="toolbar-search">
-          <div class="input-with-icon">
-            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" class="form-input" placeholder="Pesquisar notícias..." id="newsSearch">
-          </div>
-        </div>
-        <div class="toolbar-filters">
-          <select class="form-select" id="newsFilterCategory" style="width: auto; min-width: 180px;"><option value="">Todas as categorias</option></select>
-          <select class="form-select" id="newsFilterStatus" style="width: auto;"><option value="">Todos os estados</option><option value="published">Publicado</option><option value="draft">Rascunho</option><option value="archived">Arquivado</option></select>
-        </div>
-        <div class="toolbar-actions">
-          <button class="btn btn-primary" id="btnCreateNews">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span class="btn-text">Nova Notícia</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body" style="padding: 0;">
-          <div class="table-container">
-            <table class="table" id="newsTable" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Imagem</th>
-                  <th scope="col">Título</th>
-                  <th scope="col">Categoria</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Autor</th>
-                  <th scope="col">Data</th>
-                  <th scope="col"><span class="sr-only">Ações</span></th>
-                </tr>
-              </thead>
-              <tbody id="newsTableBody">
-                <tr><td colspan="7" class="table-loading">A carregar notícias...</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="card-footer">
-            <div class="pagination" id="newsPagination"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: Fantasy -->
-    <section id="section-fantasy" class="admin-section" aria-labelledby="fantasy-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="fantasy-title">Fantasy — Administração</h1>
-        <p class="page-description">Gestão de rondas, equipas, ligas privadas e catálogo de jogadores.</p>
-      </header>
-
-      <div class="fantasy-stats" id="fantasyStats"></div>
-
-      <div class="tabs" role="tablist" aria-label="Secções Fantasy">
-        <button class="tab-btn active" data-fantasy-tab="rounds" role="tab" aria-selected="true">Rondas</button>
-        <button class="tab-btn" data-fantasy-tab="leagues" role="tab" aria-selected="false">Ligas Privadas</button>
-        <button class="tab-btn" data-fantasy-tab="catalog" role="tab" aria-selected="false">Catálogo Jogadores</button>
-        <button class="tab-btn" data-fantasy-tab="standings" role="tab" aria-selected="false">Classificações</button>
-      </div>
-
-      <div id="fantasyRounds" class="fantasy-tab-panel" role="tabpanel" aria-labelledby="fantasy-tab-rounds">
-        <div class="fantasy-rounds" id="fantasyRoundsList">
-          <div class="empty-state"><svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><p class="empty-title">A carregar rondas...</p></div>
-        </div>
-      </div>
-
-      <div id="fantasyLeagues" class="fantasy-tab-panel" role="tabpanel" aria-labelledby="fantasy-tab-leagues" style="display: none;">
-        <div id="fantasyLeaguesList"></div>
-      </div>
-
-      <div id="fantasyCatalog" class="fantasy-tab-panel" role="tabpanel" aria-labelledby="fantasy-tab-catalog" style="display: none;">
-        <div class="users-toolbar" style="margin-bottom: var(--space-4);">
-          <div class="toolbar-search" style="flex: 1;"><div class="input-with-icon"><svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" class="form-input" placeholder="Pesquisar jogador..." id="catalogSearch"></div></div>
-          <div class="toolbar-filters"><select class="form-select" id="catalogFilterPos" style="width: auto;"><option value="">Todas as posições</option><option value="GR">GR</option><option value="DEF">DEF</option><option value="MED">MED</option><option value="AVA">AVA</option></select><select class="form-select" id="catalogFilterLeague" style="width: auto; min-width: 180px;"><option value="">Todas as ligas</option></select></div>
-          <div class="toolbar-actions"><button class="btn btn-primary" id="btnSyncCatalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg><span class="btn-text">Sincronizar Catálogo</span></button></div>
-        </div>
-        <div class="card"><div class="card-body" style="padding: 0;"><div class="table-container"><table class="table" id="catalogTable"><thead><tr><th>Jogador</th><th>Posição</th><th>Equipa</th><th>Liga</th><th>Preço</th><th>Ativo</th></tr></thead><tbody id="catalogTableBody"><tr><td colspan="6" class="table-loading">A carregar catálogo...</td></tr></tbody></table></div><div class="card-footer"><div class="pagination" id="catalogPagination"></div></div></div></div>
-      </div>
-
-      <div id="fantasyStandings" class="fantasy-tab-panel" role="tabpanel" aria-labelledby="fantasy-tab-standings" style="display: none;">
-        <div class="users-toolbar" style="margin-bottom: var(--space-4);">
-          <div class="toolbar-filters"><select class="form-select" id="standingsFilterLeague" style="width: auto; min-width: 250px;"><option value="">Selecione uma liga</option></select></div>
-        </div>
-        <div class="card"><div class="card-body" style="padding: 0;"><div class="table-container"><table class="table" id="standingsTable"><thead><tr><th>Pos</th><th>Alcunha</th><th>Total</th><th>Última Ronda</th><th>Equipas</th></tr></thead><tbody id="standingsTableBody"><tr><td colspan="5" class="table-empty">Selecione uma liga para ver a classificação</td></tr></tbody></table></div></div></div>
-      </div>
-    </section>
-
-    <!-- Section: Features -->
-    <section id="section-features" class="admin-section" aria-labelledby="features-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="features-title">Funcionalidades da Plataforma</h1>
-        <p class="page-description">Estado e métricas das funcionalidades principais do Radar do Golo.</p>
-      </header>
-
-      <div class="card">
-        <div class="card-body" style="padding: 0;">
-          <div class="table-container">
-            <table class="table" id="featuresTable" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Funcionalidade</th>
-                  <th scope="col">Descrição</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Utilizadores (30d)</th>
-                  <th scope="col">Erros (24h)</th>
-                  <th scope="col">Última Atualização</th>
-                  <th scope="col"><span class="sr-only">Ações</span></th>
-                </tr>
-              </thead>
-              <tbody id="featuresTableBody">
-                <tr><td colspan="7" class="table-loading">A carregar funcionalidades...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: Monitoring -->
-    <section id="section-monitoring" class="admin-section" aria-labelledby="monitoring-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="monitoring-title">Monitorização Técnica</h1>
-        <p class="page-description">Saúde em tempo real dos serviços, APIs e infraestrutura.</p>
-      </header>
-
-      <div class="users-toolbar">
-        <div class="toolbar-actions">
-          <button class="btn btn-primary" id="btnRunHealthChecks">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            <span class="btn-text">Executar Verificações</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="service-grid" id="serviceGrid">
-        <div class="empty-state"><p class="empty-title">A carregar serviços...</p></div>
-      </div>
-
-      <section style="margin-top: var(--space-8);">
-        <h2 style="font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--space-4);">Sincronização de Dados</h2>
-        <div class="card">
-          <div class="card-body">
-            <div class="table-container">
-              <table class="table" id="syncTable">
-                <thead>
-                  <tr>
-                    <th>Fonte</th>
-                    <th>Última Sync</th>
-                    <th>Estado</th>
-                    <th>Registos</th>
-                    <th>Erros</th>
-                    <th>Próxima Sync</th>
-                  </tr>
-                </thead>
-                <tbody id="syncTableBody"><tr><td colspan="6" class="table-loading">A carregar...</td></tr></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-    </section>
-
-    <!-- Section: Logs -->
-    <section id="section-logs" class="admin-section" aria-labelledby="logs-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="logs-title">Logs Técnicos</h1>
-        <p class="page-description">Registos de sistema, erros e eventos de debug.</p>
-      </header>
-
-      <div class="logs-toolbar">
-        <div class="toolbar-filters">
-          <select class="form-select" id="logsFilterLevel" style="width: auto;"><option value="">Todos os níveis</option><option value="error">Erro</option><option value="warn">Aviso</option><option value="info">Info</option><option value="debug">Debug</option></select>
-          <select class="form-select" id="logsFilterSource" style="width: auto; min-width: 180px;"><option value="">Todas as fontes</option></select>
-          <input type="search" class="form-input" placeholder="Filtrar mensagem..." id="logsSearch" style="min-width: 250px;">
-        </div>
-        <div class="toolbar-actions">
-          <button class="btn btn-secondary" id="btnRefreshLogs">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            <span class="btn-text">Atualizar</span>
-          </button>
-          <button class="btn btn-primary" id="btnExportLogs">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span class="btn-text">Exportar</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body" style="padding: 0; max-height: 70vh; overflow-y: auto;">
-          <div id="logsList">
-            <div class="empty-state"><p class="empty-title">A carregar logs...</p></div>
-          </div>
-        </div>
-        <div class="card-footer">
-          <div class="pagination" id="logsPagination"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: Audit -->
-    <section id="section-audit" class="admin-section" aria-labelledby="audit-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="audit-title">Auditoria Administrativa</h1>
-        <p class="page-description">Registo imutável de todas as ações administrativas executadas.</p>
-      </header>
-
-      <div class="users-toolbar">
-        <div class="toolbar-filters">
-          <input type="search" class="form-input" placeholder="Pesquisar..." id="auditSearch" style="min-width: 250px;">
-          <select class="form-select" id="auditFilterAction" style="width: auto;"><option value="">Todas as ações</option><option value="create">Criar</option><option value="update">Atualizar</option><option value="delete">Eliminar</option><option value="suspend">Suspender</option></select>
-          <select class="form-select" id="auditFilterResource" style="width: auto; min-width: 180px;"><option value="">Todos os recursos</option></select>
-          <input type="date" class="form-input" id="auditFilterDateFrom" style="width: auto;" placeholder="De">
-          <input type="date" class="form-input" id="auditFilterDateTo" style="width: auto;" placeholder="Até">
-        </div>
-        <div class="toolbar-actions">
-          <button class="btn btn-primary" id="btnExportAudit">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span class="btn-text">Exportar CSV</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body" style="padding: 0;">
-          <div class="table-container">
-            <table class="table" id="auditTable" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Data/Hora</th>
-                  <th scope="col">Administrador</th>
-                  <th scope="col">Ação</th>
-                  <th scope="col">Recurso</th>
-                  <th scope="col">ID Recurso</th>
-                  <th scope="col">Resultado</th>
-                  <th scope="col">Detalhes</th>
-                </tr>
-              </thead>
-              <tbody id="auditTableBody">
-                <tr><td colspan="7" class="table-loading">A carregar auditoria...</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="card-footer">
-            <div class="pagination" id="auditPagination"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section: Live Analytics -->
-    <section id="section-live-analytics" class="admin-section" aria-labelledby="live-analytics-title" style="display: none;">
-      <header class="page-header">
-        <h1 class="page-title-main" id="live-analytics-title">Live Analytics</h1>
-        <p class="page-description">Monitorização de visitantes em tempo real — presença, páginas, dispositivos e geografia.</p>
-      </header>
-
-      <!-- Indicadores Principais -->
-      <div class="overview-grid" id="liveAnalyticsStats">
-        <!-- Preenchido via JS -->
-      </div>
-
-      <!-- Gráficos Temporais -->
-      <div class="overview-charts" id="liveAnalyticsCharts">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Visitantes Simultâneos — Últimos 60 minutos</h2>
-            <div class="card-actions">
-              <select class="form-select" id="liveChartWindow" style="width: auto;">
-                <option value="5m">5 minutos</option>
-                <option value="15m">15 minutos</option>
-                <option value="30m">30 minutos</option>
-                <option value="1h" selected>1 hora</option>
-              </select>
-            </div>
-          </div>
-          <div class="card-body" style="height: 300px;">
-            <canvas id="chartLiveVisitors" aria-label="Gráfico de visitantes simultâneos ao longo do tempo"></canvas>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Visitantes por Tipo — Última Hora</h2>
-          </div>
-          <div class="card-body" style="height: 300px;">
-            <canvas id="chartLiveVisitorTypes" aria-label="Gráfico de visitantes por tipo"></canvas>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Dispositivos Utilizados</h2>
-          </div>
-          <div class="card-body" style="height: 300px;">
-            <canvas id="chartLiveDevices" aria-label="Gráfico de dispositivos utilizados"></canvas>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Países dos Visitantes</h2>
-          </div>
-          <div class="card-body" style="height: 300px;">
-            <canvas id="chartLiveCountries" aria-label="Gráfico de países dos visitantes"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tabela de Páginas Visitadas -->
-      <section style="margin-top: var(--space-6);">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Páginas Sendo Visitadas Agora</h2>
-            <div class="card-actions">
-              <button class="btn btn-secondary btn-sm" id="refreshLivePages">Atualizar</button>
-            </div>
-          </div>
-          <div class="card-body" style="padding: 0;">
-            <div class="table-container">
-              <table class="table" id="livePagesTable" role="grid">
-                <thead>
-                  <tr>
-                    <th scope="col">Página</th>
-                    <th scope="col">Secção</th>
-                    <th scope="col">Visitantes</th>
-                    <th scope="col">Dispositivos</th>
-                    <th scope="col">Última Atividade</th>
-                  </tr>
-                </thead>
-                <tbody id="livePagesTableBody">
-                  <tr><td colspan="5" class="table-loading">A carregar...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Jogos Acompanhados -->
-      <section style="margin-top: var(--space-6);">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Jogos Sendo Acompanhados</h2>
-          </div>
-          <div class="card-body" style="padding: 0;">
-            <div class="table-container">
-              <table class="table" id="liveMatchesTable" role="grid">
-                <thead>
-                  <tr>
-                    <th scope="col">Jogo</th>
-                    <th scope="col">Competição</th>
-                    <th scope="col">Espectadores</th>
-                    <th scope="col">Estado</th>
-                  </tr>
-                </thead>
-                <tbody id="liveMatchesTableBody">
-                  <tr><td colspan="4" class="table-loading">A carregar...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Configurações do Sistema -->
-      <section style="margin-top: var(--space-6);">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Configuração do Sistema</h2>
-          </div>
-          <div class="card-body">
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Intervalo de Heartbeat (segundos)</label>
-                <input type="number" class="form-input" id="configHeartbeatInterval" min="5" max="120" value="15">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Timeout de Sessão (segundos)</label>
-                <input type="number" class="form-input" id="configSessionTimeout" min="30" max="300" value="60">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Intervalo de Limpeza (minutos)</label>
-                <input type="number" class="form-input" id="configCleanupInterval" min="1" max="60" value="5">
-              </div>
-            </div>
-            <div class="form-row" style="margin-top: var(--space-4);">
-              <div class="form-group">
-                <label class="form-check">
-                  <input type="checkbox" class="form-check-input" id="configTrackAdmins" checked>
-                  <span class="form-check-label">Tracking separado de administradores</span>
-                </label>
-              </div>
-              <div class="form-group">
-                <label class="form-check">
-                  <input type="checkbox" class="form-check-input" id="configAnonymizeIPs" checked>
-                  <span class="form-check-label">Anonimizar IPs</span>
-                </label>
-              </div>
-              <div class="form-group">
-                <label class="form-check">
-                  <input type="checkbox" class="form-check-input" id="configRequireConsent" checked>
-                  <span class="form-check-label">Requerer consentimento (GDPR)</span>
-                </label>
-              </div>
-            </div>
-            <div style="margin-top: var(--space-4);">
-              <button class="btn btn-primary" id="saveLiveConfig">Guardar Configuração</button>
-              <button class="btn btn-secondary" id="triggerCleanup" style="margin-left: var(--space-2);">Executar Limpeza Agora</button>
-              <button class="btn btn-secondary" id="triggerSnapshot" style="margin-left: var(--space-2);">Gerar Snapshot Agora</button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </section>
+    <div id="view"></div>
   </main>
 </div>
+<div id="toasts" aria-live="polite"></div>
 
-<!-- Modals -->
-<div class="modal-backdrop" id="modalBackdrop" aria-hidden="true"></div>
+<script>
+(function(){
+"use strict";
+var SB="https://zpxnygxrunamgubnmhwi.supabase.co";
+var KEY="sb_publishable_QR2pJL9IYDx6vWzVFm0Hag_Zv5TS-Fj";
+var API=SB+"/functions/v1/admin-api";
+var STORE="rdg-admin-session";
+var ROLES={super_admin:"Super admin",admin:"Admin",moderator:"Moderador",read_only:"Só leitura",user:"Utilizador"};
+var LEVEL={read_only:1,moderator:2,admin:3,super_admin:4};
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return typeof n==="number"&&n>=0?n.toLocaleString("pt-PT"):"—"}
+function dt(s){if(!s)return "—";var d=new Date(s);return isNaN(d)?"—":d.toLocaleString("pt-PT",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"})}
+function ago(s){if(!s)return "nunca";var m=(Date.now()-new Date(s).getTime())/60000;if(isNaN(m))return "—";if(m<1)return "agora";if(m<60)return "há "+Math.round(m)+" min";if(m<1440)return "há "+Math.round(m/60)+" h";return "há "+Math.round(m/1440)+" d"}
+function toast(msg,kind){var t=document.createElement("div");t.className="toast "+(kind||"");t.textContent=msg;$("#toasts").appendChild(t);setTimeout(function(){t.remove()},4200)}
 
-<!-- Generic Modal -->
-<div class="modal modal-md" id="genericModal" role="dialog" aria-modal="true" aria-labelledby="genericModalTitle">
-  <div class="modal-header">
-    <h2 class="modal-title" id="genericModalTitle">Título</h2>
-    <button class="modal-close" id="genericModalClose" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-  </div>
-  <div class="modal-body" id="genericModalBody"></div>
-  <div class="modal-footer" id="genericModalFooter"></div>
-</div>
+/* ---------------- sessão (GoTrue direto, só com a chave publicável) ---------------- */
+var session=null;
+function loadSession(){try{session=JSON.parse(localStorage.getItem(STORE)||"null")}catch(e){session=null}}
+function saveSession(s){session=s;try{if(s)localStorage.setItem(STORE,JSON.stringify(s));else localStorage.removeItem(STORE)}catch(e){}}
+function keepToken(j){return {access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600),email:(j.user&&j.user.email)||(session&&session.email)||""}}
+async function gotrue(path,body){
+  var r=await fetch(SB+"/auth/v1/"+path,{method:"POST",headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  var j=await r.json().catch(function(){return {}});
+  if(!r.ok)throw new Error(j.error_description||j.msg||j.message||("Erro "+r.status));
+  return j;
+}
+async function freshToken(){
+  if(!session)throw new Error("Sem sessão");
+  if(session.expires_at-60>Date.now()/1000)return session.access_token;
+  try{var j=await gotrue("token?grant_type=refresh_token",{refresh_token:session.refresh_token});saveSession(keepToken(j));return session.access_token}
+  catch(e){saveSession(null);showLogin("A sessão expirou. Entra outra vez.");throw e}
+}
+async function api(action,payload){
+  var tk=await freshToken();
+  var body=Object.assign({action:action},payload||{});
+  var r;
+  try{r=await fetch(API,{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+tk,"Content-Type":"application/json"},body:JSON.stringify(body)})}
+  catch(e){throw new Error("Sem ligação ao servidor (rede ou CORS). Confirma que abriste o painel a partir do endereço oficial.")}
+  var j=await r.json().catch(function(){return {}});
+  if(r.status===401){saveSession(null);showLogin("A sessão expirou. Entra outra vez.");throw new Error("Sessão expirada")}
+  if(!r.ok)throw new Error(j.error||j.message||("Erro "+r.status));
+  return j;
+}
 
-<!-- Confirm Modal -->
-<div class="modal modal-sm confirm-dialog" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
-  <div class="modal-header">
-    <h2 class="modal-title" id="confirmModalTitle">Confirmar Ação</h2>
-  </div>
-  <div class="modal-body" id="confirmModalBody">
-    <div class="confirm-icon" id="confirmIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
-    <h3 class="confirm-title" id="confirmTitle">Tem a certeza?</h3>
-    <p class="confirm-message" id="confirmMessage">Esta ação não pode ser desfeita.</p>
-    <label class="form-check confirm-checkbox" id="confirmCheckbox" style="display: none;">
-      <input type="checkbox" class="form-check-input" id="confirmCheck">
-      <span class="form-check-label" id="confirmCheckLabel">Confirmo que quero proceder</span>
-    </label>
-  </div>
-  <div class="modal-footer">
-    <button class="btn btn-secondary" id="confirmCancel">Cancelar</button>
-    <button class="btn btn-danger" id="confirmConfirm">Confirmar</button>
-  </div>
-</div>
+/* ---------------- gráficos SVG ---------------- */
+function ring(v,max,color,track){
+  var R=36,C=2*Math.PI*R,p=max>0?Math.max(0,Math.min(1,v/max)):0;
+  return '<svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="'+R+'" fill="none" stroke="'+(track||"rgba(255,255,255,.22)")+'" stroke-width="9"/><circle cx="45" cy="45" r="'+R+'" fill="none" stroke="'+color+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(C*p).toFixed(1)+' '+C.toFixed(1)+'"/></svg>';
+}
+function spark(vals,color,w,h){
+  w=w||150;h=h||56;var mx=Math.max.apply(null,vals.concat([1])),n=vals.length;if(n<2)return "";
+  var pts=vals.map(function(v,i){return [(i/(n-1))*w,h-4-(v/mx)*(h-10)]});
+  var d=pts.map(function(p,i){return (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}).join(" ");
+  return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+color+'" stop-opacity=".45"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path d="'+d+' L'+w+' '+h+' L0 '+h+'Z" fill="url(#sg)"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function bars(vals,labels,color){
+  var W=640,H=220,pad=26,mx=Math.max.apply(null,vals.concat([1])),n=vals.length,bw=(W-pad)/n;
+  var s='<svg viewBox="0 0 '+W+' '+(H+24)+'"><defs><linearGradient id="bg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+color+'"/><stop offset="1" stop-color="'+color+'" stop-opacity=".25"/></linearGradient></defs>';
+  for(var g=0;g<=3;g++){var y=10+(H-20)*g/3;s+='<line x1="'+pad+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="rgba(255,255,255,.08)"/><text x="0" y="'+(y+4)+'" fill="rgba(244,247,255,.4)" font-size="11">'+Math.round(mx*(1-g/3))+'</text>'}
+  vals.forEach(function(v,i){var h=(v/mx)*(H-20),x=pad+i*bw+bw*.18;s+='<rect x="'+x.toFixed(1)+'" y="'+(H-10-h).toFixed(1)+'" width="'+(bw*.64).toFixed(1)+'" height="'+Math.max(h,v?2:0).toFixed(1)+'" rx="5" fill="url(#bg)"><title>'+esc(labels[i])+': '+v+'</title></rect>'});
+  [0,Math.floor(n/2),n-1].forEach(function(i){if(labels[i])s+='<text x="'+(pad+i*bw+bw/2).toFixed(1)+'" y="'+(H+14)+'" text-anchor="middle" fill="rgba(244,247,255,.45)" font-size="11">'+esc(labels[i])+'</text>'});
+  return s+'</svg>';
+}
+var PAL=["#38bdf8","#a78bfa","#fb923c","#4ade80","#f472b6","#fbbf24"];
+function donut(items){
+  var tot=items.reduce(function(a,b){return a+b.n},0);
+  if(!tot)return '<div class="empty">Sem dados neste momento.</div>';
+  var R=62,C=2*Math.PI*R,off=0,s='<svg viewBox="0 0 170 170" style="max-width:190px;margin:auto"><circle cx="85" cy="85" r="'+R+'" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="20"/>',lg="";
+  items.forEach(function(it,i){var l=C*it.n/tot,c=PAL[i%PAL.length];s+='<circle cx="85" cy="85" r="'+R+'" fill="none" stroke="'+c+'" stroke-width="20" stroke-dasharray="'+Math.max(l-2,0.1).toFixed(1)+' '+C.toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'" transform="rotate(-90 85 85)"/>';off+=l;lg+='<span style="--c:'+c+'">'+esc(it.nome)+' · '+it.n+'</span>'});
+  s+='<text x="85" y="84" text-anchor="middle" fill="#fff" font-size="30" font-weight="800">'+tot+'</text><text x="85" y="104" text-anchor="middle" fill="rgba(244,247,255,.55)" font-size="11">agora</text></svg>';
+  return '<div class="chartbox">'+s+'</div><div class="legend">'+lg+'</div>';
+}
+function hbars(items,color){
+  if(!items||!items.length)return '<div class="empty">Sem dados.</div>';
+  var mx=Math.max.apply(null,items.map(function(i){return i.n}).concat([1]));
+  return '<div class="list">'+items.map(function(i){return '<div class="row"><div class="grow"><b>'+esc(i.nome)+'</b></div><div class="bar" style="width:38%"><i style="width:'+Math.round(i.n/mx*100)+'%;'+(color?'background:'+color:'')+'"></i></div><span style="width:34px;text-align:right;font-weight:700">'+i.n+'</span></div>'}).join("")+'</div>';
+}
+function linechart(pts){
+  if(!pts||pts.length<2)return '<div class="empty">Ainda sem histórico das últimas 24 horas.</div>';
+  var W=640,H=200,mx=Math.max.apply(null,pts.map(function(p){return p.v}).concat([1]));
+  var xy=pts.map(function(p,i){return [30+(i/(pts.length-1))*(W-30),10+(H-20)*(1-p.v/mx)]});
+  var d=xy.map(function(p,i){return (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}).join(" ");
+  return '<div class="chartbox lc"><svg viewBox="0 0 '+W+' '+(H+22)+'"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".5"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs><path d="'+d+' L'+W+' '+H+' L30 '+H+'Z" fill="url(#lg)"/><path d="'+d+'" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linejoin="round"/><text x="0" y="16" fill="rgba(244,247,255,.45)" font-size="11">'+mx+'</text><text x="30" y="'+(H+16)+'" fill="rgba(244,247,255,.45)" font-size="11">'+esc(pts[0].l)+'</text><text x="'+W+'" y="'+(H+16)+'" text-anchor="end" fill="rgba(244,247,255,.45)" font-size="11">'+esc(pts[pts.length-1].l)+'</text></svg></div>';
+}
 
-<!-- User Modal -->
-<div class="modal modal-lg" id="userModal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
-  <div class="modal-header">
-    <h2 class="modal-title" id="userModalTitle">Utilizador</h2>
-    <button class="modal-close" id="userModalClose" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-  </div>
-  <div class="modal-body" id="userModalBody"></div>
-  <div class="modal-footer" id="userModalFooter"></div>
-</div>
+/* ---------------- estado ---------------- */
+var me=null,route="overview",cache={};
+function can(min){return me&&LEVEL[me.role]>=LEVEL[min]}
+function greet(){var h=new Date().getHours();return h<6?"Boa noite":h<13?"Bom dia":h<20?"Boa tarde":"Boa noite"}
+function skeleton(){return '<div class="grid g4">'+[1,2,3,4].map(function(){return '<div class="skel" style="height:168px;border-radius:24px"></div>'}).join("")+'</div><div class="grid g2 mt"><div class="skel" style="height:300px;border-radius:22px"></div><div class="skel" style="height:300px;border-radius:22px"></div></div>'}
+function errorBox(e){return '<div class="card glass"><h3>Não consegui carregar</h3><p class="sub" style="margin:8px 0 14px">'+esc(e.message||e)+'</p><button class="btn sm" id="retry">Tentar outra vez</button></div>'}
 
-<!-- Match Modal -->
-<div class="modal modal-lg" id="matchModal" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
-  <div class="modal-header">
-    <h2 class="modal-title" id="matchModalTitle">Detalhes do Jogo</h2>
-    <button class="modal-close" id="matchModalClose" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-  </div>
-  <div class="modal-body" id="matchModalBody"></div>
-  <div class="modal-footer" id="matchModalFooter"></div>
-</div>
+/* ---------------- vistas ---------------- */
+async function vOverview(){
+  var d=await api("overview");cache.overview=d;
+  var k=d.kpis,sg=d.signups30d.map(function(x){return x.n}),sum7=sg.slice(-7).reduce(function(a,b){return a+b},0);
+  var pctEq=k.utilizadores>0?Math.round(Math.max(k.equipas,0)/k.utilizadores*100):0, pctLg=k.utilizadores>0?Math.round(Math.max(k.membros,0)/k.utilizadores*100):0;
+  $("#liveBadge").textContent=d.live.agora;$("#liveChip").textContent=d.live.agora+" ao vivo";
+  var name=(me.alcunha||me.email.split("@")[0]);
+  var disp=Object.keys(d.live.dispositivos).map(function(n){return {nome:n,n:d.live.dispositivos[n]}});
+  var rondas=d.rondas.length?d.rondas.map(function(r){var p=r.estado==="aberta"||r.estado==="open"?"g":r.estado==="fechada"||r.estado==="closed"?"o":"c";return '<div class="row"><div class="grow"><b>'+esc(r.id)+'</b><small>'+dt(r.inicio)+' → '+dt(r.fim)+'</small></div><span class="pill '+p+'">'+esc(r.estado||"—")+'</span></div>'}).join(""):'<div class="empty">Sem rondas.</div>';
+  var act=d.recent.length?d.recent.map(function(a){return '<div class="row"><div class="grow"><b>'+esc(a.action)+'</b><small>'+esc(a.actor_email||"—")+(a.target?' · '+esc(String(a.target).slice(0,8)):'')+'</small></div><small style="flex:none">'+ago(a.created_at)+'</small></div>'}).join(""):'<div class="empty">Ainda não há ações registadas.</div>';
+  return '<div class="head"><div><h1>'+greet()+', '+esc(name)+'</h1><p>Resumo do Radar do Golo em tempo real.</p></div></div>'+
+  '<div class="grid g4">'+
+   '<div class="tile t1"><div class="tt">Utilizadores<span class="p">+'+sum7+' em 7 dias</span></div><div class="vz">'+spark(sg,"#fff",150,56)+'</div><div><div class="val">'+fmt(k.utilizadores)+'</div><div class="lb">contas registadas</div></div></div>'+
+   '<div class="tile t2"><div class="tt">Equipas Fantasy<span class="p">'+pctEq+'%</span></div><div class="vz"><div class="ringwrap">'+ring(Math.max(k.equipas,0),k.utilizadores,"#fff")+'<b>'+pctEq+'%</b></div></div><div><div class="val">'+fmt(k.equipas)+'</div><div class="lb">equipas criadas</div></div></div>'+
+   '<div class="tile t3"><div class="tt">Ligas<span class="p">'+fmt(k.membros)+' membros</span></div><div class="vz"><div class="ringwrap">'+ring(Math.max(k.membros,0),k.utilizadores,"#fff")+'<b>'+pctLg+'%</b></div></div><div><div class="val">'+fmt(k.ligas)+'</div><div class="lb">ligas privadas</div></div></div>'+
+   '<div class="tile t4"><div class="tt">Ao vivo<span class="p">últimos 5 min</span></div><div class="vz"><div class="ringwrap">'+ring(d.live.agora,Math.max(d.live.agora,10),"#fff")+'<b>'+d.live.agora+'</b></div></div><div><div class="val">'+d.live.agora+'</div><div class="lb">visitantes agora</div></div></div>'+
+  '</div>'+
+  '<div class="grid g2 mt">'+
+   '<div class="card glass"><div class="card-h"><div><h3>Novos utilizadores</h3><div class="sub">Últimos 30 dias</div></div><span class="pill c">'+sg.reduce(function(a,b){return a+b},0)+' no total</span></div><div class="chartbox">'+bars(sg,d.signups30d.map(function(x){return x.dia.slice(8)+"/"+x.dia.slice(5,7)}),"#38bdf8")+'</div></div>'+
+   '<div class="card glass"><div class="card-h"><div><h3>Dispositivos agora</h3><div class="sub">Quem está no site neste momento</div></div></div>'+donut(disp)+'</div>'+
+  '</div>'+
+  '<div class="grid g4 mt">'+
+   '<div class="tile t5"><div class="tt">Jogadores Fantasy</div><div class="vz" style="font-size:40px">⚽</div><div><div class="val">'+fmt(k.jogadores)+'</div><div class="lb">jogadores ativos no catálogo</div></div></div>'+
+   '<div class="tile t6"><div class="tt">Votos</div><div class="vz" style="font-size:40px">🗳️</div><div><div class="val">'+fmt(k.votos)+'</div><div class="lb">votos no Craque do Jogo</div></div></div>'+
+   '<div class="card glass" style="grid-column:span 2"><div class="card-h"><div><h3>Rondas do Fantasy</h3><div class="sub">As mais recentes</div></div></div><div class="list">'+rondas+'</div></div>'+
+  '</div>'+
+  '<div class="card glass mt"><div class="card-h"><div><h3>Atividade de administração</h3><div class="sub">Últimas ações registadas</div></div><button class="btn ghost sm" data-go="audit">Ver tudo</button></div><div class="list">'+act+'</div></div>';
+}
 
-<!-- Toast Container -->
-<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+var usersQ="";
+async function vUsers(){
+  var d=await api("users.list",{q:usersQ});cache.users=d;
+  var rows=d.rows.map(function(u){
+    var banned=u.banido_ate&&new Date(u.banido_ate)>new Date(),self=u.id===me.id,higher=LEVEL[u.role]>=LEVEL[me.role];
+    var roleCell=can("super_admin")&&!self?'<select class="inp sm" data-role="'+esc(u.id)+'">'+Object.keys(ROLES).map(function(r){return '<option value="'+r+'"'+(r===u.role?" selected":"")+'>'+ROLES[r]+'</option>'}).join("")+'</select>':'<span class="pill '+(u.role==="user"?"":"v")+'">'+esc(ROLES[u.role]||u.role)+'</span>';
+    var acts="";
+    if(can("admin")&&!self&&!higher)acts+='<button class="btn ghost sm" data-ban="'+esc(u.id)+'" data-on="'+(banned?0:1)+'">'+(banned?"Reativar":"Suspender")+'</button> ';
+    if(can("super_admin")&&!self)acts+='<button class="btn danger sm" data-del="'+esc(u.id)+'" data-n="'+esc(u.alcunha||u.email)+'">Apagar</button>';
+    return '<tr><td><b>'+esc(u.alcunha||"—")+'</b><div class="muted" style="font-size:12px">'+esc(u.email)+'</div></td><td>'+roleCell+'</td><td>'+(banned?'<span class="pill r">Suspenso</span>':u.confirmado?'<span class="pill g">Ativo</span>':'<span class="pill y">Por confirmar</span>')+'</td><td class="muted">'+esc(u.equipa||"—")+'</td><td class="muted">'+dt(u.criado)+'</td><td class="muted">'+ago(u.ultimo_login)+'</td><td style="white-space:nowrap">'+acts+'</td></tr>';
+  }).join("");
+  return '<div class="head"><div><h1>Utilizadores</h1><p>'+fmt(d.total)+' contas'+(usersQ?' para "'+esc(usersQ)+'"':'')+'.</p></div></div>'+
+   '<div class="card glass"><div class="toolbar"><input class="inp" id="uq" placeholder="Procurar por nome ou email…" value="'+esc(usersQ)+'"><button class="btn sm" id="uqb">Procurar</button></div>'+
+   '<div class="tw"><table class="tbl"><thead><tr><th>Utilizador</th><th>Papel</th><th>Estado</th><th>Equipa favorita</th><th>Criado</th><th>Último acesso</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">Nenhum utilizador encontrado.</td></tr>')+'</tbody></table></div></div>';
+}
 
-<!-- Loading Overlay -->
-<div class="loading-overlay" id="loadingOverlay" aria-hidden="true" role="status" aria-label="A carregar">
-  <div class="loading-spinner"></div>
-</div>
+async function vFantasy(){
+  var d=await api("fantasy");
+  var rd=d.rondas.map(function(r){var p=r.estado==="aberta"||r.estado==="open"?"g":r.estado==="fechada"||r.estado==="closed"?"o":"c";return '<tr><td><b>'+esc(r.id)+'</b></td><td class="muted">'+dt(r.inicio)+'</td><td class="muted">'+dt(r.bloqueio)+'</td><td class="muted">'+dt(r.fim)+'</td><td><span class="pill '+p+'">'+esc(r.estado||"—")+'</span></td></tr>'}).join("");
+  var lg=d.ligas.map(function(l){return '<tr><td><b>'+esc(l.nome)+'</b></td><td><span class="pill c">'+esc(l.codigo)+'</span></td><td>'+l.membros+'</td><td class="muted">'+dt(l.criado_em)+'</td></tr>'}).join("");
+  var top=(d.top||[]).map(function(t,i){return '<div class="row"><span class="pill v" style="width:30px;justify-content:center">'+(i+1)+'</span><div class="grow"><b>'+esc(t.alcunha||t.nome||"—")+'</b></div><b>'+esc(t.pontos!=null?t.pontos:(t.total!=null?t.total:""))+'</b></div>'}).join("");
+  return '<div class="head"><div><h1>Fantasy</h1><p>Rondas, ligas e catálogo de jogadores.</p></div></div>'+
+   '<div class="grid g2e"><div class="card glass"><div class="card-h"><div><h3>Jogadores ativos por liga</h3><div class="sub">Catálogo do Fantasy</div></div></div>'+hbars(d.jogadores_por_liga.map(function(x){return {nome:x.liga,n:x.n}}))+'</div>'+
+   '<div class="card glass"><div class="card-h"><div><h3>Top 10 geral</h3><div class="sub">Classificação do Fantasy</div></div></div>'+(top?'<div class="list">'+top+'</div>':'<div class="empty">Ainda sem classificação.</div>')+'</div></div>'+
+   '<div class="card glass mt"><div class="card-h"><div><h3>Rondas</h3></div></div><div class="tw"><table class="tbl"><thead><tr><th>Ronda</th><th>Início</th><th>Bloqueio</th><th>Fim</th><th>Estado</th></tr></thead><tbody>'+(rd||'<tr><td colspan="5" class="empty">Sem rondas.</td></tr>')+'</tbody></table></div></div>'+
+   '<div class="card glass mt"><div class="card-h"><div><h3>Ligas privadas</h3></div></div><div class="tw"><table class="tbl"><thead><tr><th>Nome</th><th>Código</th><th>Membros</th><th>Criada</th></tr></thead><tbody>'+(lg||'<tr><td colspan="4" class="empty">Ainda não há ligas criadas.</td></tr>')+'</tbody></table></div></div>';
+}
 
-<!-- Chart.js via CDN -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+async function vLive(){
+  var d=await api("live");
+  $("#liveBadge").textContent=d.agora;$("#liveChip").textContent=d.agora+" ao vivo";
+  var pts=d.serie.map(function(s){return {v:s.total_visitors,l:new Date(s.window_start).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})}});
+  return '<div class="head"><div><h1>Ao vivo</h1><p>Quem está no site agora (últimos 5 minutos). Atualiza sozinho de 30 em 30 segundos.</p></div></div>'+
+   '<div class="grid g3"><div class="tile t4" style="min-height:200px"><div class="tt">Visitantes agora<span class="p"><span class="dot" style="display:inline-block;margin-right:6px"></span>ao vivo</span></div><div class="vz"><div class="big">'+d.agora+'</div></div><div class="lb">sessões ativas</div></div>'+
+   '<div class="card glass"><div class="card-h"><h3>Dispositivos</h3></div>'+donut(d.dispositivos)+'</div>'+
+   '<div class="card glass"><div class="card-h"><h3>Tipo de visitante</h3></div>'+donut(d.tipos)+'</div></div>'+
+   '<div class="card glass mt"><div class="card-h"><div><h3>Visitantes nas últimas 24 h</h3><div class="sub">Instantâneos de 5 em 5 minutos</div></div></div>'+linechart(pts)+'</div>'+
+   '<div class="grid g3 mt"><div class="card glass"><div class="card-h"><h3>Páginas</h3></div>'+hbars(d.paginas)+'</div><div class="card glass"><div class="card-h"><h3>Secções</h3></div>'+hbars(d.seccoes,"linear-gradient(90deg,#fb923c,#f472b6)")+'</div><div class="card glass"><div class="card-h"><h3>Países</h3></div>'+hbars(d.paises,"linear-gradient(90deg,#4ade80,#38bdf8)")+'</div></div>';
+}
 
-<!-- Admin App Script -->
-<script type="module" src="admin/core/app.js"></script>
+var FONTES=[["Notícias","site/data/news_final.json","updated_at",12],["Notícias próprias","site/data/news_proprias.json","updated_at",48],["Calendários extra","site/data/calendarios_estado.json","atualizado",48],["Liga dos Campeões","site/data/jogos_champions.json","atualizado_em",72],["Liga Europa","site/data/jogos_europa.json","atualizado_em",72],["Liga Conferência","site/data/jogos_conference.json","atualizado_em",72]];
+async function freshness(){
+  return Promise.all(FONTES.map(async function(f){
+    try{var r=await fetch(f[1]+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);var j=await r.json();var t=j[f[2]];var h=(Date.now()-new Date(t).getTime())/36e5;if(isNaN(h))throw new Error("sem data");return {nome:f[0],h:h,max:f[3],t:t,stale:!!j.desatualizado}}
+    catch(e){return {nome:f[0],erro:e.message}}
+  }));
+}
+async function actions(){
+  try{var c=sessionStorage.getItem("rdg-gh");if(c){var o=JSON.parse(c);if(Date.now()-o.t<300000)return o.d}}catch(e){}
+  var r=await fetch("https://api.github.com/repos/mantovunas/analista-desporto/actions/runs?per_page=60");
+  if(!r.ok)throw new Error("GitHub devolveu "+r.status);
+  var j=await r.json(),seen={},out=[];
+  (j.workflow_runs||[]).forEach(function(x){if(seen[x.name])return;seen[x.name]=1;out.push({nome:x.name,c:x.conclusion||x.status,t:x.updated_at,url:x.html_url})});
+  try{sessionStorage.setItem("rdg-gh",JSON.stringify({t:Date.now(),d:out}))}catch(e){}
+  return out;
+}
+async function vHealth(){
+  var res=await Promise.allSettled([api("health"),freshness(),actions()]);
+  var hc=res[0].status==="fulfilled"?res[0].value.checks:[{nome:"admin-api",ok:false,ms:0,detalhe:res[0].reason&&res[0].reason.message}];
+  var fr=res[1].status==="fulfilled"?res[1].value:[];
+  var ac=res[2].status==="fulfilled"?res[2].value:null,acErr=res[2].status==="rejected"?res[2].reason.message:"";
+  var hcH=hc.map(function(c){return '<div class="row"><span class="pill '+(c.ok?"g":"r")+'">'+(c.ok?"OK":"Falha")+'</span><div class="grow"><b>'+esc(c.nome)+'</b><small>'+esc(c.detalhe||"")+'</small></div><small style="flex:none">'+(c.ms?c.ms+" ms":"")+'</small></div>'}).join("");
+  var frH=fr.map(function(f){if(f.erro)return '<div class="row"><span class="pill r">Erro</span><div class="grow"><b>'+esc(f.nome)+'</b><small>'+esc(f.erro)+'</small></div></div>';var bad=f.h>f.max||f.stale;return '<div class="row"><span class="pill '+(bad?"o":"g")+'">'+(bad?"Parado":"Em dia")+'</span><div class="grow"><b>'+esc(f.nome)+'</b><small>atualizado '+ago(f.t)+' · limite '+f.max+' h</small></div></div>'}).join("");
+  var acH=ac?ac.map(function(a){var ok=a.c==="success",run=a.c==="in_progress"||a.c==="queued"||a.c==="requested";return '<div class="row"><span class="pill '+(ok?"g":run?"c":a.c==="skipped"||a.c==="cancelled"?"":"r")+'">'+(ok?"OK":run?"A correr":esc(a.c||"?"))+'</span><div class="grow"><b>'+esc(a.nome)+'</b><small>'+ago(a.t)+'</small></div></div>'}).join(""):'<div class="empty">Não consegui ler o GitHub ('+esc(acErr)+').</div>';
+  var bad=ac?ac.filter(function(a){return a.c==="failure"||a.c==="timed_out"}).length:0;
+  return '<div class="head"><div><h1>Dados &amp; saúde</h1><p>Serviços, ficheiros de dados e automatismos do GitHub.</p></div>'+(bad?'<span class="pill r">'+bad+' workflow(s) com erro</span>':'')+'</div>'+
+   '<div class="grid g2e"><div class="card glass"><div class="card-h"><div><h3>Serviços</h3><div class="sub">Verificação em direto</div></div></div><div class="list">'+hcH+'</div></div>'+
+   '<div class="card glass"><div class="card-h"><div><h3>Frescura dos dados</h3><div class="sub">Ficheiros que o site lê</div></div></div><div class="list">'+frH+'</div></div></div>'+
+   '<div class="card glass mt"><div class="card-h"><div><h3>Automatismos (GitHub Actions)</h3><div class="sub">Último resultado de cada workflow</div></div><a class="btn ghost sm" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://github.com/mantovunas/analista-desporto/actions">Abrir no GitHub</a></div><div class="list">'+acH+'</div></div>';
+}
+
+var auditF="";
+async function vAudit(){
+  var all=await api("audit.list",{limit:500});
+  var acts={};all.rows.forEach(function(r){acts[r.action]=1});
+  var d={rows:auditF?all.rows.filter(function(r){return r.action===auditF}):all.rows};
+  var rows=d.rows.map(function(a){return '<tr><td class="muted" style="white-space:nowrap">'+dt(a.created_at)+'</td><td>'+esc(a.actor_email||"—")+'<div class="muted" style="font-size:12px">'+esc(ROLES[a.actor_role]||a.actor_role||"")+'</div></td><td><span class="pill c">'+esc(a.action)+'</span></td><td class="muted">'+esc(a.target?String(a.target).slice(0,36):"—")+'</td><td class="muted" style="font-size:12px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(JSON.stringify(a.details||{}))+'</td></tr>'}).join("");
+  return '<div class="head"><div><h1>Auditoria</h1><p>Registo de todas as ações feitas neste painel.</p></div></div>'+
+   '<div class="card glass"><div class="toolbar"><select class="inp sm" id="af"><option value="">Todas as ações</option>'+["users.setRole","users.suspend","users.unsuspend","users.delete"].concat(Object.keys(acts)).filter(function(v,i,a){return a.indexOf(v)===i}).map(function(x){return '<option value="'+esc(x)+'"'+(x===auditF?" selected":"")+'>'+esc(x)+'</option>'}).join("")+'</select><button class="btn ghost sm" id="acsv">Exportar CSV</button></div>'+
+   '<div class="tw"><table class="tbl"><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th><th>Detalhes</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="empty">Ainda não há ações registadas.</td></tr>')+'</tbody></table></div></div>';
+}
+
+var VIEWS={overview:vOverview,users:vUsers,fantasy:vFantasy,live:vLive,health:vHealth,audit:vAudit};
+async function render(silent){
+  if(!me)return;
+  var v=$("#view");
+  if(silent!==true)v.innerHTML=skeleton();
+  $("#refresh").classList.add("spin");
+  var r=route;
+  try{var h=await VIEWS[r]();if(r!==route)return;v.innerHTML=h;wire(v)}
+  catch(e){if(r!==route)return;v.innerHTML=errorBox(e);var b=$("#retry");if(b)b.onclick=function(){render()}}
+  $("#refresh").classList.remove("spin");
+}
+function setRoute(r,noRender){
+  if(!VIEWS[r])r="overview";
+  route=r;$$(".nav").forEach(function(n){n.classList.toggle("on",n.getAttribute("data-r")===r)});
+  if(location.hash!=="#"+r)history.replaceState(null,"","#"+r);
+  closeMenu();window.scrollTo(0,0);if(!noRender)render();
+}
+function wire(v){
+  $$("[data-go]",v).forEach(function(b){b.onclick=function(){setRoute(b.getAttribute("data-go"))}});
+  var uq=$("#uq",v);if(uq){var go=function(){usersQ=uq.value.trim();render()};$("#uqb",v).onclick=go;uq.onkeydown=function(e){if(e.key==="Enter")go()}}
+  $$("[data-role]",v).forEach(function(s){s.onchange=function(){
+    var id=s.getAttribute("data-role"),role=s.value;
+    confirmBox("Mudar papel","Vais dar o papel «"+ROLES[role]+"» a esta conta. Fica registado na auditoria.","Confirmar",false,async function(){try{await api("users.setRole",{id:id,role:role});toast("Papel atualizado.","ok")}catch(e){toast(e.message,"bad")}render()},render)}});
+  $$("[data-ban]",v).forEach(function(b){b.onclick=function(){var on=b.getAttribute("data-on")==="1",id=b.getAttribute("data-ban");
+    confirmBox(on?"Suspender conta":"Reativar conta",on?"A pessoa deixa de conseguir entrar.":"A pessoa volta a poder entrar.",on?"Suspender":"Reativar",on,async function(){try{await api(on?"users.suspend":"users.unsuspend",{id:id});toast(on?"Conta suspensa.":"Conta reativada.","ok")}catch(e){toast(e.message,"bad")}render()})}});
+  $$("[data-del]",v).forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-del"),n=b.getAttribute("data-n");
+    confirmBox("Apagar conta","Vais apagar «"+n+"» de forma definitiva, com o perfil e a equipa. Não dá para desfazer.","Apagar",true,async function(){try{await api("users.delete",{id:id});toast("Conta apagada.","ok")}catch(e){toast(e.message,"bad")}render()})}});
+  var af=$("#af",v);if(af)af.onchange=function(){auditF=af.value;render()};
+  var ac=$("#acsv",v);if(ac)ac.onclick=async function(){try{var all=await api("audit.list",{limit:500});var d={rows:auditF?all.rows.filter(function(r){return r.action===auditF}):all.rows};var q=function(x){return '"'+String(x==null?"":x).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"'};var csv="quando,email,papel,acao,alvo,detalhes\n"+d.rows.map(function(a){return [a.created_at,a.actor_email,a.actor_role,a.action,a.target,JSON.stringify(a.details)].map(q).join(",")}).join("\n");var u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));var l=document.createElement("a");l.href=u;l.download="auditoria.csv";l.click();setTimeout(function(){URL.revokeObjectURL(u)},1000)}catch(e){toast(e.message,"bad")}};
+}
+function confirmBox(title,msg,okLabel,danger,onOk,onCancel){
+  var b=document.createElement("div");b.className="modal-b";
+  b.innerHTML='<div class="modal glass" role="dialog" aria-modal="true"><h3>'+esc(title)+'</h3><p>'+esc(msg)+'</p><div class="acts"><button class="btn ghost" data-x>Cancelar</button><button class="btn'+(danger?" danger":"")+'" data-ok>'+esc(okLabel)+'</button></div></div>';
+  document.body.appendChild(b);
+  var close=function(){b.remove()};
+  $("[data-x]",b).onclick=function(){close();if(onCancel)onCancel()};
+  b.onclick=function(e){if(e.target===b){close();if(onCancel)onCancel()}};
+  $("[data-ok]",b).onclick=function(){close();onOk()};
+  $("[data-ok]",b).focus();
+}
+
+/* ---------------- menu / sessão ---------------- */
+function openMenu(){$("#side").classList.add("open");$("#scrim").classList.add("on")}
+function closeMenu(){$("#side").classList.remove("open");$("#scrim").classList.remove("on")}
+function showLogin(msg){
+  me=null;$("#app").classList.add("hidden");$("#login").classList.remove("hidden");
+  var e=$("#lErr");if(msg){e.textContent=msg;e.classList.remove("hidden")}else e.classList.add("hidden");
+  clearInterval(timer);
+}
+var timer=null;
+async function enter(){
+  try{
+    me=await api("me");
+  }catch(e){
+    if(!session){return}
+    var m=e.message||"";
+    saveSession(null);showLogin(m.indexOf("acesso ao painel")>=0?"Esta conta não tem permissão de administrador.":"Não consegui validar a sessão: "+m);return;
+  }
+  $("#login").classList.add("hidden");$("#app").classList.remove("hidden");
+  $("#meName").textContent=me.alcunha||me.email.split("@")[0];$("#meRole").textContent=ROLES[me.role]||me.role;$("#meAv").textContent=(me.alcunha||me.email||"?").charAt(0).toUpperCase();
+  setRoute((location.hash||"#overview").slice(1),false);render();
+  clearInterval(timer);timer=setInterval(function(){if(document.hidden||!me)return;if(route==="live"||route==="overview")render(true)},30000);
+}
+$("#loginForm").addEventListener("submit",async function(ev){
+  ev.preventDefault();var b=$("#lBtn"),e=$("#lErr");b.disabled=true;b.textContent="A entrar…";e.classList.add("hidden");
+  try{var j=await gotrue("token?grant_type=password",{email:$("#lEmail").value.trim(),password:$("#lPass").value});saveSession(keepToken(j));$("#lPass").value="";await enter()}
+  catch(x){var m=x.message||"";e.textContent=/invalid login|credentials/i.test(m)?"Email ou palavra-passe incorretos.":m;e.classList.remove("hidden")}
+  b.disabled=false;b.textContent="Entrar";
+});
+$("#logout").onclick=async function(){try{if(session)await fetch(SB+"/auth/v1/logout",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+session.access_token}})}catch(e){}saveSession(null);showLogin("")};
+$("#burger").onclick=openMenu;$("#scrim").onclick=closeMenu;
+$("#refresh").onclick=function(){render()};
+$$(".nav").forEach(function(n){n.onclick=function(){setRoute(n.getAttribute("data-r"))}});
+$("#gsearch").addEventListener("keydown",function(e){if(e.key==="Enter"){usersQ=this.value.trim();setRoute("users")}});
+window.addEventListener("hashchange",function(){var r=(location.hash||"#overview").slice(1);if(r!==route&&me)setRoute(r)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeMenu();var m=$(".modal-b");if(m)m.remove()}});
+
+loadSession();
+if(session)enter();else showLogin("");
+})();
+</script>
 </body>
 </html>
