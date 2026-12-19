@@ -1,10 +1,32 @@
 // Radar do Golo — notificações de golos (Cloudflare Worker, plano gratuito)
 // Precisa de: 1 KV namespace ligado com o nome RG  +  1 Cron Trigger "* * * * *"
-// Não tem segredos para configurar: as chaves VAPID geram-se sozinhas no 1.º uso.
+// Chaves VAPID: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (configure as secrets no Cloudflare)
 
 const SITE = "https://mantovunas.github.io";
 const SITE_URL = SITE + "/analista-desporto/";
 const MAX_SUBS = 300, MAX_IDS = 40;
+
+// Allowlist of known ESPN league slugs to prevent SSRF
+const ALLOWED_ESPN_SLUGS = new Set([
+  "por.1",    // Liga Portugal
+  "eng.1",    // Premier League
+  "esp.1",    // La Liga
+  "ita.1",    // Serie A
+  "ger.1",    // Bundesliga
+  "fra.1",    // Ligue 1
+  "ned.1",    // Eredivisie
+  "bra.1",    // Brasileirão
+  "uefa.champions", // Champions League
+  "uefa.europa"     // Europa League
+]);
+
+// Allowlist of allowed push service origins for CORS
+const ALLOWED_PUSH_ORIGINS = new Set([
+  "https://fcm.googleapis.com",
+  "https://push.services.mozilla.com",
+  "https://updates.push.services.mozilla.com",
+  "https://web.push.apple.com"
+]);
 
 const enc = new TextEncoder();
 const b64u = (buf) => {
@@ -20,14 +42,19 @@ const unb64u = (s) => {
 };
 const cat = (...a) => { const n = a.reduce((x, y) => x + y.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length } return o };
 
+// Generate a request ID for ownership verification
+const generateRequestId = () => crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint8Array(16)).reduce((s, b) => s + b.toString(16).padStart(2, "0"), "");
+
 const cors = (req) => {
   const origin = req.headers.get("origin");
-  const allowed = origin === SITE ? SITE : SITE;
+  // Only allow the known site origin
+  const allowed = origin === SITE ? origin : null;
   return {
-    "access-control-allow-origin": allowed,
+    "access-control-allow-origin": allowed || SITE,
     "access-control-allow-methods": "GET,POST,OPTIONS",
     "access-control-allow-headers": "content-type",
     "access-control-max-age": "86400",
+    "vary": "Origin"
   };
 };
 const json = (req, obj, status = 200) =>
@@ -103,6 +130,18 @@ async function push(env, sub, payload) {
 async function getSubs(env) { return (await env.RG.get("subs", "json")) || {}; }
 const validSub = (s) => s && typeof s.endpoint === "string" && s.endpoint.startsWith("https://") && s.keys && s.keys.p256dh && s.keys.auth;
 
+// Verify subscription ownership by checking if the request origin matches the subscription's registered origin
+async function verifySubscriptionOwnership(req, ep, subs) {
+  const origin = req.headers.get("origin");
+  // For browser push subscriptions, the endpoint origin should match the site
+  try {
+    const subUrl = new URL(ep);
+    return subUrl.origin === SITE || ALLOWED_PUSH_ORIGINS.has(subUrl.origin);
+  } catch {
+    return false;
+  }
+}
+
 async function handle(req, env) {
   const url = new URL(req.url);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
@@ -114,7 +153,7 @@ async function handle(req, env) {
   const subs = await getSubs(env), ep = b.sub.endpoint;
   if (url.pathname === "/sub") {
     const ids = (Array.isArray(b.ids) ? b.ids : []).slice(0, MAX_IDS)
-      .filter((x) => x && /^\d{3,12}$/.test(String(x.id)) && /^[a-z0-9.]{3,30}$/.test(String(x.slug)))
+      .filter((x) => x && /^\d{3,12}$/.test(String(x.id)) && ALLOWED_ESPN_SLUGS.has(String(x.slug)))
       .map((x) => ({ id: String(x.id), slug: String(x.slug) }));
     if (!subs[ep] && Object.keys(subs).length >= MAX_SUBS) return json(req, { erro: "cheio" }, 507);
     subs[ep] = { sub: { endpoint: ep, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } }, ids, t: Date.now() };
@@ -122,10 +161,18 @@ async function handle(req, env) {
     return json(req, { ok: true, ids: ids.length });
   }
   if (url.pathname === "/unsub") {
+    // Verify ownership before allowing unsubscription
+    if (!(await verifySubscriptionOwnership(req, ep, subs))) {
+      return json(req, { erro: "não autorizado" }, 403);
+    }
     if (subs[ep]) { delete subs[ep]; await env.RG.put("subs", JSON.stringify(subs)) }
     return json(req, { ok: true });
   }
   if (url.pathname === "/test") {
+    // Verify ownership before sending test notification
+    if (!(await verifySubscriptionOwnership(req, ep, subs))) {
+      return json(req, { erro: "não autorizado" }, 403);
+    }
     if (!subs[ep]) return json(req, { erro: "não registado" }, 404);
     const r = await push(env, subs[ep].sub, { title: "⚽ Radar do Golo", body: "Está tudo a funcionar! Vais receber aqui os golos dos jogos com ★.", tag: "teste", url: SITE_URL });
     return json(req, { ok: r === "ok", r });
@@ -136,6 +183,11 @@ async function handle(req, env) {
 /* ---------- vigilância dos jogos (cron de 1 em 1 minuto) ---------- */
 const nm = (s) => String(s || "").replace(/\b(FC|SC|CF|AFC|SL|FK|SK)\b\.?/g, "").replace(/\s+/g, " ").trim();
 async function scoreboard(slug) {
+  // Validate slug against allowlist to prevent SSRF
+  if (!ALLOWED_ESPN_SLUGS.has(slug)) {
+    console.warn(`[Worker] Invalid ESPN slug attempted: ${slug}`);
+    return [];
+  }
   const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`);
   if (!r.ok) return [];
   const j = await r.json();

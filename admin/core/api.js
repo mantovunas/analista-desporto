@@ -90,10 +90,14 @@ export async function callEdgeFunction(functionName, payload = {}, options = {})
   const session = supabaseClient?.auth?.getSession();
   const accessToken = (await session)?.data?.session?.access_token;
 
+  if (!accessToken) {
+    throw new Error('Authentication required: no valid session');
+  }
+
   return fetchWithTimeout(url, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${accessToken || SUPABASE_CONFIG.anonKey}`,
+      'Authorization': `Bearer ${accessToken}`,
       'apikey': SUPABASE_CONFIG.anonKey,
       'Content-Type': 'application/json',
       ...options.headers

@@ -45,6 +45,16 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
           GRUPO_ANONIMO: ${{ vars.GRUPO_ANONIMO }}
+        # Mask secrets in logs
+        shell: bash
+        run: |
+          echo "::add-mask::${{ secrets.FOOTBALL_DATA_KEY }}"
+          echo "::add-mask::${{ secrets.ODDS_API_KEY }}"
+          echo "::add-mask::${{ secrets.TELEGRAM_TOKEN }}"
+          echo "::add-mask::${{ secrets.TELEGRAM_CHAT_ID }}"
+          echo "::add-mask::${{ secrets.GEMINI_API_KEY }}"
+          echo "::add-mask::${{ secrets.APIFOOTBALL_KEY }}"
+          python bot.py
       - name: Guardar histórico
         run: |
           mkdir -p historico dados

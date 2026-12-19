@@ -4,10 +4,8 @@
  */
 
 import { initSupabase, getSupabase } from './api.js';
-import { ADMIN_ROLES, hasPermission, getRoleLevel, canManageRole } from './config.js';
+import { ADMIN_ROLES, hasPermission, getRoleLevel, canManageRole, DEFAULT_USER_ROLE } from './config.js';
 import { storage, generateId } from '../utils/helpers.js';
-
-const DEFAULT_USER_ROLE = 'read_only'; // Fallback if config.js export fails
 
 let currentUser = null;
 let currentSession = null;
@@ -108,7 +106,7 @@ async function loadUserProfile(userId) {
  */
 export function isAdminUser() {
   const role = getUserRole();
-  return ['super_admin', 'admin', 'editor', 'moderator', 'read_only'].includes(role);
+  return ['super_admin', 'admin', 'editor', 'moderator', 'read_only', 'analyst', 'viewer'].includes(role);
 }
 
 export function getUserRole() {

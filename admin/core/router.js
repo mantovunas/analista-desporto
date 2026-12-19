@@ -624,13 +624,13 @@ function renderMatchesTable(matches) {
       <td>
         <div class="match-teams">
           <div class="match-team">
-            <img class="match-team-logo" src="${match.logo_casa || ''}" alt="${match.casa}" onerror="this.style.display='none'">
+            <img class="match-team-logo" src="${validateImageUrl(match.logo_casa) || ''}" alt="${escapeHtml(match.casa)}" onerror="this.style.display='none'">
             <span class="match-team-name">${escapeHtml(match.casa)}</span>
           </div>
           <span class="vs-sep">vs</span>
           <div class="match-team">
             <span class="match-team-name">${escapeHtml(match.fora)}</span>
-            <img class="match-team-logo" src="${match.logo_fora || ''}" alt="${match.fora}" onerror="this.style.display='none'">
+            <img class="match-team-logo" src="${validateImageUrl(match.logo_fora) || ''}" alt="${escapeHtml(match.fora)}" onerror="this.style.display='none'">
           </div>
         </div>
       </td>
@@ -953,6 +953,19 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function validateImageUrl(url) {
+  if (!url) return '';
+  try {
+    const u = new URL(url);
+    // Only allow HTTPS URLs
+    if (u.protocol !== 'https:') return '';
+    // Optional: restrict to known domains if needed
+    return url;
+  } catch {
+    return '';
+  }
 }
 
 function truncate(str, maxLength = 60) {

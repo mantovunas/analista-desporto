@@ -110,11 +110,39 @@ export const ADMIN_ROLES = {
     ],
     level: 40
   },
-  read_only: {
-    label: 'Apenas Leitura',
-    description: 'Visualização de dashboards e relatórios',
+  viewer: {
+    label: 'Visualizador',
+    description: 'Apenas visualização de dashboards e métricas',
     permissions: [
-      'users:read',
+      'matches:read',
+      'competitions:read',
+      'teams:read',
+      'news:read',
+      'fantasy:read',
+      'analytics:read',
+      'monitoring:read'
+    ],
+    level: 10
+  },
+  analyst: {
+    label: 'Analista',
+    description: 'Acesso a relatórios e dados operacionais (sem dados sensíveis de utilizadores)',
+    permissions: [
+      'matches:read',
+      'competitions:read',
+      'teams:read',
+      'news:read',
+      'fantasy:read',
+      'analytics:read',
+      'monitoring:read',
+      'logs:read'
+    ],
+    level: 20
+  },
+  read_only: {
+    label: 'Apenas Leitura (Legado)',
+    description: 'Visualização de dashboards e relatórios - use viewer ou analyst',
+    permissions: [
       'matches:read',
       'competitions:read',
       'teams:read',
@@ -128,7 +156,7 @@ export const ADMIN_ROLES = {
 };
 
 // Default role for new users
-export const DEFAULT_USER_ROLE = 'read_only';
+export const DEFAULT_USER_ROLE = 'viewer';
 
 // Permission checking helper
 export function hasPermission(userRole, permission) {

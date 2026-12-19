@@ -154,8 +154,12 @@ NUMS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"]
 
 
 # ---------- Rate Limiting ----------
+import fcntl
+
 class RateLimiter:
-    """Rate limiter simples por API com contadores diários e por minuto."""
+    """Rate limiter simples por API com contadores diários e por minuto.
+    Usa file locking para evitar race conditions entre workflows concorrentes.
+    """
 
     def __init__(self, name: str, max_per_day: int, max_per_minute: int):
         self.name = name
@@ -167,34 +171,62 @@ class RateLimiter:
         self.last_day_reset = time.time()
         self._load_state()
 
+    def _lock_file(self, f):
+        """Acquire exclusive lock on file (cross-platform best effort)."""
+        try:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        except Exception:
+            pass  # Best effort; on Windows fcntl may not be available
+
+    def _unlock_file(self, f):
+        """Release lock on file."""
+        try:
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        except Exception:
+            pass
+
     def _load_state(self):
         """Carrega estado de ficheiro se existir."""
         path = f"historico/ratelimit_{self.name}.json"
         if os.path.exists(path):
             try:
                 with open(path, encoding="utf-8") as f:
-                    data = json.load(f)
-                    self.daily_count = data.get("daily", 0)
-                    self.minute_count = data.get("minute", 0)
-                    self.last_day_reset = data.get("day_reset", time.time())
-                    self.last_minute_reset = data.get("minute_reset", time.time())
+                    self._lock_file(f)
+                    try:
+                        data = json.load(f)
+                        self.daily_count = data.get("daily", 0)
+                        self.minute_count = data.get("minute", 0)
+                        self.last_day_reset = data.get("day_reset", time.time())
+                        self.last_minute_reset = data.get("minute_reset", time.time())
+                    finally:
+                        self._unlock_file(f)
             except Exception:
                 pass
 
     def _save_state(self):
-        """Guarda estado em ficheiro."""
+        """Guarda estado em ficheiro com locking."""
         path = f"historico/ratelimit_{self.name}.json"
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        # Use atomic write with temp file + rename for durability
+        tmp_path = path + ".tmp"
         try:
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump({
-                    "daily": self.daily_count,
-                    "minute": self.minute_count,
-                    "day_reset": self.last_day_reset,
-                    "minute_reset": self.last_minute_reset
-                }, f)
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                self._lock_file(f)
+                try:
+                    json.dump({
+                        "daily": self.daily_count,
+                        "minute": self.minute_count,
+                        "day_reset": self.last_day_reset,
+                        "minute_reset": self.last_minute_reset
+                    }, f)
+                finally:
+                    self._unlock_file(f)
+            os.replace(tmp_path, path)  # Atomic on POSIX
         except Exception:
-            pass
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
 
     def _reset_if_needed(self):
         now = time.time()
@@ -671,12 +703,23 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
+def sanitize_csv_value(val):
+    """Prefix CSV values that could be interpreted as formulas with a single quote."""
+    if not isinstance(val, str):
+        return val
+    if val and val[0] in ("=", "+", "-", "@"):
+        return "'" + val
+    return val
+
+
 def write_csv(path, fields, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields, restval="", extrasaction="ignore")
         w.writeheader()
-        w.writerows(rows)
+        for row in rows:
+            sanitized = {k: sanitize_csv_value(v) for k, v in row.items()}
+            w.writerow(sanitized)
 
 
 def add_index(idx, matches):
@@ -1670,9 +1713,9 @@ def render_card(html):
     try:
         with sync_playwright() as p:
             try:
-                br = p.chromium.launch(channel="chrome", args=["--no-sandbox"])
+                br = p.chromium.launch(channel="chrome")
             except Exception:  # noqa: BLE001
-                br = p.chromium.launch(args=["--no-sandbox"])
+                br = p.chromium.launch()
             pg = br.new_page(viewport={"width": 1080, "height": 1080})
             pg.set_content(html)
             try:
@@ -1763,9 +1806,9 @@ def render_cards(htmls):
     try:
         with sync_playwright() as p:
             try:
-                br = p.chromium.launch(channel="chrome", args=["--no-sandbox"])
+                br = p.chromium.launch(channel="chrome")
             except Exception:  # noqa: BLE001
-                br = p.chromium.launch(args=["--no-sandbox"])
+                br = p.chromium.launch()
             pg = br.new_page(viewport={"width": 1080, "height": 1080})
             for h in htmls:
                 pg.set_content(h)
