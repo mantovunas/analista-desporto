@@ -1,4 +1,3 @@
-<script>
 "use strict";
 const REPO = "mantovunas/analista-desporto";
 const ON_PAGES = /github\.io$/.test(location.hostname);
@@ -2998,3 +2997,4 @@ const FANTASY_POINTS = {
   red_card: -3,
   own_goal: -2,
   penalty_missed: -2,
+  captain_multiplier: 2
