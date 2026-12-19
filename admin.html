@@ -433,8 +433,9 @@ async function vHealth(){
 
 var auditF="";
 async function vAudit(){
-  var d=await api("audit.list",{action:auditF||undefined,limit:200});
-  var acts={};d.rows.forEach(function(r){acts[r.action]=1});
+  var all=await api("audit.list",{limit:500});
+  var acts={};all.rows.forEach(function(r){acts[r.action]=1});
+  var d={rows:auditF?all.rows.filter(function(r){return r.action===auditF}):all.rows};
   var rows=d.rows.map(function(a){return '<tr><td class="muted" style="white-space:nowrap">'+dt(a.created_at)+'</td><td>'+esc(a.actor_email||"—")+'<div class="muted" style="font-size:12px">'+esc(ROLES[a.actor_role]||a.actor_role||"")+'</div></td><td><span class="pill c">'+esc(a.action)+'</span></td><td class="muted">'+esc(a.target?String(a.target).slice(0,36):"—")+'</td><td class="muted" style="font-size:12px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(JSON.stringify(a.details||{}))+'</td></tr>'}).join("");
   return '<div class="head"><div><h1>Auditoria</h1><p>Registo de todas as ações feitas neste painel.</p></div></div>'+
    '<div class="card glass"><div class="toolbar"><select class="inp sm" id="af"><option value="">Todas as ações</option>'+["users.setRole","users.suspend","users.unsuspend","users.delete"].concat(Object.keys(acts)).filter(function(v,i,a){return a.indexOf(v)===i}).map(function(x){return '<option value="'+esc(x)+'"'+(x===auditF?" selected":"")+'>'+esc(x)+'</option>'}).join("")+'</select><button class="btn ghost sm" id="acsv">Exportar CSV</button></div>'+
@@ -469,7 +470,7 @@ function wire(v){
   $$("[data-del]",v).forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-del"),n=b.getAttribute("data-n");
     confirmBox("Apagar conta","Vais apagar «"+n+"» de forma definitiva, com o perfil e a equipa. Não dá para desfazer.","Apagar",true,async function(){try{await api("users.delete",{id:id});toast("Conta apagada.","ok")}catch(e){toast(e.message,"bad")}render()})}});
   var af=$("#af",v);if(af)af.onchange=function(){auditF=af.value;render()};
-  var ac=$("#acsv",v);if(ac)ac.onclick=async function(){try{var d=await api("audit.list",{action:auditF||undefined,limit:500});var q=function(x){return '"'+String(x==null?"":x).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"'};var csv="quando,email,papel,acao,alvo,detalhes\n"+d.rows.map(function(a){return [a.created_at,a.actor_email,a.actor_role,a.action,a.target,JSON.stringify(a.details)].map(q).join(",")}).join("\n");var u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));var l=document.createElement("a");l.href=u;l.download="auditoria.csv";l.click();setTimeout(function(){URL.revokeObjectURL(u)},1000)}catch(e){toast(e.message,"bad")}};
+  var ac=$("#acsv",v);if(ac)ac.onclick=async function(){try{var all=await api("audit.list",{limit:500});var d={rows:auditF?all.rows.filter(function(r){return r.action===auditF}):all.rows};var q=function(x){return '"'+String(x==null?"":x).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"'};var csv="quando,email,papel,acao,alvo,detalhes\n"+d.rows.map(function(a){return [a.created_at,a.actor_email,a.actor_role,a.action,a.target,JSON.stringify(a.details)].map(q).join(",")}).join("\n");var u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));var l=document.createElement("a");l.href=u;l.download="auditoria.csv";l.click();setTimeout(function(){URL.revokeObjectURL(u)},1000)}catch(e){toast(e.message,"bad")}};
 }
 function confirmBox(title,msg,okLabel,danger,onOk,onCancel){
   var b=document.createElement("div");b.className="modal-b";
