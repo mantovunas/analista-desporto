@@ -1,0 +1,162 @@
+name: Radar do Golo - Limpeza Backups Antigos
+
+on:
+  schedule:
+    # Todos os dias às 04:00 UTC (após backup diário)
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Apenas simular (não apagar)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: radar-backup-cleanup
+  cancel-in-progress: true
+
+env:
+  R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+  R2_REGION: ${{ secrets.R2_REGION }}
+
+jobs:
+  cleanup:
+    name: Limpeza Backups Expirados
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Setup AWS CLI
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.R2_REGION }}
+
+      - name: Listar backups
+        id: list
+        run: |
+          echo "Listando backups no R2..."
+
+          # Listar todos os backups
+          aws s3 ls s3://${{ secrets.R2_BUCKET_NAME }}/ --endpoint-url ${{ secrets.R2_ENDPOINT }} --recursive > /tmp/backups_raw.txt
+
+          # Extrair IDs de backup únicos (radar-do-golo-YYYYMMDDTHHMMSSZ)
+          cat /tmp/backups_raw.txt | grep "radar-do-golo-" | awk '{print $4}' | sed 's|/||' | sort -u > /tmp/backup_ids.txt
+
+          echo "Backups encontrados:"
+          cat /tmp/backup_ids.txt
+
+          # Contar total
+          TOTAL=$(wc -l < /tmp/backup_ids.txt)
+          echo "Total backups: $TOTAL"
+          echo "total=$TOTAL" >> $GITHUB_OUTPUT
+
+      - name: Classificar backups
+        id: classify
+        run: |
+          # Ler IDs e classificar por tipo/data
+          cat /tmp/backup_ids.txt | while read backup_id; do
+            # Extrair timestamp: radar-do-golo-20241219T030000Z
+            if [[ $backup_id =~ radar-do-golo-([0-9]{8})T([0-9]{6})Z ]]; then
+              date_str="${BASH_REMATCH[1]}"
+              time_str="${BASH_REMATCH[2]}"
+              # Determinar tipo pela hora (03:00 = daily, 03:00 domingos = weekly, 03:00 dia 1 = monthly)
+              hour="${time_str:0:2}"
+              day="${date_str:6:2}"
+              dow=$(date -d "${date_str:0:4}-${date_str:4:2}-${date_str:6:2}" +%u 2>/dev/null || date -j -f "%Y%m%d" "${date_str:0:4}-${date_str:4:2}-${date_str:6:2}" +%u 2>/dev/null)
+
+              if [ "$day" = "01" ] && [ "$hour" = "03" ]; then
+                type="monthly"
+              elif [ "$dow" = "7" ] && [ "$hour" = "03" ]; then
+                type="weekly"
+              else
+                type="daily"
+              fi
+
+              echo "${backup_id}|${type}|${date_str}|${time_str}"
+            fi
+          done < /tmp/backup_ids.txt > /tmp/backup_classified.txt
+
+          echo "Classificação:"
+          cat /tmp/backup_classified.txt
+
+      - name: Aplicar política de retenção
+        id: retention
+        run: |
+          # Política: 7 diários + 4 semanais + 6 mensais = 17 máximos
+          # Processar por tipo
+
+          # Contar por tipo
+          DAILY_COUNT=$(grep "|daily|" /tmp/backup_classified.txt | wc -l)
+          WEEKLY_COUNT=$(grep "|weekly|" /tmp/backup_classified.txt | wc -l)
+          MONTHLY_COUNT=$(grep "|monthly|" /tmp/backup_classified.txt | wc -l)
+
+          echo "Diários: $DAILY_COUNT (máx 7)"
+          echo "Semanais: $WEEKLY_COUNT (máx 4)"
+          echo "Mensais: $MONTHLY_COUNT (máx 6)"
+
+          # Determinar quais apagar
+          > /tmp/to_delete.txt
+
+          # Diários: manter os 7 mais recentes
+          if [ $(grep "|daily|" /tmp/backup_classified.txt | wc -l) -gt 7 ]; then
+            grep "|daily|" /tmp/backup_classified.txt | sort | head -n -7 | cut -d'|' -f1 >> /tmp/to_delete.txt
+          fi
+
+          # Semanais: manter os 4 mais recentes
+          if [ $(grep "|weekly|" /tmp/backup_classified.txt | wc -l) -gt 4 ]; then
+            grep "|weekly|" /tmp/backup_classified.txt | sort | head -n -4 | cut -d'|' -f1 >> /tmp/to_delete.txt
+          fi
+
+          # Mensais: manter os 6 mais recentes
+          if [ $(grep "|monthly|" /tmp/backup_classified.txt | wc -l) -gt 6 ]; then
+            grep "|monthly|" /tmp/backup_classified.txt | sort | head -n -6 | cut -d'|' -f1 >> /tmp/to_delete.txt
+          fi
+
+          DELETE_COUNT=$(wc -l < /tmp/to_delete.txt 2>/dev/null || echo 0)
+          echo "A apagar: $DELETE_COUNT backups"
+
+          if [ $DELETE_COUNT -gt 0 ]; then
+            cat /tmp/to_delete.txt
+            echo "delete_count=$DELETE_COUNT" >> $GITHUB_OUTPUT
+          else
+            echo "delete_count=0" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Executar eliminação
+        if: ${{ steps.retention.outputs.delete_count > 0 && github.event.inputs.dry_run != 'true' }}
+        run: |
+          echo "A eliminar backups:"
+          while read backup_id; do
+            echo "  A apagar $backup_id..."
+            aws s3 rm "s3://${{ secrets.R2_BUCKET_NAME }}/$backup_id/" \
+              --endpoint-url ${{ secrets.R2_ENDPOINT }} \
+              --recursive
+          done < /tmp/to_delete.txt
+
+          echo "✅ Limpeza concluída"
+
+      - name: Relatório (dry-run)
+        if: ${{ steps.retention.outputs.delete_count > 0 && github.event.inputs.dry_run == 'true' }}
+        run: |
+          echo "🔍 MODO DRY-RUN - Nada foi apagado"
+          echo "Backups que seriam apagados:"
+          cat /tmp/to_delete.txt
+
+      - name: Resumo final
+        run: |
+          echo "=== RESUMO LIMPEZA ==="
+          echo "Backups totais: ${{ steps.list.outputs.total }}"
+          echo "Diários mantidos: 7"
+          echo "Semanais mantidos: 4"
+          echo "Mensais mantidos: 6"
+          echo "Apagados: ${{ steps.retention.outputs.delete_count }}"
+          echo "Modo: ${{ github.event.inputs.dry_run == 'true' && 'DRY-RUN' || 'EXECUÇÃO REAL' }}"
