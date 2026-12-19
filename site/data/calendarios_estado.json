@@ -1,16 +1,16 @@
 {
-  "atualizado": "2026-12-18T11:29:59+00:00",
-  "pedidos": 313,
+  "atualizado": "2026-12-19T10:55:04+00:00",
+  "pedidos": 315,
   "ligas": {
     "Liga Portugal 2": {
       "jogos": 306,
-      "futuros": 181,
+      "futuros": 180,
       "ultimo_jogo": "2027-05-16",
       "fonte": "TheSportsDB",
       "acao": "atualizado",
       "tentativas": [
         "ESPN: por.2: HTTP 400",
-        "TheSportsDB: 306 jogos (181 futuros)"
+        "TheSportsDB: 306 jogos (180 futuros)"
       ]
     },
     "Liga 3": {
@@ -21,17 +21,17 @@
       "acao": "atualizado",
       "tentativas": [
         "ESPN: por.3: HTTP 400",
-        "TheSportsDB: 180 jogos (59 futuros)"
+        "TheSportsDB: 180 jogos (58 futuros)"
       ]
     },
     "2. Bundesliga": {
       "jogos": 306,
-      "futuros": 171,
+      "futuros": 169,
       "ultimo_jogo": "2027-05-23",
       "fonte": "OpenLigaDB",
       "acao": "atualizado",
       "tentativas": [
-        "OpenLigaDB: 306 jogos (171 futuros)"
+        "OpenLigaDB: 306 jogos (169 futuros)"
       ]
     },
     "Taça da Alemanha": {
@@ -133,7 +133,7 @@
     },
     "Liga Belga": {
       "jogos": 279,
-      "futuros": 162,
+      "futuros": 161,
       "ultimo_jogo": "2027-05-15",
       "fonte": "ESPN",
       "acao": "mantido (novo 13 < antigo 279)",
@@ -143,13 +143,13 @@
     },
     "Liga Turca": {
       "jogos": 306,
-      "futuros": 171,
+      "futuros": 168,
       "ultimo_jogo": "2027-05-23",
       "fonte": "TheSportsDB",
       "acao": "atualizado",
       "tentativas": [
         "ESPN: 5 jogos (1 futuros)",
-        "TheSportsDB: 306 jogos (171 futuros)"
+        "TheSportsDB: 306 jogos (168 futuros)"
       ]
     },
     "Brasileirão": {
