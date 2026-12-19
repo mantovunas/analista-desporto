@@ -117,7 +117,7 @@
       try {
         var mod = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm").catch(function(){return import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")});
         var c = mod.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-        supabaseClient = c;
+        window.supabaseClient = c;
         var s = await c.auth.getSession();
         if (s && s.data && s.data.session) setUser(s.data.session.user);
         c.auth.onAuthStateChange(function (ev, session) {
