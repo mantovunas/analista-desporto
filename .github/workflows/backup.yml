@@ -1,267 +1,63 @@
-name: Radar do Golo - Backup Diário
+name: Backup
 
 on:
   schedule:
-    # 03:00 UTC = 03:00 Lisboa (inverno) / 04:00 Lisboa (verão)
-    - cron: "0 3 * * *"
+    - cron: "0 3 * * *"        # diário 03:00 UTC
+    - cron: "30 3 * * 0"       # domingo (semanal)
+    - cron: "0 4 1 * *"        # dia 1 (mensal)
   workflow_dispatch:
     inputs:
       type:
-        description: "Tipo de backup"
+        description: "Tipo"
         type: choice
         options: [daily, weekly, monthly]
-        default: "daily"
-      components:
-        description: "Componentes a backupear (separados por vírgula)"
-        type: string
-        default: ""
-        required: false
+        default: daily
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: radar-backup
   cancel-in-progress: false
 
-env:
-  # Supabase
-  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-  SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-
-  # Cloudflare R2
-  R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-  R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-  R2_REGION: ${{ secrets.R2_REGION }}
-
-  # Cloudflare Workers/KV
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-  CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
-  KV_NAMESPACE_RG: ${{ secrets.KV_NAMESPACE_RG }}
-  KV_NAMESPACE_FANTASY: ${{ secrets.KV_NAMESPACE_FANTASY }}
-
-  # GitHub
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  # Encriptação
-  BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
-
-  # n8n
-  N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
-
-  # Telegram
-  TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-
 jobs:
   backup:
-    name: Backup Completo (${{ github.event.inputs.type || 'daily' }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+    timeout-minutes: 45
+    env:
+      TIPO_INPUT: ${{ github.event.inputs.type }}
+      CRON: ${{ github.event.schedule }}
     steps:
-      - name: Checkout repositório
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0  # Necessário para git bundle
+      - uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: 'pip'
 
-      - name: Instalar dependências Python
-        run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install cryptography boto3 requests
-
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v1
         with:
-          version: latest
-
-      - name: Setup AWS CLI (para R2)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.R2_REGION }}
-
-      - name: Setup Wrangler (Cloudflare)
-        uses: cloudflare/wrangler-action@v3
-        with:
-          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Login Supabase
-        run: |
-          supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} --password ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-
-      - name: Gerar chave de encriptação se não existir
-        if: env.BACKUP_ENCRYPTION_KEY == ''
-        run: |
-          echo "BACKUP_ENCRYPTION_KEY não definida, a gerar..."
-          KEY=$(python3 -c "import secrets, base64; print(base64.b64encode(secrets.token_bytes(32)).decode())")
-          echo "BACKUP_ENCRYPTION_KEY=$KEY" >> $GITHUB_ENV
-          echo "⚠️ ADICIONAR AO GITHUB SECRETS: BACKUP_ENCRYPTION_KEY=$KEY"
-
-      - name: Executar Backup
-        id: backup
-        run: |
-          python scripts/backup_orchestrator.py --type ${{ github.event.inputs.type || 'daily' }} ${{ github.event.inputs.components && format('--components {0}', github.event.inputs.components) || '' }}
-        env:
-          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
-          # As outras vars já estão no env do job
-
-      - name: Verificar resultado
-        if: always()
-        run: |
-          if [ ${{ steps.backup.outcome }} == 'success' ]; then
-            echo "✅ Backup concluído com sucesso"
-          else
-            echo "❌ Backup falhou"
-            exit 1
-          fi
-
-      - name: Notificar falha
-        if: failure()
-        run: |
-          echo "❌ Backup falhou - ver logs acima"
-          # O script já notifica n8n automaticamente
-
-  validate:
-    name: Validação Semanal (Teste Restore)
-    needs: backup
-    if: github.event_name == 'schedule' && github.event.schedule == '0 3 * * 0'  # Domingos
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+          version: 2.40.7
 
       - name: Instalar dependências
+        run: pip install boto3 cryptography
+
+      - name: Decidir tipo
         run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install cryptography boto3 requests
+          case "$CRON" in
+            "30 3 * * 0") T=weekly ;;
+            "0 4 1 * *") T=monthly ;;
+            "") T="${TIPO_INPUT:-daily}" ;;
+            *) T=daily ;;
+          esac
+          case "$T" in daily|weekly|monthly) ;; *) echo "tipo inválido"; exit 1 ;; esac
+          echo "TIPO=$T" >> "$GITHUB_ENV"
 
-      - name: Setup AWS CLI
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.R2_REGION }}
-
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
-
-      - name: Login Supabase
-        run: |
-          supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} --password ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-
-      - name: Executar Validação (Restore Teste)
-        run: |
-          # Buscar último backup bem-sucedido
-          LATEST_BACKUP=$(aws s3 ls s3://${{ secrets.R2_BUCKET_NAME }}/ --endpoint-url ${{ secrets.R2_ENDPOINT }} --recursive | grep "radar-do-golo-" | sort | tail -1 | awk '{print $4}' | sed 's|/||')
-          echo "Último backup: $LATEST_BACKUP"
-
-          if [ -z "$LATEST_BACKUP" ]; then
-            echo "❌ Nenhum backup encontrado"
-            exit 1
-          fi
-
-          # Executar restore em modo dry-run num projeto de teste
-          python scripts/restore_backup.py "$LATEST_BACKUP" --dry-run --target-ref radar-do-golo-dr-test
+      - name: Fazer backup (cifrado, para o R2)
         env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-          R2_REGION: ${{ secrets.R2_REGION }}
-          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
-
-      - name: Reportar resultado
-        if: always()
-        run: |
-          if [ ${{ steps.validate.outcome }} == 'success' ]; then
-            echo "✅ Validação semanal passou"
-          else
-            echo "❌ Validação semanal falhou"
-            exit 1
-          fi
-
-  cleanup:
-    name: Limpeza Backups Antigos
-    needs: backup
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Setup AWS CLI
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.R2_REGION }}
-
-      - name: Listar backups
-        id: list
-        run: |
-          # Listar todos os backups
-          aws s3 ls s3://${{ secrets.R2_BUCKET_NAME }}/ --endpoint-url ${{ secrets.R2_ENDPOINT }} --recursive > /tmp/backups.txt
-
-          # Extrair IDs de backup únicos
-          cat /tmp/backups.txt | grep "radar-do-golo-" | awk '{print $4}' | sed 's|/||' | sort -u > /tmp/backup_ids.txt
-
-          echo "Backups encontrados:"
-          cat /tmp/backup_ids.txt
-
-          # Contar
-          TOTAL=$(wc -l < /tmp/backup_ids.txt)
-          echo "Total: $TOTAL"
-          echo "total=$TOTAL" >> $GITHUB_OUTPUT
-
-      - name: Aplicar retenção
-        if: ${{ steps.list.outputs.total > 17 }}
-        run: |
-          # Manter: 7 diários + 4 semanais + 6 mensais = 17
-          # Ordenar por data (mais antigos primeiro)
-          cat /tmp/backup_ids.txt | sort > /tmp/sorted_ids.txt
-
-          # Identificar quais apagar (manter últimos 17)
-          TAIL_COUNT=$(( ${{ steps.list.outputs.total }} - 17 ))
-
-          if [ $TAIL_COUNT -gt 0 ]; then
-            echo "A apagar $TAIL_COUNT backups antigos..."
-            head -n $TAIL_COUNT /tmp/sorted_ids.txt > /tmp/to_delete.txt
-
-            while read backup_id; do
-              echo "A apagar $backup_id..."
-              aws s3 rm "s3://${{ secrets.R2_BUCKET_NAME }}/$backup_id/" \
-                --endpoint-url ${{ secrets.R2_ENDPOINT }} \
-                --recursive
-            done < /tmp/to_delete.txt
-          else
-            echo "Nenhum backup para apagar (total <= 17)"
-          fi
-
-      - name: Verificar limpeza
-        run: |
-          aws s3 ls s3://${{ secrets.R2_BUCKET_NAME }}/ --endpoint-url ${{ secrets.R2_ENDPOINT }} --recursive | grep "radar-do-golo-" | wc -l
+        run: python scripts/backup_run.py --type "$TIPO"
